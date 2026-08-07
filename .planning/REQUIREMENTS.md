@@ -9,12 +9,12 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 
 ### Foundation
 
-- [ ] **FOUND-01**: App runs as a Next.js App Router project (TypeScript + Tailwind) deployed and reachable on Vercel
+- [x] **FOUND-01**: App runs as a Next.js App Router project (TypeScript + Tailwind) deployed and reachable on Vercel
 - [ ] **FOUND-02**: Database schema is applied through Supabase CLI migrations committed to the repo, not hand-edits in the dashboard
 - [ ] **FOUND-03**: Every table holding customer data has `tenant_id uuid not null`, populated from `DEFAULT_TENANT_ID`
 - [ ] **FOUND-04**: The vector-search RPC is `SECURITY INVOKER` and takes `tenant_id` as a required, defaultless first parameter
-- [ ] **FOUND-05**: All RAG logic lives under `lib/rag/`; `lib/ai/` exists but is empty and unused
-- [ ] **FOUND-06**: The app requires a single shared password before any page or API route is usable
+- [x] **FOUND-05**: All RAG logic lives under `lib/rag/`; `lib/ai/` exists but is empty and unused
+- [x] **FOUND-06**: The app requires a single shared password before any page or API route is usable
 - [ ] **FOUND-07**: Functions that process documents declare an explicit `maxDuration` rather than relying on the default
 
 ### Documents
@@ -121,12 +121,12 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01 | Phase 1 | Pending |
+| FOUND-01 | Phase 1 | Complete |
 | FOUND-02 | Phase 1 | Pending |
 | FOUND-03 | Phase 1 | Pending |
 | FOUND-04 | Phase 1 | Pending |
-| FOUND-05 | Phase 1 | Pending |
-| FOUND-06 | Phase 1 | Pending |
+| FOUND-05 | Phase 1 | Complete |
+| FOUND-06 | Phase 1 | Complete |
 | FOUND-07 | Phase 2 | Pending |
 | DOC-01 | Phase 1 | Pending |
 | DOC-02 | Phase 2 | Pending |

@@ -1,3 +1,17 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+status: Ready to execute
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-08-07T10:12:11.984Z"
+progress:
+  total_phases: 4
+  completed_phases: 0
+  total_plans: 4
+  completed_plans: 1
+---
+
 # Project State
 
 ## Project Reference
@@ -5,20 +19,17 @@
 See: .planning/PROJECT.md (updated 2026-08-07)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 1 — Foundation, Upload & Full Schema
+**Current focus:** Phase 01 — foundation-upload-full-schema
 
 ## Current Position
 
-Phase: 1 of 4 (Foundation, Upload & Full Schema)
-Plan: — of — (not yet planned)
-Status: Ready to plan
-Last activity: 2026-08-07 — Roadmap created; 41 v1 requirements mapped across 4 phases
-
-Progress: [░░░░░░░░░░] 0%
+Phase: 01 (foundation-upload-full-schema) — EXECUTING
+Plan: 2 of 4
 
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 0
 - Average duration: —
 - Total execution time: —
@@ -30,10 +41,12 @@ Progress: [░░░░░░░░░░] 0%
 | - | - | - | - |
 
 **Recent Trend:**
+
 - Last 5 plans: —
 - Trend: —
 
 *Updated after each plan completion*
+| Phase 01 P01 | 4 | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -46,6 +59,9 @@ Recent decisions affecting current work:
 - [Roadmap]: Browser-direct signed-URL upload is a Phase 1 *structural* decision, not an optimisation — Vercel's 4.5 MB body cap is not configurable, and proxying works on a test PDF and fails mid-demo.
 - [Roadmap]: Phase 3 owns the Bulgarian retrieval question as a hard exit gate (recall@5 >= 0.8) with no LLM in the loop, so a bad answer in Phase 4 is unambiguously a generation problem.
 - [Roadmap]: Page attribution and heading path are captured in Phase 2 — retrofitting them means re-extracting and re-embedding every document.
+- [Phase 01]: Kept the deprecated middleware.ts convention over Next 16's proxy.ts — the gate is verified working and plan acceptance criteria name the file; rename deferred to the Milestone 2 auth rewrite
+- [Phase 01]: Password gate uses Web Crypto (crypto.subtle) not node:crypto, so one sessionToken() helper serves both the middleware runtime and the Node route handler
+- [Phase 01]: Hardened the plan's login route sketch: an unset APP_PASSWORD now 500s instead of hashing the string 'undefined', and malformed bodies return the generic 401 instead of a zod error echoing input
 
 ### Pending Todos
 
@@ -61,8 +77,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-07
-Stopped at: ROADMAP.md and STATE.md written; REQUIREMENTS.md traceability populated
+Last session: 2026-08-07T10:12:04.928Z
+Stopped at: Completed 01-01-PLAN.md
 Resume file: None
 
 Next: `/gsd:plan-phase 1`
