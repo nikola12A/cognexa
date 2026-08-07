@@ -29,7 +29,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. `supabase db reset` replays the committed migrations from zero and produces the full schema: `documents`, `chunks` with a nullable `embedding` column and a built HNSW index, and a `SECURITY INVOKER` `match_chunks` whose first parameter is a defaultless `p_tenant_id`. Every customer-data table shows a non-null `tenant_id`, all RAG code sits under `lib/rag/`, and `lib/ai/` exists and is empty.
   4. Deleting a document from the UI removes the row, its chunks, and the Storage object — the file is verifiably gone from the private bucket, which sits at `{tenant_id}/{document_id}/{filename}`.
   5. An unsupported file type, an oversized file, and a byte-identical re-upload are each rejected with a message naming the specific limit that was hit.
-**Plans**: TBD (~3)
+**Plans**: 4 plans
+
+Plans:
+- [ ] 01-01-PLAN.md - Next.js 16 scaffold, shared-password gate, lib/rag skeleton + reserved lib/ai
+- [ ] 01-02-PLAN.md - Full 0001_init.sql: tenants/documents/chunks, HNSW index, SECURITY INVOKER match_chunks, seed tenant, private bucket
+- [ ] 01-03-PLAN.md - lib/rag/store layer + upload-url / list / delete API routes with type, size and content_hash rejection
+- [ ] 01-04-PLAN.md - Upload dropzone with browser hashing + direct-to-Storage PUT, document list with status pills, Vercel deploy, human verification
 **UI hint**: yes
 
 ### Phase 2: Text Extraction & Chunking
@@ -76,7 +82,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation, Upload & Full Schema | 0/TBD | Not started | - |
+| 1. Foundation, Upload & Full Schema | 0/4 | Not started | - |
 | 2. Text Extraction & Chunking | 0/TBD | Not started | - |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/TBD | Not started | - |
 | 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
