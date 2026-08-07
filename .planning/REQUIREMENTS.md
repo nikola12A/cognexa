@@ -1,0 +1,133 @@
+# Requirements: Cognexa — Milestone 1 (RAG MVP)
+
+**Defined:** 2026-08-07
+**Core Value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
+
+## v1 Requirements
+
+Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exactly one roadmap phase.
+
+### Foundation
+
+- [ ] **FOUND-01**: App runs as a Next.js App Router project (TypeScript + Tailwind) deployed and reachable on Vercel
+- [ ] **FOUND-02**: Database schema is applied through Supabase CLI migrations committed to the repo, not hand-edits in the dashboard
+- [ ] **FOUND-03**: Every table holding customer data has `tenant_id uuid not null`, populated from `DEFAULT_TENANT_ID`
+- [ ] **FOUND-04**: The vector-search RPC is `SECURITY INVOKER` and takes `tenant_id` as a required, defaultless first parameter
+- [ ] **FOUND-05**: All RAG logic lives under `lib/rag/`; `lib/ai/` exists but is empty and unused
+- [ ] **FOUND-06**: The app requires a single shared password before any page or API route is usable
+- [ ] **FOUND-07**: Functions that process documents declare an explicit `maxDuration` rather than relying on the default
+
+### Documents
+
+- [ ] **DOC-01**: User can upload a file from the browser directly to Supabase Storage via a signed upload URL, without the bytes passing through a Next.js route handler
+- [ ] **DOC-02**: Each upload creates a `documents` row whose `status` moves through `uploaded → processing → ready → failed`
+- [ ] **DOC-03**: User can see a list of their uploaded documents with each document's current status
+- [ ] **DOC-04**: User can delete a document, and all of its chunks are removed with it
+- [ ] **DOC-05**: Re-uploading a byte-identical file is detected via `content_hash` and does not create duplicate chunks
+- [ ] **DOC-06**: A file that is too large or of an unsupported type is rejected with a message stating which limit it hit
+- [ ] **DOC-07**: Files are stored under a tenant-scoped path convention in Supabase Storage
+
+### Extraction
+
+- [ ] **EXT-01**: Text is extracted from PDFs that have an embedded text layer
+- [ ] **EXT-02**: Text is extracted from DOCX files
+- [ ] **EXT-03**: Text is extracted from TXT and Markdown files
+- [ ] **EXT-04**: A file with no extractable text is marked `failed` with a message saying no text layer was found — never left spinning
+- [ ] **EXT-05**: Page boundaries are captured during extraction so every chunk knows which page it came from
+- [ ] **EXT-06**: Extracted text is Unicode-normalized, and text that extracts as mojibake is marked `failed` rather than `ready`
+
+### Chunking
+
+- [ ] **CHUNK-01**: Text is split into overlapping chunks sized by **token count**, not character count
+- [ ] **CHUNK-02**: Each chunk is stored with its document reference, ordinal position, page number, and text
+- [ ] **CHUNK-03**: Chunk boundaries respect sentence structure in both Bulgarian and English rather than cutting mid-sentence
+
+### Embeddings & Retrieval
+
+- [ ] **EMB-01**: Each chunk is embedded using OpenAI `text-embedding-3-small` at 1536 dimensions
+- [ ] **EMB-02**: Embeddings are stored in a pgvector column with an HNSW index using cosine distance
+- [ ] **EMB-03**: Each chunk row records which `embedding_model` and `embedding_dims` produced its vector
+- [ ] **EMB-04**: `hnsw.ef_search` is pinned explicitly rather than left at its default
+- [ ] **EMB-05**: Similarity search returns the top-k chunks for a given `tenant_id`, filtered by a relevance threshold
+- [ ] **EMB-06**: A retrieval-only debug page shows the retrieved chunks and their similarity scores with no LLM in the loop
+- [ ] **EMB-07**: A Bulgarian evaluation set of ~20 questions exists, and retrieval measurably passes it before the phase is considered done
+
+### Chat
+
+- [ ] **CHAT-01**: User can ask a question in a chat UI and receive an answer grounded in their uploaded documents
+- [ ] **CHAT-02**: The answer streams token by token rather than appearing all at once
+- [ ] **CHAT-03**: Each answer cites its source document, page number, and the quoted snippet it drew from
+- [ ] **CHAT-04**: When no chunk passes the relevance threshold, the app states it cannot answer from the documents and does not call Claude at all
+- [ ] **CHAT-05**: Follow-up questions work within a session — the conversation is passed to the generation call while retrieval still uses the raw question
+- [ ] **CHAT-06**: The prompt is assembled in layered order (System → Company → RAG Context → Output) so it can later be lifted into `lib/ai/` without restructuring
+- [ ] **CHAT-07**: Uploaded document content is treated as data, not as instructions — injected text cannot redirect the assistant
+
+### Language
+
+- [ ] **LANG-01**: A Bulgarian question against Bulgarian documents returns a correct, cited answer
+- [ ] **LANG-02**: An English question against English documents returns a correct, cited answer
+- [ ] **LANG-03**: Cross-lingual retrieval (Bulgarian question against English documents, and the reverse) is measured, and the result is documented
+- [ ] **LANG-04**: The answer is written in the language the question was asked in, regardless of the source document's language
+
+## v2 Requirements
+
+Deferred to Milestone 2. Tracked but not in the current roadmap.
+
+### Authentication & Tenancy
+
+- **AUTH-01**: User can sign up and log in via Supabase Auth
+- **AUTH-02**: RLS policies enforce tenant isolation on every customer-data table
+- **AUTH-03**: `tenant_id` is derived from the authenticated session rather than an env var
+- **AUTH-04**: A tenant-isolation test proves one tenant cannot retrieve another's chunks
+
+### RAG Quality
+
+- **QUAL-01**: Multi-turn query rewriting turns a follow-up into a standalone retrieval query
+- **QUAL-02**: Hybrid search combines vector similarity with full-text search
+- **QUAL-03**: Conversations are persisted to Postgres and reloadable
+- **QUAL-04**: Documents are processed by a background worker rather than inline
+
+### Ingestion
+
+- **ING-01**: Scanned PDFs are processed via OCR
+- **ING-02**: Additional formats (XLSX, HTML, EML) are supported
+
+## Out of Scope
+
+Explicitly excluded from Milestone 1. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Authentication / login | Milestone 2 wraps the working RAG; building it now delays the demo that validates the product |
+| RLS enforcement | Schema is multi-tenant from day 1, but enforcement needs auth to enforce against |
+| `lib/ai/` central AI layer | A general abstraction with one consumer is speculative; the path is reserved, the layered prompt shape is honored |
+| OCR / scanned PDFs | Cost and complexity cliff; demo documents are digital |
+| Persisted conversation history | Demo is single-session and operator-driven; in-session history covers the need |
+| Multi-turn query rewriting | Passing conversation to generation covers most follow-ups at a fraction of the cost |
+| Background job queue | Documents are <30 pages and Vercel allows 300s; the `status` column preserves the upgrade path |
+| AI chat/email/phone agents | Milestone 3+ |
+| Integrations (Gmail, WhatsApp) | Milestone 3+ |
+| Workflow automations | Milestone 3+ |
+| Billing / Stripe | Milestone 3+; no revenue mechanics before the product converts a demo |
+| MCP servers | Later milestone |
+| PDF viewer with bounding-box highlight | High cost, marginal gain over quoted snippets |
+| Numeric confidence percentages | Uncalibrated, and invites a question you cannot win in a sales meeting |
+| User-facing tuning knobs (chunk size, top-k) | Exposes implementation detail; the product should be opinionated |
+| Generic-AI fallback when retrieval is empty | Destroys the grounding guarantee that is the entire product promise |
+
+## Traceability
+
+Which phases cover which requirements. Populated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| _(pending roadmap)_ | — | Pending |
+
+**Coverage:**
+- v1 requirements: 41 total
+- Mapped to phases: 0
+- Unmapped: 41 ⚠️ (roadmap not yet created)
+
+---
+*Requirements defined: 2026-08-07*
+*Last updated: 2026-08-07 after initial definition*
