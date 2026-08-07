@@ -1,15 +1,22 @@
 #!/usr/bin/env node
 /**
- * db:verify — resets the local Supabase database from the committed migrations,
- * then runs tests/schema.test.sql against it and fails loudly on any assertion.
+ * db:verify — runs tests/schema.test.sql and fails loudly on any assertion.
+ *
+ * Two modes:
+ *
+ *   npm run db:verify           (default, "local")
+ *     `supabase db reset` replays every committed migration into a throwaway
+ *     local Postgres, then the assertions run against it. This is the STRONGER
+ *     check: it proves the migrations replay from zero. It requires Docker.
+ *
+ *   npm run db:verify:remote    (`--remote`)
+ *     The assertions run against the already-migrated hosted project named by
+ *     SUPABASE_DB_URL in .env.local. NO Docker required. This proves the live
+ *     schema satisfies FOUND-03/FOUND-04, but does NOT prove replay-from-zero.
  *
  * Written as a Node script rather than a shell one-liner because the project is
  * developed on Windows: an `npm run` script body executes under cmd.exe there, so
  * the `grep | cut | tr` pipeline the plan sketched cannot work cross-platform.
- *
- * Requires a running Docker engine (the Supabase local stack). `psql` is used if
- * it is on PATH; otherwise the postgres container's own psql is used, so no host
- * Postgres installation is needed.
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
@@ -18,6 +25,7 @@ import { resolve } from 'node:path';
 const SQL_FILE = 'tests/schema.test.sql';
 const SENTINEL = 'schema assertions passed';
 const isWindows = process.platform === 'win32';
+const REMOTE = process.argv.includes('--remote');
 
 function run(cmd, args, opts = {}) {
   return spawnSync(cmd, args, { shell: isWindows, encoding: 'utf8', ...opts });
@@ -29,6 +37,69 @@ function fail(message) {
 }
 
 if (!existsSync(resolve(SQL_FILE))) fail(`${SQL_FILE} not found`);
+
+/** Minimal dotenv reader — avoids a dependency just to read one key. */
+function readEnvVar(file, key) {
+  let contents;
+  try {
+    contents = readFileSync(file, 'utf8');
+  } catch {
+    return process.env[key] ?? null;
+  }
+  for (const raw of contents.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq === -1 || line.slice(0, eq).trim() !== key) continue;
+    let value = line.slice(eq + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    return value || null;
+  }
+  return process.env[key] ?? null;
+}
+
+// ------------------------------------------------------------ remote mode
+if (REMOTE) {
+  const connectionString = readEnvVar(resolve('.env.local'), 'SUPABASE_DB_URL');
+  if (!connectionString) {
+    fail('SUPABASE_DB_URL is not set in .env.local — see .env.example for its shape.');
+  }
+
+  // `\set` and friends are psql meta-commands; the wire protocol does not know
+  // them. Every real assertion in the file is a DO block that RAISEs, so
+  // dropping the meta-commands loses nothing.
+  const sql = readFileSync(SQL_FILE, 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => !line.trim().startsWith('\\'))
+    .join('\n');
+
+  const { PostgresMeta } = await import('@supabase/postgres-meta');
+  const pgMeta = new PostgresMeta({ connectionString, max: 1 });
+  try {
+    console.log('→ running schema assertions against the hosted project');
+    const { data, error } = await pgMeta.query(sql);
+    if (error) fail(`schema assertions FAILED: ${error.message}`);
+    // The file's final statement selects the sentinel. Requiring it proves the
+    // whole script ran, not merely that nothing raised.
+    if (!JSON.stringify(data ?? null).includes(SENTINEL)) {
+      fail(`the assertions raised no error but never produced "${SENTINEL}"`);
+    }
+  } finally {
+    await pgMeta.end();
+  }
+
+  console.log(`\n✔ db:verify --remote — ${SENTINEL}`);
+  console.log(
+    '  NOTE: this proves the LIVE schema is correct. It does NOT prove the\n' +
+      '  migrations replay from zero — run `npm run db:verify` (needs Docker) for that.',
+  );
+  process.exit(0);
+}
 
 // 1. Replay every committed migration from zero.
 console.log('→ supabase db reset');

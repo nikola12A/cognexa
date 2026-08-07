@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/database.types';
 import { RagError } from '../errors';
 
 /**
@@ -11,7 +12,9 @@ import { RagError } from '../errors';
  * `import 'server-only'` above turns an accidental client-component import into
  * a build error rather than a leaked service-role key.
  *
- * The `createClient<Database>` generic is added in plan 01-02, after typegen.
+ * The `createClient<Database>` generic makes every query in this codebase
+ * type-checked against the real schema in `supabase/migrations/`. Regenerate
+ * `lib/database.types.ts` with `npm run db:types` after every migration.
  */
 export function ragClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -19,5 +22,18 @@ export function ragClient() {
   if (!url || !key) {
     throw new RagError('CONFIG', 'Supabase environment variables are not set');
   }
-  return createClient(url, key, { auth: { persistSession: false } });
+  return createClient<Database>(url, key, { auth: { persistSession: false } });
 }
+
+/** The typed Supabase client returned by {@link ragClient}. */
+export type RagClient = ReturnType<typeof ragClient>;
+
+export type DocumentRow = Database['public']['Tables']['documents']['Row'];
+export type DocumentInsert = Database['public']['Tables']['documents']['Insert'];
+export type DocumentUpdate = Database['public']['Tables']['documents']['Update'];
+
+export type ChunkRow = Database['public']['Tables']['chunks']['Row'];
+export type ChunkInsert = Database['public']['Tables']['chunks']['Insert'];
+
+export type MatchChunksArgs = Database['public']['Functions']['match_chunks']['Args'];
+export type MatchChunksResult = Database['public']['Functions']['match_chunks']['Returns'][number];

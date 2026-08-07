@@ -16,3 +16,16 @@ export {
   EMBEDDING_DIMS,
 } from './config';
 export type { AllowedMimeType } from './config';
+
+// Schema-derived row aliases. These are `export type` only — they are erased at
+// compile time, so re-exporting them here does NOT pull the `server-only`
+// guarded module into a client bundle.
+export type {
+  DocumentRow,
+  DocumentInsert,
+  DocumentUpdate,
+  ChunkRow,
+  ChunkInsert,
+  MatchChunksArgs,
+  MatchChunksResult,
+} from './store/client';
