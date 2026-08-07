@@ -32,8 +32,14 @@ A user uploads their company's documents and gets accurate, cited answers to que
 - [ ] User can ask a question in a chat UI and get an answer grounded in their documents
 - [ ] Answers stream token-by-token
 - [ ] Answers cite which document (and chunk) they came from
+- [ ] When nothing relevant is retrieved, the AI says so instead of answering from general knowledge
+- [ ] Citations show the retrieved snippet, not just the filename
+- [ ] User can delete a document, and its chunks are removed with it
+- [ ] Follow-up questions work within a session (conversation passed to Claude; retrieval still uses the raw question)
+- [ ] A file with no extractable text fails visibly with a clear message, not a silent spinner
 - [ ] Bulgarian questions against Bulgarian documents return correct answers
 - [ ] English questions against English documents return correct answers
+- [ ] Cross-lingual retrieval is measured: Bulgarian questions against English documents, and the reverse
 - [ ] Every customer-data table carries a non-null `tenant_id`
 - [ ] All RAG logic is contained in `lib/rag/`
 - [ ] The app is deployed and demo-able on Vercel
@@ -47,8 +53,8 @@ A user uploads their company's documents and gets accurate, cited answers to que
 - **`lib/ai/` central AI layer** — the layered prompt (System → Company → RAG Context → Tools → Output) is reserved as a directory and honored in shape, but not built as a general abstraction until there is a second consumer.
 - **Scanned PDFs / OCR** — significant cost and complexity; demo documents are digital.
 - **DOCX and other Office formats** — PDF and plain text cover the demo cases; adding parsers is mechanical and can wait.
-- **Persisted conversation history** — the demo is single-session and operator-driven; saving threads adds schema and UI for no demo value.
-- **Multi-turn follow-up rewriting** — each question stands alone in Milestone 1; conversational query rewriting is a quality upgrade, not a prerequisite.
+- **Persisted conversation history** — the demo is single-session and operator-driven; saving threads to Postgres adds schema and UI for no demo value. In-session history (held client-side, passed to Claude) IS in scope — research flagged that question two in a live demo is almost always a follow-up.
+- **Multi-turn query rewriting** — rewriting the follow-up into a standalone retrieval query is a genuine quality upgrade but not a prerequisite; passing conversation to the generation call covers most follow-ups at a fraction of the cost.
 - **Background job queue / worker** — demo documents are under 30 pages, so extraction and embedding run inline within the request. The `status` column exists so swapping in a worker later is an implementation change, not a migration.
 - **AI chat/email/phone agents** — Milestone 3+.
 - **Integrations (Gmail, WhatsApp, etc.)** — Milestone 3+.
@@ -77,7 +83,8 @@ A user uploads their company's documents and gets accurate, cited answers to que
 - **Architecture — Multi-tenancy**: every table holding customer data has `tenant_id uuid not null`, populated from `DEFAULT_TENANT_ID` until auth exists — Why: retrofitting tenancy into a live schema is the single most expensive refactor this project could face.
 - **Architecture — Modularity**: all RAG logic lives under `lib/rag/`; `lib/ai/` is reserved and left empty — Why: keeps the future central AI layer a clean addition rather than an extraction.
 - **Process — Incremental**: each phase independently testable before the next starts — Why: solo builder with no safety net from a team; broken intermediate states are unrecoverable time sinks.
-- **Platform — Vercel serverless limits**: request duration caps (~60s) bound inline processing — Why: constrains Milestone 1 to small documents; larger documents force a background worker.
+- **Platform — Vercel request body cap**: 4.5 MB per request, infrastructure-level and **not configurable** — Why: this is the binding upload constraint, not duration. Files must go browser-direct to Supabase Storage via a signed upload URL; proxying bytes through a route handler works on a 3-page test PDF and fails mid-demo on a real one.
+- **Platform — Vercel function duration**: 300s default on Hobby with Fluid Compute (not the ~60s originally assumed), but `maxDuration` must be set explicitly — Why: inline extraction + embedding of a 30-page document is comfortable, not marginal. This materially de-risks the no-job-queue decision.
 
 ## Key Decisions
 
@@ -85,7 +92,10 @@ A user uploads their company's documents and gets accurate, cited answers to que
 |----------|-----------|---------|
 | Build RAG before platform foundation | RAG is the differentiator and the demo that sells the trial; auth/billing generate no evidence the product works | — Pending |
 | `tenant_id` on every customer table from day 1, no auth | Multi-tenancy is cheap to add now and brutally expensive to retrofit; auth is orthogonal and can wrap later | — Pending |
-| OpenAI `text-embedding-3-small` (1536) over `-large` (3072) | Multilingual quality is sufficient for BG + EN, and 1536 stays under the pgvector HNSW 2000-dim index limit | — Pending |
+| OpenAI `text-embedding-3-small` at 1536 dims | Locked for Milestone 1. **Note:** the original rationale (that `-large` exceeds the pgvector HNSW 2000-dim limit) does not actually bind — `-large` can be requested at 1536 dims via the `dimensions` parameter, and `halfvec` indexes to 4000. The real question is Bulgarian retrieval quality, on which no published evidence exists (Bulgarian is absent from MIRACL). Treated as a Phase 3 exit gate with `embedding_model`/`embedding_dims` columns so a swap is a one-hour operation. | ⚠️ Revisit at Phase 3 gate |
+| Chunk by tokens, not characters | Bulgarian tokenizes at ~2.19 chars/token vs English ~5.67 under `cl100k_base`. A character-sized splitter silently yields ~2.5x coarser Bulgarian chunks — degrading exactly the language the product must serve. | — Pending |
+| `SECURITY INVOKER` on the vector-search RPC | `SECURITY DEFINER` (what most pgvector tutorials use) bypasses RLS on the tables it reads. Milestone 2's policies would install cleanly and enforce nothing on the hottest query in the product. | — Pending |
+| Browser-direct signed-URL upload to Supabase Storage | Vercel's 4.5 MB request body cap cannot be raised; proxying uploads through a route handler is a demo-time failure waiting to happen | — Pending |
 | Reserve `lib/ai/` but do not build it | A central AI abstraction with one consumer is speculative; reserving the path keeps the option without the cost | — Pending |
 | Inline extraction + embedding, no job queue | Demo documents are <30 pages, well inside Vercel's request budget; a `status` column preserves the upgrade path | — Pending |
 | Citations and streaming in scope; persisted chat and multi-turn rewriting out | Citations create trust in a sales demo and streaming makes it feel alive; history and follow-ups add scope without changing whether the demo lands | — Pending |
@@ -109,4 +119,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-07 after initialization*
+*Last updated: 2026-08-07 after initialization and domain research*
