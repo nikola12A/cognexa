@@ -1,0 +1,41 @@
+export type RagErrorCode =
+  | 'CONFIG'
+  | 'NOT_FOUND'
+  | 'VALIDATION'
+  | 'DUPLICATE'
+  | 'STORAGE'
+  | 'DATABASE'
+  | 'UNAUTHORIZED';
+
+const STATUS_BY_CODE: Record<RagErrorCode, number> = {
+  CONFIG: 500,
+  NOT_FOUND: 404,
+  VALIDATION: 400,
+  DUPLICATE: 409,
+  STORAGE: 502,
+  DATABASE: 500,
+  UNAUTHORIZED: 401,
+};
+
+export function toHttpStatus(code: RagErrorCode): number {
+  return STATUS_BY_CODE[code];
+}
+
+/**
+ * The only error type `lib/rag/` throws deliberately.
+ *
+ * `message` is USER-FACING — it is safe to render in the UI and to return in an
+ * HTTP body. The underlying failure is kept on `cause` and belongs in server
+ * logs only; never surface it to a client.
+ */
+export class RagError extends Error {
+  readonly code: RagErrorCode;
+  readonly status: number;
+
+  constructor(code: RagErrorCode, message: string, cause?: unknown) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = 'RagError';
+    this.code = code;
+    this.status = toHttpStatus(code);
+  }
+}
