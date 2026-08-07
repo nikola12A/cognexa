@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-08-07T10:12:11.984Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-08-07T12:15:40.894Z"
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 01 (foundation-upload-full-schema) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 
 ## Performance Metrics
 
@@ -47,6 +47,7 @@ Plan: 2 of 4
 
 *Updated after each plan completion*
 | Phase 01 P01 | 4 | 3 tasks | 22 files |
+| Phase 01 P02 | 35min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -62,6 +63,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Kept the deprecated middleware.ts convention over Next 16's proxy.ts — the gate is verified working and plan acceptance criteria name the file; rename deferred to the Milestone 2 auth rewrite
 - [Phase 01]: Password gate uses Web Crypto (crypto.subtle) not node:crypto, so one sessionToken() helper serves both the middleware runtime and the Node route handler
 - [Phase 01]: Hardened the plan's login route sketch: an unset APP_PASSWORD now 500s instead of hashing the string 'undefined', and malformed bodies return the generic 401 instead of a zod error echoing input
+- [Phase 01]: Pushed the migration with `supabase db push --db-url` instead of `link`/`--linked` — the CLI holds no access token, and --db-url authenticates with the connection string alone
+- [Phase 01]: Replaced CLI typegen with scripts/gen-types.mjs calling @supabase/postgres-meta directly, because `supabase gen types` runs the generator in a Docker container even for a remote database
+- [Phase 01]: Added db:verify --remote so the schema assertions could run without Docker — proves the live schema, explicitly NOT replay-from-zero
 
 ### Pending Todos
 
@@ -74,11 +78,12 @@ None yet.
 - **Bulgarian retrieval quality is the project's central unknown.** No benchmark exists for `text-embedding-3-small` on Bulgarian (MIRACL excludes it). Resolved or escalated at the Phase 3 exit gate; escape hatch (`-large` at `dimensions: 1536`) is pre-built via `embedding_model`/`embedding_dims` columns from the first migration.
 - **Phase 2's failure modes are silent and one is environment-specific.** Exit criterion is deliberately a human reading extracted Bulgarian text on a Vercel preview deployment, not a unit test.
 - **The similarity threshold for the refusal gate cannot be researched** — it must be calibrated on real data, separately for BG and EN, during Phase 3. Expect ~0.25–0.40 and expect the two languages to differ.
+- 0001_init.sql has never been replayed from zero — Docker Desktop is not installed, so supabase db reset / npm run db:verify never ran. The assertions DO pass against the hosted project (npm run db:verify:remote), so the live schema is proven correct, but from-zero replay and dashboard-drift detection (supabase db diff) remain unverified. Run npm run db:verify the first time Docker is available.
 
 ## Session Continuity
 
-Last session: 2026-08-07T10:12:04.928Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-08-07T12:09:14.359Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
 
 Next: `/gsd:plan-phase 1`
