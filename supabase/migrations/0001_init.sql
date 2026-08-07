@@ -103,3 +103,71 @@ as $$ begin new.updated_at = now(); return new; end $$;
 create trigger documents_touch_updated_at
   before update on public.documents
   for each row execute function public.touch_updated_at();
+
+-- ------------------------------------------------------- similarity search
+-- SECURITY INVOKER is load-bearing: a SECURITY DEFINER function bypasses RLS on the
+-- tables it reads, so Milestone 2's policies would silently enforce nothing on the
+-- hottest query in the product.
+-- p_tenant_id is the FIRST parameter and has NO DEFAULT: Postgres then errors on a
+-- caller that forgets it, converting a silent cross-tenant leak into a hard failure.
+-- search_path is `public, extensions` and NEVER '' — pgvector lives in `extensions`
+-- and an empty search_path breaks the <=> operator at runtime.
+create or replace function public.match_chunks (
+  p_tenant_id       uuid,
+  p_query_embedding extensions.vector(1536),
+  p_match_count     integer          default 8,
+  p_min_similarity  double precision default 0.0,
+  p_document_ids    uuid[]           default null
+)
+returns table (
+  chunk_id       uuid,
+  document_id    uuid,
+  document_title text,
+  chunk_index    integer,
+  content        text,
+  page_from      integer,
+  page_to        integer,
+  similarity     double precision
+)
+language sql
+stable
+security invoker
+set search_path = public, extensions
+set hnsw.ef_search = 100
+as $$
+  select
+    c.id,
+    c.document_id,
+    d.title,
+    c.chunk_index,
+    c.content,
+    c.page_from,
+    c.page_to,
+    1 - (c.embedding <=> p_query_embedding) as similarity
+  from public.chunks c
+  join public.documents d on d.id = c.document_id
+  where c.tenant_id = p_tenant_id
+    and d.tenant_id = p_tenant_id
+    and d.status = 'ready'
+    and c.embedding is not null
+    and (p_document_ids is null or c.document_id = any (p_document_ids))
+    and 1 - (c.embedding <=> p_query_embedding) >= p_min_similarity
+  order by c.embedding <=> p_query_embedding
+  limit p_match_count;
+$$;
+
+revoke all on function public.match_chunks(uuid, extensions.vector, integer, double precision, uuid[]) from public;
+grant execute on function public.match_chunks(uuid, extensions.vector, integer, double precision, uuid[])
+  to anon, authenticated, service_role;
+
+-- ------------------------------------------------------------ seed tenant
+-- Fixed uuid so DEFAULT_TENANT_ID stays valid across every `supabase db reset`.
+insert into public.tenants (id, name)
+values ('00000000-0000-0000-0000-000000000001', 'Default Tenant')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------- storage bucket
+-- Private. No public URLs, ever. Kept in the migration so `db reset` reproduces it.
+insert into storage.buckets (id, name, public)
+values ('documents', 'documents', false)
+on conflict (id) do nothing;

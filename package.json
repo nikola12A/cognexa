@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > lib/database.types.ts"
+    "db:types": "supabase gen types typescript --local > lib/database.types.ts",
+    "db:verify": "node scripts/db-verify.mjs",
+    "db:push": "supabase db push"
   },
   "dependencies": {
     "next": "16.3.0",
