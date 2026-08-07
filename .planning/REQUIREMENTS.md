@@ -117,17 +117,66 @@ Explicitly excluded from Milestone 1. Documented to prevent scope creep.
 
 ## Traceability
 
-Which phases cover which requirements. Populated during roadmap creation.
+Which phases cover which requirements. Every v1 requirement maps to exactly one phase.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| _(pending roadmap)_ | — | Pending |
+| FOUND-01 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Pending |
+| FOUND-04 | Phase 1 | Pending |
+| FOUND-05 | Phase 1 | Pending |
+| FOUND-06 | Phase 1 | Pending |
+| FOUND-07 | Phase 2 | Pending |
+| DOC-01 | Phase 1 | Pending |
+| DOC-02 | Phase 2 | Pending |
+| DOC-03 | Phase 1 | Pending |
+| DOC-04 | Phase 1 | Pending |
+| DOC-05 | Phase 1 | Pending |
+| DOC-06 | Phase 1 | Pending |
+| DOC-07 | Phase 1 | Pending |
+| EXT-01 | Phase 2 | Pending |
+| EXT-02 | Phase 2 | Pending |
+| EXT-03 | Phase 2 | Pending |
+| EXT-04 | Phase 2 | Pending |
+| EXT-05 | Phase 2 | Pending |
+| EXT-06 | Phase 2 | Pending |
+| CHUNK-01 | Phase 2 | Pending |
+| CHUNK-02 | Phase 2 | Pending |
+| CHUNK-03 | Phase 2 | Pending |
+| EMB-01 | Phase 3 | Pending |
+| EMB-02 | Phase 3 | Pending |
+| EMB-03 | Phase 3 | Pending |
+| EMB-04 | Phase 3 | Pending |
+| EMB-05 | Phase 3 | Pending |
+| EMB-06 | Phase 3 | Pending |
+| EMB-07 | Phase 3 | Pending |
+| CHAT-01 | Phase 4 | Pending |
+| CHAT-02 | Phase 4 | Pending |
+| CHAT-03 | Phase 4 | Pending |
+| CHAT-04 | Phase 4 | Pending |
+| CHAT-05 | Phase 4 | Pending |
+| CHAT-06 | Phase 4 | Pending |
+| CHAT-07 | Phase 4 | Pending |
+| LANG-01 | Phase 4 | Pending |
+| LANG-02 | Phase 4 | Pending |
+| LANG-03 | Phase 3 | Pending |
+| LANG-04 | Phase 4 | Pending |
 
 **Coverage:**
 - v1 requirements: 41 total
-- Mapped to phases: 0
-- Unmapped: 41 ⚠️ (roadmap not yet created)
+- Mapped to phases: 41
+- Unmapped: 0
+
+**Per phase:**
+
+| Phase | Name | Requirements |
+|-------|------|--------------|
+| 1 | Foundation, Upload & Full Schema | 12 |
+| 2 | Text Extraction & Chunking | 11 |
+| 3 | Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 8 |
+| 4 | RAG Chat, Citations & the Refusal Gate | 10 |
 
 ---
 *Requirements defined: 2026-08-07*
-*Last updated: 2026-08-07 after initial definition*
+*Last updated: 2026-08-07 after roadmap creation (traceability populated)*

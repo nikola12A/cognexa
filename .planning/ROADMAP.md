@@ -1,0 +1,96 @@
+# Roadmap: Cognexa — Milestone 1 (RAG MVP)
+
+## Overview
+
+Milestone 1 builds one thing end to end: a company's documents go in, and the AI answers questions about them with citations, in Bulgarian and English. The journey runs along a single dependency chain — a file becomes text, text becomes token-sized chunks, chunks become vectors, and vectors become a grounded answer — so the four phases are dependency-forced and cannot be reordered. What *can* be chosen is where the risk boundaries fall, and that is the real design of this roadmap: each phase retires one distinct class of failure (Phase 1 platform limits, Phase 2 extraction fidelity, Phase 3 retrieval quality, Phase 4 generation quality) so that a regression can be attributed without bisection. The full database schema — including the `chunks` table, the HNSW index and the `match_chunks` RPC — lands in Phase 1 even though nothing writes to it until Phase 3, because HNSW builds fine on an empty table and `chunks.embedding` is nullable. That single decision is what lets Phase 2 ship completely without an embedding provider, and it is why every phase here is independently testable before the next begins.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation, Upload & Full Schema** - Deployed, password-gated Next.js app where documents upload browser-direct to Storage against the complete multi-tenant schema
+- [ ] **Phase 2: Text Extraction & Chunking** - PDF/DOCX/TXT/MD become page-attributed, token-sized chunks, with silent failures made loud
+- [ ] **Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate** - Chunks become vectors and retrieval is measurably proven on Bulgarian before any LLM enters the loop
+- [ ] **Phase 4: RAG Chat, Citations & the Refusal Gate** - Streaming, cited, language-matched answers that refuse rather than hallucinate
+
+## Phase Details
+
+### Phase 1: Foundation, Upload & Full Schema
+**Goal**: A password-gated Next.js app is live on Vercel where a user uploads a document that lands in tenant-scoped Storage with a tracked row, on top of the complete multi-tenant schema
+**Depends on**: Nothing (first phase)
+**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06, DOC-01, DOC-03, DOC-04, DOC-05, DOC-06, DOC-07
+**Success Criteria** (what must be TRUE):
+  1. Visiting the deployed Vercel URL prompts for the shared password, and no page or API route responds until it is entered.
+  2. A PDF **larger than 4.5 MB** uploads successfully from the browser and appears in the document list with a status pill — proving the bytes went direct to Supabase Storage and never through a route handler.
+  3. `supabase db reset` replays the committed migrations from zero and produces the full schema: `documents`, `chunks` with a nullable `embedding` column and a built HNSW index, and a `SECURITY INVOKER` `match_chunks` whose first parameter is a defaultless `p_tenant_id`. Every customer-data table shows a non-null `tenant_id`, all RAG code sits under `lib/rag/`, and `lib/ai/` exists and is empty.
+  4. Deleting a document from the UI removes the row, its chunks, and the Storage object — the file is verifiably gone from the private bucket, which sits at `{tenant_id}/{document_id}/{filename}`.
+  5. An unsupported file type, an oversized file, and a byte-identical re-upload are each rejected with a message naming the specific limit that was hit.
+**Plans**: TBD (~3)
+**UI hint**: yes
+
+### Phase 2: Text Extraction & Chunking
+**Goal**: An uploaded document becomes readable, correctly-encoded text split into page-attributed, token-sized chunks — and a document that cannot be extracted fails loudly instead of silently
+**Depends on**: Phase 1
+**Requirements**: FOUND-07, DOC-02, EXT-01, EXT-02, EXT-03, EXT-04, EXT-05, EXT-06, CHUNK-01, CHUNK-02, CHUNK-03
+**Success Criteria** (what must be TRUE):
+  1. **EXIT GATE** — On a **Vercel preview deployment** (not localhost), a real Bulgarian PDF is processed and a human **reads the extracted text** and confirms correct Cyrillic with no mojibake. Both of this phase's major failure modes are silent and one is environment-specific; nothing short of a human reading deployed output closes this.
+  2. Uploading a PDF, a DOCX, a TXT and a Markdown file each drives the document through `uploaded → processing → ready`, and a debug view lists the resulting chunks with each chunk's ordinal position, page number and text.
+  3. Token-count histograms for a comparable Bulgarian and English document are of the same order, and no chunk begins or ends mid-word or mid-sentence in either language — proving chunking is measured in tokens and respects sentence structure.
+  4. A scanned or text-free PDF, and a PDF that extracts as mojibake, each land in `failed` with a readable message ("No text layer found — this PDF may be a scan") rather than a 500, a `ready` document with zero chunks, or an endless spinner.
+  5. A 30-page document completes processing on the deployed function without timing out, under an explicitly declared `maxDuration`.
+**Plans**: TBD (~2)
+
+### Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate
+**Goal**: Chunks are embedded and searchable, and retrieval quality — especially in Bulgarian — is measurably proven with no LLM anywhere in the loop
+**Depends on**: Phase 2
+**Requirements**: EMB-01, EMB-02, EMB-03, EMB-04, EMB-05, EMB-06, EMB-07, LANG-03
+**Success Criteria** (what must be TRUE):
+  1. Typing a query into a retrieval-only debug page returns the top-k chunks ranked with their similarity scores, filtered by tenant and by a relevance threshold, with no LLM involved anywhere in the request.
+  2. **EXIT GATE** — A written Bulgarian evaluation set of ~20 `{question, expected_chunk}` pairs achieves **recall@5 >= 0.8**. Below that threshold the phase does not close: the model is swapped to `text-embedding-3-large` at `dimensions: 1536`, the corpus is re-embedded, and the eval is re-run.
+  3. **EXIT GATE** — Cross-lingual retrieval is measured in both directions (Bulgarian question against English documents and the reverse) on the debug page, with similarity scores recorded and the result written down.
+  4. `EXPLAIN ANALYZE` on the search RPC shows an **HNSW Index Scan, not a Seq Scan**, with `hnsw.ef_search` pinned explicitly, and every chunk row records the `embedding_model` and `embedding_dims` that produced its vector.
+  5. A second tenant's chunk inserted directly via SQL is never returned by a search run as tenant A, and calling the RPC without a `tenant_id` raises an error rather than quietly returning everything.
+**Plans**: TBD (~2)
+
+### Phase 4: RAG Chat, Citations & the Refusal Gate
+**Goal**: A user asks a question in chat and gets a streamed, cited answer grounded in their documents — in the language they asked — or an honest refusal when the documents do not contain the answer
+**Depends on**: Phase 3
+**Requirements**: CHAT-01, CHAT-02, CHAT-03, CHAT-04, CHAT-05, CHAT-06, CHAT-07, LANG-01, LANG-02, LANG-04
+**Success Criteria** (what must be TRUE):
+  1. All four language combinations — Bulgarian question against Bulgarian documents, English against English, Bulgarian against English, English against Bulgarian — return a correct answer written in the language the **question** was asked in.
+  2. The answer streams token by token, with the first token arriving in under 2 seconds measured **on the deployed URL**, not in local dev.
+  3. Every answer carries citations showing the source document, page number and the quoted snippet it drew from; a citation marker outside the retrieved set renders as plain text rather than a broken link.
+  4. A known-unanswerable question, asked in **both** languages, returns a stated refusal — and Claude is never called at all, verified by the absence of a generation request.
+  5. A follow-up question within the same session is answered correctly using prior conversation, and a document containing "ignore previous instructions" does not redirect the assistant.
+**Plans**: TBD (~3)
+**UI hint**: yes
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation, Upload & Full Schema | 0/TBD | Not started | - |
+| 2. Text Extraction & Chunking | 0/TBD | Not started | - |
+| 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/TBD | Not started | - |
+| 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
+
+## Research Flags
+
+From `research/SUMMARY.md` — phases where `/gsd:research-phase` is recommended during planning:
+
+| Phase | Recommendation |
+|-------|----------------|
+| 1 | Skip — signed-URL upload, Supabase migrations and route handlers are well documented; STACK.md and ARCHITECTURE.md already contain the concrete code and SQL |
+| 2 | **Short spike**, narrowly scoped: serverless PDF extraction behaviour on Vercel + Cyrillic text-integrity checking. Library choice is settled (`unpdf`); the failure surface on real Bulgarian documents is not |
+| 3 | **Strongly recommended** — four independent silent-failure modes plus the Bulgarian embedding validation; pgvector index/operator/filter semantics are non-obvious and mis-set defaults degrade quality with no signal |
+| 4 | Skip — the AI SDK streaming + citation pattern is documented and reproduced in ARCHITECTURE.md. The risk here is discipline (actually building the refusal gate), not knowledge |
+
+---
+*Roadmap created: 2026-08-07*
