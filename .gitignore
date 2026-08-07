@@ -1,0 +1,8 @@
+node_modules/
+.next/
+*.tsbuildinfo
+.claude/settings.local.json
+.env*.local
+next-env.d.ts
+supabase/.temp/
+.vercel
