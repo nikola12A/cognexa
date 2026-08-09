@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase complete — ready for verification
-stopped_at: Completed 01-04-PLAN.md — Phase 1 plans all complete, ready for verification
-last_updated: "2026-08-09T15:31:09.571Z"
+status: Ready to plan
+stopped_at: Phase 1 complete and verified (01-VERIFICATION.md, no code gaps) — 4 human-UAT items remain open in 01-HUMAN-UAT.md; ready to plan Phase 2
+last_updated: "2026-08-09T16:08:54.058Z"
 progress:
   total_phases: 4
   completed_phases: 1
@@ -19,12 +19,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-07)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 01 — foundation-upload-full-schema
+**Current focus:** Phase 2 — text-extraction-&-chunking (not yet planned)
 
 ## Current Position
 
-Phase: 01 (foundation-upload-full-schema) — ALL PLANS COMPLETE, AWAITING VERIFICATION
-Plan: 4 of 4 (all four have SUMMARY.md on disk)
+Phase: 2
+Plan: Not started
+Next: /gsd:discuss-phase 2 or /gsd:plan-phase 2
 
 ## Performance Metrics
 
