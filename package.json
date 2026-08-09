@@ -12,6 +12,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && node --import ./tests/ts-resolve.mjs --experimental-strip-types --test tests/*.test.mjs",
+    "smoke": "node scripts/smoke-upload.mjs",
     "db:reset": "supabase db reset",
     "db:types": "node scripts/gen-types.mjs",
     "db:types:local": "supabase gen types typescript --local > lib/database.types.ts",
