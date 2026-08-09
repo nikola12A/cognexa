@@ -25,3 +25,21 @@ export type DocumentRecord = {
   updatedAt: string;
   processedAt: string | null;
 };
+
+/**
+ * The camelCase projection returned by `GET /api/documents`.
+ *
+ * Deliberately a strict subset of {@link DocumentRecord}: `storage_path`,
+ * `content_hash` and `tenant_id` are internal and must never reach a browser.
+ */
+export type DocumentSummary = {
+  id: string;
+  title: string;
+  filename: string;
+  mimeType: string;
+  byteSize: number;
+  status: DocumentStatus;
+  errorMessage: string | null;
+  chunkCount: number;
+  createdAt: string;
+};
