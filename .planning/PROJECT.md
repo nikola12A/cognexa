@@ -16,15 +16,19 @@ A user uploads their company's documents and gets accurate, cited answers to que
 
 <!-- Shipped and confirmed valuable. -->
 
-(None yet — ship to validate)
+Validated in Phase 1: Foundation, Upload & Full Schema
+
+- [x] User can upload a PDF, TXT, or Markdown document through the web UI
+- [x] Uploaded documents are stored in Supabase Storage with a tracked row in `documents`
+- [x] Every customer-data table carries a non-null `tenant_id`
+- [x] All RAG logic is contained in `lib/rag/`
+- [x] The app is deployed and demo-able on Vercel
 
 ### Active
 
 <!-- Milestone 1 scope: RAG MVP, single tenant, no auth. -->
 
-- [ ] User can upload a PDF, TXT, or Markdown document through the web UI
-- [ ] Uploaded documents are stored in Supabase Storage with a tracked row in `documents`
-- [ ] Document processing state is observable (`uploaded → processing → ready → failed`)
+- [ ] Document processing state is observable (`uploaded → processing → ready → failed`) — only `uploaded` is reachable until Phase 2; the status pill and column already exist
 - [ ] Text is extracted from text-layer PDFs and plain-text files
 - [ ] Extracted text is split into overlapping chunks suitable for retrieval
 - [ ] Chunks are embedded with OpenAI `text-embedding-3-small` (1536 dims)
@@ -34,15 +38,12 @@ A user uploads their company's documents and gets accurate, cited answers to que
 - [ ] Answers cite which document (and chunk) they came from
 - [ ] When nothing relevant is retrieved, the AI says so instead of answering from general knowledge
 - [ ] Citations show the retrieved snippet, not just the filename
-- [ ] User can delete a document, and its chunks are removed with it
+- [ ] User can delete a document, and its chunks are removed with it — row + Storage object deletion shipped and verified in Phase 1; the chunk cascade is declared in `0001_init.sql` but unobservable until Phase 3 writes chunks
 - [ ] Follow-up questions work within a session (conversation passed to Claude; retrieval still uses the raw question)
 - [ ] A file with no extractable text fails visibly with a clear message, not a silent spinner
 - [ ] Bulgarian questions against Bulgarian documents return correct answers
 - [ ] English questions against English documents return correct answers
 - [ ] Cross-lingual retrieval is measured: Bulgarian questions against English documents, and the reverse
-- [ ] Every customer-data table carries a non-null `tenant_id`
-- [ ] All RAG logic is contained in `lib/rag/`
-- [ ] The app is deployed and demo-able on Vercel
 
 ### Out of Scope
 
@@ -73,6 +74,8 @@ A user uploads their company's documents and gets accurate, cited answers to que
 **Scale for Milestone 1.** Documents under ~30 pages (policy docs, FAQs, price lists, short manuals). This is what makes inline processing viable and lets the whole pipeline stay in Vercel serverless functions without a queue.
 
 **Team.** Solo builder, working incrementally. Each phase must be independently testable before the next begins — this is a hard requirement on how work is sliced, not a preference.
+
+**Current state (2026-08-09).** Phase 1 complete and verified: a password-gated Next.js app is live at `https://cognexa-blond.vercel.app`, documents upload browser-direct to a private Supabase Storage bucket at `{tenant_id}/{document_id}/{filename}`, and the complete Milestone-1 schema — `tenants`, `documents`, `chunks` with a nullable `embedding`, the HNSW index and the `SECURITY INVOKER` `match_chunks` RPC — is applied to the hosted project. Nothing writes to `chunks` yet. Four human-UAT items remain open in `01-HUMAN-UAT.md`; the one that matters is a from-zero migration replay, blocked on Docker Desktop not being installed on the build machine. Phase 2 (text extraction and chunking) is next and unplanned.
 
 ## Constraints
 
@@ -119,4 +122,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-07 after initialization and domain research*
+*Last updated: 2026-08-09 after Phase 1 completion*
