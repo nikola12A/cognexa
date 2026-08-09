@@ -34,7 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 Plans:
 - [x] 01-01-PLAN.md - Next.js 16 scaffold, shared-password gate, lib/rag skeleton + reserved lib/ai
 - [x] 01-02-PLAN.md - Full 0001_init.sql: tenants/documents/chunks, HNSW index, SECURITY INVOKER match_chunks, seed tenant, private bucket
-- [ ] 01-03-PLAN.md - lib/rag/store layer + upload-url / list / delete API routes with type, size and content_hash rejection
+- [x] 01-03-PLAN.md - lib/rag/store layer + upload-url / list / delete API routes with type, size and content_hash rejection
 - [ ] 01-04-PLAN.md - Upload dropzone with browser hashing + direct-to-Storage PUT, document list with status pills, Vercel deploy, human verification
 **UI hint**: yes
 

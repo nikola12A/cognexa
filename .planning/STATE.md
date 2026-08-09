@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-08-07T12:15:40.894Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-08-09T14:12:56.509Z"
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 01 (foundation-upload-full-schema) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 
 ## Performance Metrics
 
@@ -48,6 +48,7 @@ Plan: 3 of 4
 *Updated after each plan completion*
 | Phase 01 P01 | 4 | 3 tasks | 22 files |
 | Phase 01 P02 | 35min | 3 tasks | 11 files |
+| Phase 01 P03 | 25min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -66,6 +67,10 @@ Recent decisions affecting current work:
 - [Phase 01]: Pushed the migration with `supabase db push --db-url` instead of `link`/`--linked` — the CLI holds no access token, and --db-url authenticates with the connection string alone
 - [Phase 01]: Replaced CLI typegen with scripts/gen-types.mjs calling @supabase/postgres-meta directly, because `supabase gen types` runs the generator in a Docker container even for a remote database
 - [Phase 01]: Added db:verify --remote so the schema assertions could run without Docker — proves the live schema, explicitly NOT replay-from-zero
+- [Phase 01]: slugifyFilename falls back to the 'document' stem unless the slug retains an ASCII letter — a bare emptiness check turns 'Ценоразпис 2026.pdf' into '2026.pdf', failing the plan's own DOC-07 assertion
+- [Phase 01]: Browser uploads use a plain fetch PUT to the signed URL — verified at 6 MB against the hosted project; the uploadToSignedUrl fallback exists in the smoke script but was never taken
+- [Phase 01]: tests/ts-resolve.mjs (node:module registerHooks) lets node --test import real .ts application source with extensionless imports, so unit tests no longer re-declare the code they test
+- [Phase 01]: supabase-js select column lists must be single unbroken string literals — concatenation widens them to string and the row type collapses to GenericStringError
 
 ### Pending Todos
 
@@ -82,8 +87,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-07T12:09:14.359Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-08-09T14:12:32.701Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
 
 Next: `/gsd:plan-phase 1`
