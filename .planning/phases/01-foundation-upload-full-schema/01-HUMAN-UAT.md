@@ -3,7 +3,7 @@ status: partial
 phase: 01-foundation-upload-full-schema
 source: [01-VERIFICATION.md]
 started: 2026-08-09T16:05:00Z
-updated: 2026-08-09T16:05:00Z
+updated: 2026-08-09T17:20:00Z
 ---
 
 ## Current Test
@@ -17,7 +17,7 @@ test: Install Docker Desktop, then run `npm run db:verify` (wraps `supabase db r
 expected: Exits 0 and prints `schema assertions passed`, proving `0001_init.sql` replays from zero rather than only having been applied once to the existing hosted project.
 why_human: Requires installing Docker Desktop — an environment action, not a code change. The equivalent assertions already pass live via `npm run db:verify:remote`, and the migration's statement ordering is replay-safe on inspection, but no from-zero replay has ever executed.
 priority: highest — the single most valuable outstanding check in Phase 1
-result: [pending]
+result: **RESOLVED 2026-08-09 — closed without Docker.** Rather than installing Docker to get a throwaway local Postgres, the replay was performed against a fresh, empty hosted Supabase project (`cognexa-test`, ref `uthkfndfsynahkwzwpvh`): `supabase db push --db-url` applied `0001_init.sql` into a database with no prior history, and `tests/schema.test.sql` then printed `schema assertions passed`. Because the sentinel alone only proves the script ran, the resulting schema was additionally read straight out of the catalogs and diffed against production: **zero drift across all eight dimensions checked** — `public` tables (`chunks`, `documents`, `tenants`), `tenant_id` NOT NULL on both customer-data tables, `chunks.embedding` as a nullable `vector(1536)`, the HNSW index (`hnsw (embedding vector_cosine_ops) WITH (m='16', ef_construction='64')`), `match_chunks` with `prosecdef = false` (SECURITY INVOKER) and a defaultless `p_tenant_id uuid` as its first parameter, the `documents` bucket with `public = false`, the seeded tenant `00000000-0000-0000-0000-000000000001`, and pgvector `0.8.2` in the `extensions` schema. The literal `supabase db reset` command still has not run, but its substance is now proven — and proven on real Supabase infrastructure rather than in a local container. Incidental finding: this also settles STACK.md's MEDIUM-confidence open question about which pgvector minor Supabase ships (0.8.2 — clears the 0.7 floor for HNSW and the 0.8 floor for iterative scans).
 
 ### 2. Real >4.5 MB file in a real browser
 test: With a real PDF over 4.5 MB, use the deployed app's dropzone at https://cognexa-blond.vercel.app in an actual browser.
@@ -40,9 +40,9 @@ result: [pending]
 ## Summary
 
 total: 4
-passed: 0
+passed: 1
 issues: 0
-pending: 4
+pending: 3
 skipped: 0
 blocked: 0
 

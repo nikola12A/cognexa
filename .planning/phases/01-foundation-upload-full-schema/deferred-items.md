@@ -14,14 +14,16 @@ Discoveries logged during execution that are out of scope for the plan that foun
 
 ## From 01-02
 
-- **`tests/schema.test.sql` has never been run against a from-zero replay.** Docker Desktop is not
-  installed on the development machine and the user declined to install it during this plan, so
-  `supabase db reset` (and therefore `npm run db:verify`) has not executed once. The assertions
-  *have* passed against the hosted project via the new `npm run db:verify:remote`, which proves the
-  live schema is correct but not that `0001_init.sql` replays cleanly into an empty database. Run
-  `npm run db:verify` the first time Docker is available. **This is the single most valuable
-  outstanding check in Phase 1** — a migration that only works because it was applied once, in
-  order, against a specific database is a latent problem for every future environment.
+- ~~**`tests/schema.test.sql` has never been run against a from-zero replay.**~~ **CLOSED
+  2026-08-09.** Docker was never installed; the gap was closed a different way. `supabase db push
+  --db-url` applied `0001_init.sql` into a fresh, empty hosted project (`cognexa-test`, ref
+  `uthkfndfsynahkwzwpvh`) with no migration history, the assertions printed `schema assertions
+  passed`, and the resulting catalogs were diffed against production with **zero drift** — tables,
+  `tenant_id` nullability, `chunks.embedding` as nullable `vector(1536)`, the HNSW
+  `vector_cosine_ops` index, `match_chunks` as SECURITY INVOKER with a defaultless first
+  `p_tenant_id`, the private `documents` bucket, the seeded tenant UUID, and pgvector 0.8.2. See
+  `01-HUMAN-UAT.md` item 1. `npm run db:verify` (the local Docker path) still has no way to run, so
+  keep it in mind if Docker ever appears — but the property it was there to prove now holds.
 
 - **`npx supabase db diff` drift detection is unavailable without Docker.** `db diff` provisions a
   *shadow database* in a container to compute the delta, so it fails with
