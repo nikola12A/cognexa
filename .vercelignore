@@ -1,0 +1,5 @@
+# Nothing here is read by `next build`. Keeping it out of the deployment upload
+# keeps build inputs small and keeps planning prose off the build machine.
+.planning/
+supabase/.temp/
+.claude/
