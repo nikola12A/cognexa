@@ -120,7 +120,7 @@ Each task was committed atomically:
 - `app/api/auth/login/route.ts` — `runtime = 'nodejs'`, zod-validated body, constant-time compare, httpOnly 30-day cookie, never echoes the submitted password
 - `app/login/page.tsx` — client page, Bulgarian labels, inline error, honours `?next=`
 - `tests/gate.test.mjs` — 7 assertions
-- `.env.local` — gitignored; `APP_PASSWORD=cognexa-dev` for local development
+- `.env.local` — gitignored; `APP_PASSWORD=cognexa` for local development. The same value is set on Vercel production and preview, stored Sensitive (so it cannot be read back via `vercel env ls` or `vercel env pull` — only re-set).
 
 **RAG skeleton**
 - `lib/rag/config.ts` — `STORAGE_BUCKET`, `MAX_UPLOAD_BYTES`, `SIGNED_UPLOAD_TTL_SECONDS`, `ALLOWED_MIME_TYPES`, `EMBEDDING_MODEL`, `EMBEDDING_DIMS`
@@ -214,7 +214,7 @@ Plan 01-01 itself needs no external service — the app builds and the password 
 
 Create the project at https://supabase.com/dashboard — prefer an EU region (eu-central) to colocate with Vercel `fra1`.
 
-`APP_PASSWORD` is set to `cognexa-dev` in `.env.local` for development. Change it before any deployment.
+`APP_PASSWORD` is set to `cognexa` in `.env.local` for development, and the same value was carried to Vercel production and preview in plan 01-04. It is a weak shared gate, adequate for the Milestone 1 demo; rotate it before any real customer documents are uploaded, and expect Milestone 2 auth to replace the mechanism entirely.
 
 ## Next Phase Readiness
 
