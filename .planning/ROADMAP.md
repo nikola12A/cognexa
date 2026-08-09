@@ -12,7 +12,8 @@ Milestone 1 builds one thing end to end: a company's documents go in, and the AI
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation, Upload & Full Schema** - Deployed, password-gated Next.js app where documents upload browser-direct to Storage against the complete multi-tenant schema
+- [x] **Phase 1: Foundation, Upload & Full Schema** - Deployed, password-gated Next.js app where documents upload browser-direct to Storage against the complete multi-tenant schema
+ (completed 2026-08-09)
 - [ ] **Phase 2: Text Extraction & Chunking** - PDF/DOCX/TXT/MD become page-attributed, token-sized chunks, with silent failures made loud
 - [ ] **Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate** - Chunks become vectors and retrieval is measurably proven on Bulgarian before any LLM enters the loop
 - [ ] **Phase 4: RAG Chat, Citations & the Refusal Gate** - Streaming, cited, language-matched answers that refuse rather than hallucinate
@@ -35,7 +36,7 @@ Plans:
 - [x] 01-01-PLAN.md - Next.js 16 scaffold, shared-password gate, lib/rag skeleton + reserved lib/ai
 - [x] 01-02-PLAN.md - Full 0001_init.sql: tenants/documents/chunks, HNSW index, SECURITY INVOKER match_chunks, seed tenant, private bucket
 - [x] 01-03-PLAN.md - lib/rag/store layer + upload-url / list / delete API routes with type, size and content_hash rejection
-- [ ] 01-04-PLAN.md - Upload dropzone with browser hashing + direct-to-Storage PUT, document list with status pills, Vercel deploy, human verification
+- [x] 01-04-PLAN.md - Upload dropzone with browser hashing + direct-to-Storage PUT, document list with status pills, Vercel deploy, human verification
 **UI hint**: yes
 
 ### Phase 2: Text Extraction & Chunking
@@ -82,7 +83,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation, Upload & Full Schema | 0/4 | Not started | - |
+| 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 0/TBD | Not started | - |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/TBD | Not started | - |
 | 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |

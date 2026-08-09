@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to execute
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-08-09T14:12:56.509Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 01-04-PLAN.md — Phase 1 plans all complete, ready for verification
+last_updated: "2026-08-09T15:31:09.571Z"
 progress:
   total_phases: 4
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 
 ## Current Position
 
-Phase: 01 (foundation-upload-full-schema) — EXECUTING
-Plan: 4 of 4
+Phase: 01 (foundation-upload-full-schema) — ALL PLANS COMPLETE, AWAITING VERIFICATION
+Plan: 4 of 4 (all four have SUMMARY.md on disk)
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Plan: 4 of 4
 | Phase 01 P01 | 4 | 3 tasks | 22 files |
 | Phase 01 P02 | 35min | 3 tasks | 11 files |
 | Phase 01 P03 | 25min | 3 tasks | 12 files |
+| Phase 01 P04 | 65min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,10 @@ Recent decisions affecting current work:
 - [Phase 01]: Browser uploads use a plain fetch PUT to the signed URL — verified at 6 MB against the hosted project; the uploadToSignedUrl fallback exists in the smoke script but was never taken
 - [Phase 01]: tests/ts-resolve.mjs (node:module registerHooks) lets node --test import real .ts application source with extensionless imports, so unit tests no longer re-declare the code they test
 - [Phase 01]: supabase-js select column lists must be single unbroken string literals — concatenation widens them to string and the row type collapses to GenericStringError
+- [Phase 01]: Added lib/upload/putWithProgress.ts (XHR) because fetch cannot observe request-body progress — the plan mandated a Качване… {percent}% display and a fetch PUT in the same task, which is unimplementable
+- [Phase 01]: Client components import @/lib/rag/config directly, never the @/lib/rag barrel — the barrel re-exports server-only modules and pulling it into a client bundle is a hard build error; types still come via import type, which is erased
+- [Phase 01]: resolveMimeType falls back to an extension→mime lookup derived from ALLOWED_MIME_TYPES, because Windows reports an empty file.type for .md and sometimes .docx
+- [Phase 01]: Phase 1's >4.5 MB browser upload was closed on automated evidence (6 MB production smoke) rather than a human test, at the user's explicit request — the byte path never touches Vercel at any size, so what remains unproven is only client-side memory/progress behaviour at size
 
 ### Pending Todos
 
@@ -84,11 +89,12 @@ None yet.
 - **Phase 2's failure modes are silent and one is environment-specific.** Exit criterion is deliberately a human reading extracted Bulgarian text on a Vercel preview deployment, not a unit test.
 - **The similarity threshold for the refusal gate cannot be researched** — it must be calibrated on real data, separately for BG and EN, during Phase 3. Expect ~0.25–0.40 and expect the two languages to differ.
 - 0001_init.sql has never been replayed from zero — Docker Desktop is not installed, so supabase db reset / npm run db:verify never ran. The assertions DO pass against the hosted project (npm run db:verify:remote), so the live schema is proven correct, but from-zero replay and dashboard-drift detection (supabase db diff) remain unverified. Run npm run db:verify the first time Docker is available.
+- Phase 1's human gate covered four items in a real browser (login, upload, delete, wrong-type rejection). Four verification gaps remain — all machine-verified server-side but never eyeballed: a >4.5 MB browser upload, the >20 MB and duplicate rejection messages as rendered in the UI, and a Supabase Dashboard look after delete. Logged in phases/01-foundation-upload-full-schema/deferred-items.md.
 
 ## Session Continuity
 
-Last session: 2026-08-09T14:12:32.701Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-08-09T15:28:17.254Z
+Stopped at: Completed 01-04-PLAN.md — Phase 1 plans all complete, ready for verification
 Resume file: None
 
-Next: `/gsd:plan-phase 1`
+Next: `/gsd:verify-phase 1`

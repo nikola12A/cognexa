@@ -21,7 +21,7 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 
 - [x] **DOC-01**: User can upload a file from the browser directly to Supabase Storage via a signed upload URL, without the bytes passing through a Next.js route handler
 - [ ] **DOC-02**: Each upload creates a `documents` row whose `status` moves through `uploaded → processing → ready → failed`
-- [ ] **DOC-03**: User can see a list of their uploaded documents with each document's current status
+- [x] **DOC-03**: User can see a list of their uploaded documents with each document's current status
 - [x] **DOC-04**: User can delete a document, and all of its chunks are removed with it
 - [x] **DOC-05**: Re-uploading a byte-identical file is detected via `content_hash` and does not create duplicate chunks
 - [x] **DOC-06**: A file that is too large or of an unsupported type is rejected with a message stating which limit it hit
@@ -130,7 +130,7 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | FOUND-07 | Phase 2 | Pending |
 | DOC-01 | Phase 1 | Complete |
 | DOC-02 | Phase 2 | Pending |
-| DOC-03 | Phase 1 | Pending |
+| DOC-03 | Phase 1 | Complete |
 | DOC-04 | Phase 1 | Complete |
 | DOC-05 | Phase 1 | Complete |
 | DOC-06 | Phase 1 | Complete |
