@@ -64,6 +64,8 @@ export {
   markFailed,
 } from './store/documents';
 export { replaceChunks, listChunks } from './store/chunks';
+export { processDocument } from './process';
+export type { ProcessResult } from './process';
 export { createSignedUpload, removeObject, downloadObject } from './store/storage';
 export type { SignedUpload } from './store/storage';
 
