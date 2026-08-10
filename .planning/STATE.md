@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to plan
-stopped_at: Phase 2 context gathered
-last_updated: "2026-08-10T15:41:56.883Z"
+status: Ready to execute
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-08-10T17:35:13.503Z"
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 9
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,13 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-07)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 2 — text-extraction-&-chunking (not yet planned)
+**Current focus:** Phase 02 — text-extraction-chunking
 
 ## Current Position
 
-Phase: 2
-Plan: Not started
-Next: /gsd:discuss-phase 2 or /gsd:plan-phase 2
+Phase: 02 (text-extraction-chunking) — EXECUTING
+Plan: 2 of 5
 
 ## Performance Metrics
 
@@ -51,6 +50,7 @@ Next: /gsd:discuss-phase 2 or /gsd:plan-phase 2
 | Phase 01 P02 | 35min | 3 tasks | 11 files |
 | Phase 01 P03 | 25min | 3 tasks | 12 files |
 | Phase 01 P04 | 65min | 3 tasks | 9 files |
+| Phase 02 P01 | 11min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -77,6 +77,10 @@ Recent decisions affecting current work:
 - [Phase 01]: Client components import @/lib/rag/config directly, never the @/lib/rag barrel — the barrel re-exports server-only modules and pulling it into a client bundle is a hard build error; types still come via import type, which is erased
 - [Phase 01]: resolveMimeType falls back to an extension→mime lookup derived from ALLOWED_MIME_TYPES, because Windows reports an empty file.type for .md and sometimes .docx
 - [Phase 01]: Phase 1's >4.5 MB browser upload was closed on automated evidence (6 MB production smoke) rather than a human test, at the user's explicit request — the byte path never touches Vercel at any size, so what remains unproven is only client-side memory/progress behaviour at size
+- [Phase 02]: normalizeExtractedText also straightens U+201E/U+201A — the low-9 quotes are the OPENING forms in Bulgarian, so the research snippet left „12 март" asymmetric
+- [Phase 02]: Abbreviation matching is case-folded and shared: endsWithAbbreviation is exported from sentences.ts and reused by dewrap.ts, so a PDF line wrapping after 'ул.' rejoins instead of splitting mid-sentence
+- [Phase 02]: Removed EIK/DDS from BG_ABBREVIATIONS (acronyms that END a sentence, they merged two real ones) and added excl/incl to EN_ABBREVIATIONS
+- [Phase 02]: EXT-04/EXT-06/CHUNK-01/CHUNK-03 left unchecked after plan 01 — the primitives exist but no document can reach failed and no chunk is written until plans 03/04
 
 ### Pending Todos
 
@@ -94,8 +98,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-10T15:41:56.879Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-text-extraction-chunking/02-CONTEXT.md
+Last session: 2026-08-10T17:35:13.499Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None
 
 Next: `/gsd:verify-phase 1`

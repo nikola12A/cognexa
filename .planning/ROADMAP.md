@@ -51,7 +51,7 @@ Plans:
   5. A 30-page document completes processing on the deployed function without timing out, under an explicitly declared `maxDuration`.
 **Plans**: 5 plans
 Plans:
-- [ ] 02-01-PLAN.md - Deps + Turbopack externals, Phase 2 constants, Bulgarian failure copy, and the pure text primitives (normalise, mojibake/no-text gates, de-wrap, sentences, tokens) + the ExtractedDocument/ChunkDraft contracts
+- [x] 02-01-PLAN.md - Deps + Turbopack externals, Phase 2 constants, Bulgarian failure copy, and the pure text primitives (normalise, mojibake/no-text gates, de-wrap, sentences, tokens) + the ExtractedDocument/ChunkDraft contracts
 - [ ] 02-02-PLAN.md - Extraction adapters: unpdf page-by-page + font-size headings, mammoth convertToHtml for DOCX, TextDecoder utf-8-fatal to cp1251 for TXT/MD, and the mime dispatch, tested against three real Bulgarian PDFs
 - [ ] 02-03-PLAN.md - chunkDocument: paragraph to sentence to hard token window at ~500 tokens with whole-sentence overlap, page attribution and heading paths, plus the token-histogram CLI
 - [ ] 02-04-PLAN.md - Stale-guarded claim + markReady/markFailed, idempotent chunk store, download, and POST /api/documents/[id]/process with maxDuration=300, plus an end-to-end smoke script
