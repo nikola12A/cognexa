@@ -13,3 +13,9 @@ supabase/.temp/
 # reachable.
 tests/fixtures/*
 !tests/fixtures/*.docx
+# The plain-text fixtures are hand-authored, not downloaded and not generated:
+# sample-bg.md / sample-en.md are the SAME document in both languages, which is what
+# makes the Bulgarian-vs-English token comparison (Success Criterion 3) reproducible.
+# Losing them means rewriting a translation pair by hand.
+!tests/fixtures/*.md
+!tests/fixtures/*.txt
