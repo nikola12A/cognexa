@@ -42,6 +42,13 @@ export type DocumentSummary = {
   errorMessage: string | null;
   chunkCount: number;
   createdAt: string;
+  /**
+   * D-05's UI half. `documents_touch_updated_at` stamps this on every update, so
+   * a `processing` row whose `updatedAt` is older than `PROCESSING_STALE_AFTER_MS`
+   * is provably not running any more — which is what lets the list offer a retry
+   * instead of an endless spinner.
+   */
+  updatedAt: string;
 };
 
 /**

@@ -52,7 +52,7 @@ export const LANGUAGE_CYRILLIC_RATIO = 0.2;
 
 // --- Lifecycle (D-05, D-03) ---
 export const PROCESSING_STALE_AFTER_MS = 10 * 60 * 1000; // 10 min > the 300 s maxDuration
-export const DOCUMENTS_POLL_INTERVAL_MS = 2000; // D-03; DocumentList.tsx currently inlines 3000
+export const DOCUMENTS_POLL_INTERVAL_MS = 2000; // D-03; read by DocumentList.tsx (plan 02-05)
 
 // --- Structure ---
 export const HEADING_MAX_CHARS = 90;

@@ -1,31 +1,45 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { DOCUMENTS_POLL_INTERVAL_MS, PROCESSING_STALE_AFTER_MS } from '@/lib/rag/config';
 import type { DocumentSummary } from '@/lib/rag';
 import StatusPill from './StatusPill';
 
 /**
- * DOC-03 (list with status) and DOC-04 (delete).
+ * DOC-03 (list with status), DOC-04 (delete) and Phase 2's D-03/D-04/D-05.
  *
  * Server-rendered once from `listDocuments()` and then kept live on the client.
  * `initialDocuments` is re-supplied whenever a `router.refresh()` re-runs the
  * page's server component (which is what the dropzone does after an upload), so
  * the effect below re-syncs rather than treating the prop as write-once.
  *
- * Polling exists now, in Phase 1, even though nothing yet moves a document off
- * `uploaded`: Phase 2 flips the status from a background code path with no way
- * to push, and PITFALLS names a stuck-looking spinner as a demo killer. Costs
- * one request every 3 s and only while something is actually pending.
+ * Polling is D-03: Phase 2 flips the status from a fire-and-forget code path with
+ * no way to push, and PITFALLS names a stuck-looking spinner as a demo killer.
+ * The `hasPending` gate means the poll costs nothing once every document is
+ * terminal (`ready` or `failed`).
  *
- * `import type { DocumentSummary }` is erased at compile time, so the barrel's
- * `server-only` modules never enter this client bundle.
+ * Both intervals come from `@/lib/rag/config` — a VALUE import of the `@/lib/rag`
+ * barrel is impossible here, because the barrel re-exports `server-only` modules
+ * and pulling one into a client bundle is a hard build error. The
+ * `import type { DocumentSummary }` above is erased at compile time and is safe.
  */
 
 const BYTES_PER_MB = 1024 * 1024;
-const POLL_INTERVAL_MS = 3000;
 
 const PENDING: ReadonlyArray<DocumentSummary['status']> = ['uploaded', 'processing'];
+
+/** D-05. A `processing` row whose updated_at is older than the stale window is not running -
+ *  the function died or was killed. Offering a retry here is what closes the "endless
+ *  spinner" failure mode in Success Criterion 4. The same threshold guards the server side,
+ *  so the button can never steal a live job. */
+function isStale(doc: DocumentSummary): boolean {
+  return (
+    doc.status === 'processing' &&
+    Date.now() - new Date(doc.updatedAt).getTime() > PROCESSING_STALE_AFTER_MS
+  );
+}
 
 const dateFormatter = new Intl.DateTimeFormat('bg-BG', {
   dateStyle: 'short',
@@ -44,6 +58,7 @@ export default function DocumentList({
   const router = useRouter();
   const [documents, setDocuments] = useState<DocumentSummary[]>(initialDocuments);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,9 +80,34 @@ export default function DocumentList({
 
   useEffect(() => {
     if (!hasPending) return;
-    const timer = setInterval(() => void refresh(), POLL_INTERVAL_MS);
+    const timer = setInterval(() => void refresh(), DOCUMENTS_POLL_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [hasPending, refresh]);
+
+  /**
+   * D-04. The recovery path for both failure shapes: a document that ended
+   * `failed`, and one that is nominally `processing` but whose function died
+   * (`isStale`). The route re-claims and re-runs; `replaceChunks` is idempotent
+   * (D-06), so pressing this twice cannot duplicate chunks.
+   */
+  async function onRetry(doc: DocumentSummary) {
+    setRetryingId(doc.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/documents/${doc.id}/process`, { method: 'POST' });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setError(body?.error ?? 'Обработката не можа да бъде стартирана.');
+        return;
+      }
+      await refresh();
+      router.refresh();
+    } catch {
+      setError('Обработката не можа да бъде стартирана.');
+    } finally {
+      setRetryingId(null);
+    }
+  }
 
   async function onDelete(doc: DocumentSummary) {
     if (!window.confirm(`Да изтрия ли „${doc.title}“? Действието е необратимо.`)) return;
@@ -113,14 +153,23 @@ export default function DocumentList({
             className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap"
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{doc.title}</p>
+              {/* The row is the entrance to the D-23/D-24 chunk debug view — the
+                  page a human reads to confirm the extracted Cyrillic is correct. */}
+              <Link
+                href={`/documents/${doc.id}`}
+                aria-label={`Виж частите на ${doc.title}`}
+                className="hover:underline"
+              >
+                <p className="truncate text-sm font-medium">{doc.title}</p>
+              </Link>
               <p className="truncate text-xs text-neutral-500">
                 {doc.filename} · {formatSize(doc.byteSize)}
                 {doc.chunkCount > 0 ? ` · ${doc.chunkCount} части` : ''}
+                {isStale(doc) ? ' · заседнал' : ''}
               </p>
             </div>
 
-            <StatusPill status={doc.status} errorMessage={doc.errorMessage} />
+            <StatusPill status={doc.status} errorMessage={doc.errorMessage} stale={isStale(doc)} />
 
             <time
               dateTime={doc.createdAt}
@@ -131,6 +180,17 @@ export default function DocumentList({
             >
               {dateFormatter.format(new Date(doc.createdAt))}
             </time>
+
+            {doc.status === 'failed' || isStale(doc) ? (
+              <button
+                type="button"
+                onClick={() => void onRetry(doc)}
+                disabled={retryingId === doc.id}
+                className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {retryingId === doc.id ? 'Стартиране…' : 'Опитай пак'}
+              </button>
+            ) : null}
 
             <button
               type="button"

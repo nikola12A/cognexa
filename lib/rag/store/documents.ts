@@ -28,8 +28,11 @@ import { buildStoragePath } from './paths';
 const DOCUMENT_COLUMNS = 'id, tenant_id, title, filename, mime_type, byte_size, storage_bucket, storage_path, status, error_message, page_count, char_count, chunk_count, language, content_hash, created_at, updated_at, processed_at';
 
 /** The subset the documents list UI needs. Nothing sensitive, nothing large. */
-const SUMMARY_COLUMNS =
-  'id, title, filename, mime_type, byte_size, status, error_message, chunk_count, created_at';
+// Same single-literal rule as DOCUMENT_COLUMNS above — do not wrap or concatenate.
+// `updated_at` is here for D-05: the list compares it against
+// PROCESSING_STALE_AFTER_MS to decide whether a `processing` row is dead.
+// prettier-ignore
+const SUMMARY_COLUMNS = 'id, title, filename, mime_type, byte_size, status, error_message, chunk_count, created_at, updated_at';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -44,6 +47,7 @@ type SummaryRow = Pick<
   | 'error_message'
   | 'chunk_count'
   | 'created_at'
+  | 'updated_at'
 >;
 
 function toSummary(row: SummaryRow): DocumentSummary {
@@ -57,6 +61,7 @@ function toSummary(row: SummaryRow): DocumentSummary {
     errorMessage: row.error_message,
     chunkCount: row.chunk_count,
     createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 

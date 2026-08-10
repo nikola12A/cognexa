@@ -104,8 +104,10 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
           }),
         });
 
+        // `documentId` is part of the response and was previously discarded. It is
+        // what step 4 posts to, so the type is widened rather than the value refetched.
         const body = (await res.json().catch(() => null)) as
-          | { signedUrl?: string; error?: string }
+          | { documentId?: string; signedUrl?: string; error?: string }
           | null;
 
         if (!res.ok || !body?.signedUrl) {
@@ -128,6 +130,20 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
           setPhase('idle');
           setError(`Качването към хранилището се провали (HTTP ${put.status}).`);
           return;
+        }
+
+        // 4. D-01 — fire-and-forget. Processing takes seconds to minutes; awaiting it
+        //    would freeze the dropzone and, worse, tie the user's tab to a 300 s
+        //    serverless function. The documents list polls the status instead.
+        //    A rejected promise is swallowed on purpose: the document row is already
+        //    `uploaded`, and D-04's „Опитай пак“ button is the recovery path.
+        //    The response BODY is discarded too — which is precisely why
+        //    `ProcessResult.emptyPages` never reaches the browser and
+        //    `/documents/[id]` has to re-derive it from the chunk rows (D-16).
+        if (body.documentId) {
+          void fetch(`/api/documents/${body.documentId}/process`, { method: 'POST' }).catch(
+            () => {},
+          );
         }
 
         setPercent(100);

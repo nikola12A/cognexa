@@ -36,20 +36,41 @@ const STYLES: Record<DocumentStatus, { className: string; label: string; pulse: 
   },
 };
 
+/**
+ * D-05's visible half. A `processing` row that has stopped being touched is not
+ * working any more, and rendering the same pulsing blue pill for it is exactly the
+ * endless spinner PITFALLS warns about. The caller decides staleness (it owns the
+ * clock and the threshold); this component only renders the verdict.
+ */
+const STALLED = {
+  className: STYLES.failed.className,
+  label: 'Заседнал / Stalled',
+  pulse: false,
+};
+
 export default function StatusPill({
   status,
   errorMessage,
+  stale = false,
 }: {
   status: DocumentStatus;
   errorMessage?: string | null;
+  stale?: boolean;
 }) {
-  const style = STYLES[status];
+  const stalled = stale && status === 'processing';
+  const style = stalled ? STALLED : STYLES[status];
 
   return (
     <span
       // The reason a document failed is the single most useful thing on the row;
       // without it "Грешка" is unexplainable. Phase 2 fills error_message.
-      title={status === 'failed' && errorMessage ? errorMessage : undefined}
+      title={
+        stalled
+          ? 'Обработката изглежда прекъсната. Натиснете „Опитай пак“.'
+          : status === 'failed' && errorMessage
+            ? errorMessage
+            : undefined
+      }
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${style.className}`}
     >
       {style.pulse ? (
