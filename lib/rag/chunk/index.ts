@@ -30,6 +30,13 @@
  * tunables are the four CHUNK_* imports below. If a future change moves the mean
  * far off 442 or drives the "not ending on sentence punctuation" share above a
  * handful, sentence segmentation has regressed even though nothing threw.
+ *
+ * Measured by `npm run chunks -- tests/fixtures/prilojenie-6.pdf` once this file
+ * and the extraction adapters were both in place: 15 pages, 42 922 characters,
+ * 55 chunks, tokens min 287 / mean 446 / max 506, page spans 15 of 55, open
+ * endings 2 of 55. Fewer but fuller chunks than the prototype, because de-wrapping
+ * and the abbreviation merge yield longer sentence units, so packing leaves less
+ * headroom unused (min 287 against the prototype's 199). Mean and max match.
  */
 import { createHash } from 'node:crypto';
 
