@@ -199,7 +199,9 @@ test('a paged-less document (DOCX/TXT/MD) reports null pages rather than synthet
 test('a 3 000-token block with no sentence punctuation still splits, and never inside a word', () => {
   const phrase = 'договор изпълнител възложител спецификация приложение споразумение стойност плащане ';
   const target = 3000;
-  const blob = phrase.repeat(Math.ceil(target / countTokens(phrase))).trim();
+  // +2 repetitions of headroom: BPE merges across the repetition seam, so the whole
+  // is measurably smaller than the sum of its parts (74 x 41 tokens measured 2 960).
+  const blob = phrase.repeat(Math.ceil(target / countTokens(phrase)) + 2).trim();
   assert.ok(countTokens(blob) >= target, 'fixture must actually exceed the hard-window ceiling');
   assert.ok(!/[.!?]/.test(blob), 'fixture must contain no sentence punctuation at all');
 
