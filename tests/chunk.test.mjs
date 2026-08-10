@@ -25,6 +25,8 @@ import {
   CHUNK_OVERLAP_TOKENS,
   CHUNK_MIN_TOKENS,
   CHUNK_MAX_TOKENS,
+  BG_ABBREVIATIONS,
+  EN_ABBREVIATIONS,
 } from '../lib/rag/config.ts';
 
 // --- fixture helpers --------------------------------------------------------
@@ -270,4 +272,94 @@ test('chunkStats reports the histogram the debug view header renders', () => {
 
 test('chunkDocument returns an empty array for a document with no text', () => {
   assert.deepEqual(chunkDocument(doc([page(1, ['', '   '])], 1)), []);
+});
+
+// --- Success Criterion 3: comparable Bulgarian and English documents ---------
+
+/** The same content in both languages — a translation pair, not merely two texts
+ *  of similar length. Comparability is the whole point of the criterion. */
+const BG_PASSAGE =
+  'Настоящите общи условия уреждат отношенията между дружеството и неговите клиенти ' +
+  'при продажба на стоки чрез електронния магазин. Клиентът има право да върне ' +
+  'закупената стока в срок от четиринадесет дни от датата на получаване, без да дължи ' +
+  'обезщетение или неустойка. Възстановяването на платената сума се извършва по банков ' +
+  'път в срок от тридесет дни. Магазинът се намира в гр. София, ул. Витоша 15, и ' +
+  'работи всеки ден. Цената на всяка стока е посочена в лева с включен данък върху ' +
+  'добавената стойност.';
+
+const EN_PASSAGE =
+  'These general terms and conditions govern the relationship between the company and ' +
+  'its customers in the sale of goods through the online store. The customer has the ' +
+  'right to return the purchased goods within fourteen days of the date of receipt, ' +
+  'without owing any compensation or penalty. The refund of the amount paid is made by ' +
+  'bank transfer within thirty days. The store is located at 15 Vitosha St. in Sofia and ' +
+  'is open every day. The price of each item is stated in euro incl. value added tax.';
+
+/** Repeats a passage into ~`chars` characters of separate paragraph blocks. */
+function passageBlocks(passage, chars) {
+  const texts = [];
+  let total = 0;
+  while (total < chars) {
+    texts.push(passage);
+    total += passage.length;
+  }
+  return texts;
+}
+
+test('comparable Bulgarian and English documents produce token histograms of the same order', () => {
+  const bg = chunkStats(chunkDocument(doc([page(1, passageBlocks(BG_PASSAGE, 6000))], 1)));
+  const en = chunkStats(chunkDocument(doc([page(1, passageBlocks(EN_PASSAGE, 6000))], 1)));
+
+  const ratio = Math.abs(bg.tokenMean - en.tokenMean) / Math.max(bg.tokenMean, en.tokenMean);
+  assert.ok(
+    ratio <= 0.25,
+    `Success Criterion 3: mean token counts must agree within 25 % — bg=${bg.tokenMean} en=${en.tokenMean} (${(ratio * 100).toFixed(1)} % apart)`,
+  );
+
+  // Bulgarian producing MORE chunks from the same content is the CORRECT result and
+  // must not be "fixed". Measured under cl100k_base: Bulgarian 2.13 chars/token
+  // against English 4.53, so ~6 000 characters of Bulgarian carry roughly twice the
+  // tokens of ~6 000 characters of English. Both are packed to the same token target
+  // (D-09, one parameter set for both), so Bulgarian necessarily yields about twice
+  // the chunks. A change that equalises the counts has silently reintroduced
+  // character-based sizing and halved the effective Bulgarian chunk resolution.
+  assert.ok(
+    bg.chunkCount > en.chunkCount,
+    `Bulgarian must yield more chunks from equal characters: bg=${bg.chunkCount} en=${en.chunkCount}`,
+  );
+});
+
+test('no chunk in either language ends on an abbreviation (CHUNK-03)', () => {
+  // The abbreviation must be a STANDALONE trailing token: `стойност.` merely ends with
+  // the letter of the abbreviation `т.` and is a perfectly good chunk ending, whereas
+  // `в гр.` is the CHUNK-03 failure. The leading-boundary group is what distinguishes them.
+  // No `-` in the escape set: `\-` is an invalid escape under the `u` flag outside a
+  // character class, and `д-р` is a real entry in BG_ABBREVIATIONS.
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patterns = [...BG_ABBREVIATIONS, ...EN_ABBREVIATIONS].map((abbr) => ({
+    abbr,
+    re: new RegExp(`(?:^|[\\s(«„"'])${escape(abbr)}\\.$`, 'iu'),
+  }));
+
+  for (const [label, passage] of [
+    ['bulgarian', BG_PASSAGE],
+    ['english', EN_PASSAGE],
+  ]) {
+    const chunks = chunkDocument(doc([page(1, passageBlocks(passage, 6000))], 1));
+    assert.ok(chunks.length > 1, `${label} fixture must produce several chunks`);
+    for (const c of chunks) {
+      for (const { abbr, re } of patterns) {
+        assert.ok(
+          !re.test(c.content),
+          `${label} chunk ${c.chunkIndex} ends at the abbreviation "${abbr}.": ${JSON.stringify(c.content.slice(-60))}`,
+        );
+      }
+    }
+  }
+
+  // Sanity: the predicate above must actually be able to fail, or the test is vacuous.
+  assert.ok(
+    patterns.some(({ re }) => re.test('Магазинът се намира в гр.')),
+    'the abbreviation predicate must detect a real mid-sentence cut',
+  );
 });
