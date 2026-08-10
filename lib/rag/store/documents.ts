@@ -1,7 +1,8 @@
 import 'server-only';
 
-import { STORAGE_BUCKET } from '../config';
+import { PROCESSING_STALE_AFTER_MS, STORAGE_BUCKET } from '../config';
 import { RagError } from '../errors';
+import { MESSAGES } from '../messages';
 import { getTenantId } from '../tenant';
 import type { DocumentSummary } from '../types';
 import { ragClient, type DocumentRow } from './client';
@@ -160,6 +161,131 @@ export async function getDocument(id: string): Promise<DocumentRow> {
     throw new RagError('NOT_FOUND', 'Document not found.');
   }
   return data;
+}
+
+// ---------------------------------------------------------------- lifecycle
+// The three writes that move a document through uploaded -> processing -> ready
+// | failed. Nothing else in the codebase may write `documents.status`.
+
+/**
+ * D-05 + D-07. ONE conditional UPDATE is the claim: if it matches no row, someone
+ * else owns the document and this caller must not touch it.
+ *
+ * Returns the claimed row, already stamped `processing`.
+ */
+export async function claimForProcessing(id: string): Promise<DocumentRow> {
+  const tenantId = await getTenantId();
+
+  // (1) `documents_touch_updated_at` stamps `updated_at = now()` on EVERY update,
+  //     so the claim itself refreshes the stale clock. PROCESSING_STALE_AFTER_MS
+  //     (10 min) exceeds the /process route's maxDuration (300 s), so a genuinely
+  //     live job can never be stolen by a second request — only an abandoned one.
+  const staleBefore = new Date(Date.now() - PROCESSING_STALE_AFTER_MS).toISOString();
+
+  const { data, error } = await ragClient()
+    .from('documents')
+    // (2) `error_message: null` MUST be part of the claim. Without it, a retry that
+    //     succeeds leaves the previous Bulgarian failure text sitting on a `ready`
+    //     row and the UI shows a document that worked alongside the reason it did
+    //     not (research Pitfall 7).
+    .update({ status: 'processing', error_message: null, processed_at: null })
+    .eq('tenant_id', tenantId)
+    .eq('id', id)
+    // (3) PostgREST `or` with a nested `and(...)` group is the documented syntax,
+    //     and the timestamp goes in unquoted ISO-8601 form.
+    .or(
+      `status.eq.uploaded,status.eq.ready,status.eq.failed,and(status.eq.processing,updated_at.lt.${staleBefore})`,
+    )
+    .select(DOCUMENT_COLUMNS)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[DATABASE] claimForProcessing', id, error);
+    throw new RagError('DATABASE', 'Could not start processing.', error);
+  }
+
+  if (!data) {
+    // No row matched. That is either "the id does not exist / belongs to another
+    // tenant" or "a run already owns it". Distinguish them, so a typo'd id yields
+    // an honest 404 instead of a misleading 409.
+    await getDocument(id); // throws NOT_FOUND (404) when the row is genuinely absent
+    throw new RagError('CONFLICT', MESSAGES.alreadyProcessing);
+  }
+
+  return data;
+}
+
+/**
+ * D-07. Terminal success. Stamps `processed_at` and every derived count.
+ *
+ * The `stats` parameter has EXACTLY these four fields. It deliberately does NOT
+ * take `emptyPages`: there is no column for it and this phase adds no migration,
+ * so D-16's exact empty-page list lives only in the `[PROCESS]` console.info line
+ * written by `lib/rag/process.ts`. Do not widen this signature.
+ */
+export async function markReady(
+  id: string,
+  stats: {
+    pageCount: number | null;
+    charCount: number;
+    chunkCount: number;
+    language: 'bg' | 'en' | null;
+  },
+): Promise<void> {
+  const tenantId = await getTenantId();
+
+  const { error } = await ragClient()
+    .from('documents')
+    .update({
+      status: 'ready',
+      // A successful retry must clear whatever the previous failure wrote. The
+      // claim already nulls it; doing it again here means a partial claim path
+      // can never leave stale copy on a green row.
+      error_message: null,
+      page_count: stats.pageCount,
+      char_count: stats.charCount,
+      chunk_count: stats.chunkCount,
+      language: stats.language,
+      processed_at: new Date().toISOString(),
+    })
+    .eq('tenant_id', tenantId)
+    .eq('id', id);
+
+  if (error) {
+    console.error('[DATABASE] markReady', id, error);
+    throw new RagError('DATABASE', 'Could not finish processing the document.', error);
+  }
+}
+
+/**
+ * D-07 + D-18. Terminal failure. `message` is the SAME user-facing text the HTTP
+ * response carries, so the red pill in the UI and the API body can never disagree.
+ *
+ * `documents_failed_has_reason` (`status <> 'failed' or error_message is not null`)
+ * turns a forgotten message into a database error rather than a mute red pill —
+ * the schema enforcing D-18. Never pass an empty string: it satisfies the CHECK
+ * and defeats the guarantee.
+ */
+export async function markFailed(id: string, message: string): Promise<void> {
+  const tenantId = await getTenantId();
+
+  const { error } = await ragClient()
+    .from('documents')
+    .update({
+      status: 'failed',
+      error_message: message,
+      // A failed run owns no chunks: replaceChunks may have deleted the previous
+      // set before failing, so the count must not keep claiming the old number.
+      chunk_count: 0,
+      processed_at: new Date().toISOString(),
+    })
+    .eq('tenant_id', tenantId)
+    .eq('id', id);
+
+  if (error) {
+    console.error('[DATABASE] markFailed', id, error);
+    throw new RagError('DATABASE', 'Could not record the processing failure.', error);
+  }
 }
 
 /** Deletes the row only. `chunks` cascade; the Storage object does NOT — see storage.ts. */

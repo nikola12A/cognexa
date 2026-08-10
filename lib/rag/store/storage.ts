@@ -2,6 +2,7 @@ import 'server-only';
 
 import { STORAGE_BUCKET } from '../config';
 import { RagError } from '../errors';
+import { MESSAGES } from '../messages';
 import { ragClient } from './client';
 
 /**
@@ -48,6 +49,29 @@ export async function createSignedUpload(storagePath: string): Promise<SignedUpl
   }
 
   return { signedUrl, token: data.token, path: data.path };
+}
+
+/**
+ * Downloads the object's bytes.
+ *
+ * The ONE place the server reads a file body. The UPLOAD path still never does —
+ * that is what keeps Vercel's non-configurable 4.5 MB request-body cap irrelevant
+ * to this product. Here the bytes travel Supabase -> function, which is a
+ * *response* body and therefore uncapped.
+ *
+ * The returned `Uint8Array` is freshly allocated from the Blob, so the caller owns
+ * it outright. `extractPdf` still copies it again before parsing, because pdf.js
+ * transfers (detaches) whatever ArrayBuffer it is handed.
+ */
+export async function downloadObject(storagePath: string): Promise<Uint8Array> {
+  const { data, error } = await ragClient().storage.from(STORAGE_BUCKET).download(storagePath);
+
+  if (error || !data) {
+    console.error('[STORAGE] downloadObject', storagePath, error);
+    throw new RagError('STORAGE', MESSAGES.downloadFailed, error);
+  }
+
+  return new Uint8Array(await data.arrayBuffer());
 }
 
 /**

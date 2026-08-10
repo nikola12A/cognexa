@@ -1,7 +1,7 @@
 // The public surface of lib/rag.
 // Route handlers import from here ONLY — never from lib/rag/store/* directly.
 
-export type { DocumentStatus, DocumentRecord, DocumentSummary } from './types';
+export type { DocumentStatus, DocumentRecord, DocumentSummary, ChunkListItem } from './types';
 
 export { RagError, toHttpStatus } from './errors';
 export type { RagErrorCode } from './errors';
@@ -14,8 +14,35 @@ export {
   ALLOWED_TYPE_LABEL,
   EMBEDDING_MODEL,
   EMBEDDING_DIMS,
+  CHUNK_TARGET_TOKENS,
+  CHUNK_OVERLAP_TOKENS,
+  MIN_CHARS_PER_PAGE,
+  PROCESSING_STALE_AFTER_MS,
+  DOCUMENTS_POLL_INTERVAL_MS,
 } from './config';
 export type { AllowedMimeType } from './config';
+
+// User-facing Bulgarian failure copy (D-17). The UI renders these verbatim, and
+// `documents.error_message` stores the same strings.
+export { MESSAGES } from './messages';
+
+// --- Text primitives (pure; no I/O) -----------------------------------------
+// Phase 4 MUST call this same function on the user's query — corpus and query
+// have to be normalised identically, or a query containing a curly quote, a soft
+// hyphen or a non-NFC composed character embeds differently from the text it is
+// meant to match (PITFALLS Pitfall 15).
+export { normalizeExtractedText } from './text/normalize';
+export { detectLanguage } from './text/language';
+export { checkExtractionIntegrity, mojibakeReport } from './text/integrity';
+export type { IntegrityVerdict } from './text/integrity';
+// Everything else under lib/rag/text/ (dewrap, sentences, tokens) stays internal:
+// it is an implementation detail of extraction and chunking, not a public API.
+
+// --- Extraction and chunking -------------------------------------------------
+export { extractDocument } from './extract';
+export type { ExtractedDocument, ExtractedPage, ExtractedBlock } from './extract/types';
+export { chunkDocument, chunkStats } from './chunk';
+export type { ChunkDraft, ChunkStats } from './chunk/types';
 
 // Schema-derived row aliases. These are `export type` only — they are erased at
 // compile time, so re-exporting them here does NOT pull the `server-only`
@@ -32,8 +59,12 @@ export {
   listDocuments,
   getDocument,
   deleteDocumentRow,
+  claimForProcessing,
+  markReady,
+  markFailed,
 } from './store/documents';
-export { createSignedUpload, removeObject } from './store/storage';
+export { replaceChunks, listChunks } from './store/chunks';
+export { createSignedUpload, removeObject, downloadObject } from './store/storage';
 export type { SignedUpload } from './store/storage';
 
 export type {
