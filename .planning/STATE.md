@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-08-10T17:49:27.310Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-08-10T17:57:56.896Z"
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 9
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 02 (text-extraction-chunking) — EXECUTING
-Plan: 3 of 5
+Plan: 4 of 5
 
 ## Performance Metrics
 
@@ -52,6 +52,7 @@ Plan: 3 of 5
 | Phase 01 P04 | 65min | 3 tasks | 9 files |
 | Phase 02 P01 | 11min | 3 tasks | 17 files |
 | Phase 02 P03 | 8min | 2 tasks | 4 files |
+| Phase 02 P02 | 14min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,10 @@ Recent decisions affecting current work:
 - [Phase 02]: chunkDocument never emits a chunk made only of carried overlap — the plan's packing loop would have published a verbatim copy of the previous chunk's tail as an independent row
 - [Phase 02]: The D-11 hard window strips a trailing U+FFFD before snapping to whitespace: BPE cuts bytes and Cyrillic is 2 bytes/char, so a token-space cut would otherwise inject the exact mojibake D-14 exists to detect
 - [Phase 02]: CHUNK-01/CHUNK-03/EXT-05 marked complete — measured on three real Bulgarian PDFs (prilojenie-6: 55 chunks, mean 446 tokens, 15 page spans, 2 open endings) against the research target of mean 442 / max 506
+- [Phase 02]: extractPdf copies its Uint8Array before parsing — pdf.js transfers/detaches the caller's ArrayBuffer, so a second parse of the same bytes reported a valid PDF as corrupt
+- [Phase 02]: PDFDocumentProxy has no destroy(); teardown is pdf.loadingTask.destroy(), matching unpdf's own withDocument
+- [Phase 02]: gitignore fixed to tests/fixtures/* — git cannot re-include a file whose parent DIRECTORY is excluded, so the committed DOCX fixture was silently ignored
+- [Phase 02]: EXT-01/02/03 marked complete after plan 02; EXT-05/EXT-06 left open until a chunk carries a page number and a document can reach failed (plans 03/04)
 
 ### Pending Todos
 
@@ -102,8 +107,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-10T17:49:27.307Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-08-10T17:57:56.893Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
 
 Next: `/gsd:verify-phase 1`

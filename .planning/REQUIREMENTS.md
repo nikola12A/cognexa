@@ -29,9 +29,9 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 
 ### Extraction
 
-- [ ] **EXT-01**: Text is extracted from PDFs that have an embedded text layer
-- [ ] **EXT-02**: Text is extracted from DOCX files
-- [ ] **EXT-03**: Text is extracted from TXT and Markdown files
+- [x] **EXT-01**: Text is extracted from PDFs that have an embedded text layer
+- [x] **EXT-02**: Text is extracted from DOCX files
+- [x] **EXT-03**: Text is extracted from TXT and Markdown files
 - [ ] **EXT-04**: A file with no extractable text is marked `failed` with a message saying no text layer was found — never left spinning
 - [x] **EXT-05**: Page boundaries are captured during extraction so every chunk knows which page it came from
 - [ ] **EXT-06**: Extracted text is Unicode-normalized, and text that extracts as mojibake is marked `failed` rather than `ready`
@@ -135,9 +135,9 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | DOC-05 | Phase 1 | Complete |
 | DOC-06 | Phase 1 | Complete |
 | DOC-07 | Phase 1 | Complete |
-| EXT-01 | Phase 2 | Pending |
-| EXT-02 | Phase 2 | Pending |
-| EXT-03 | Phase 2 | Pending |
+| EXT-01 | Phase 2 | Complete |
+| EXT-02 | Phase 2 | Complete |
+| EXT-03 | Phase 2 | Complete |
 | EXT-04 | Phase 2 | Pending |
 | EXT-05 | Phase 2 | Complete |
 | EXT-06 | Phase 2 | Pending |
