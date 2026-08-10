@@ -49,7 +49,13 @@ Plans:
   3. Token-count histograms for a comparable Bulgarian and English document are of the same order, and no chunk begins or ends mid-word or mid-sentence in either language — proving chunking is measured in tokens and respects sentence structure.
   4. A scanned or text-free PDF, and a PDF that extracts as mojibake, each land in `failed` with a readable message ("No text layer found — this PDF may be a scan") rather than a 500, a `ready` document with zero chunks, or an endless spinner.
   5. A 30-page document completes processing on the deployed function without timing out, under an explicitly declared `maxDuration`.
-**Plans**: TBD (~2)
+**Plans**: 5 plans
+Plans:
+- [ ] 02-01-PLAN.md - Deps + Turbopack externals, Phase 2 constants, Bulgarian failure copy, and the pure text primitives (normalise, mojibake/no-text gates, de-wrap, sentences, tokens) + the ExtractedDocument/ChunkDraft contracts
+- [ ] 02-02-PLAN.md - Extraction adapters: unpdf page-by-page + font-size headings, mammoth convertToHtml for DOCX, TextDecoder utf-8-fatal to cp1251 for TXT/MD, and the mime dispatch, tested against three real Bulgarian PDFs
+- [ ] 02-03-PLAN.md - chunkDocument: paragraph to sentence to hard token window at ~500 tokens with whole-sentence overlap, page attribution and heading paths, plus the token-histogram CLI
+- [ ] 02-04-PLAN.md - Stale-guarded claim + markReady/markFailed, idempotent chunk store, download, and POST /api/documents/[id]/process with maxDuration=300, plus an end-to-end smoke script
+- [ ] 02-05-PLAN.md - Fire-and-forget trigger, 2 s polling, Опитай пак retry, the /documents/[id] chunk debug view, and the human EXIT GATE on a Vercel preview deployment
 
 ### Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate
 **Goal**: Chunks are embedded and searchable, and retrieval quality — especially in Bulgarian — is measurably proven with no LLM anywhere in the loop
@@ -84,7 +90,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
-| 2. Text Extraction & Chunking | 0/TBD | Not started | - |
+| 2. Text Extraction & Chunking | 0/5 | Planned | - |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/TBD | Not started | - |
 | 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
 
