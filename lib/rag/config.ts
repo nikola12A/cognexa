@@ -66,13 +66,24 @@ export const CHUNK_INSERT_BATCH_SIZE = 200;
 // `гр.`, `доц.`, `Prof.` and `excl.` at every locale. These sets ARE the abbreviation
 // handling, not a backstop. Do not "fix" this by threading documents.language through.
 export const SEGMENTER_LOCALE = 'bg';
+// Membership is tested case-insensitively (sentences.ts), because a real document
+// capitalises an abbreviation whenever it opens a sentence: `Проф. Иванов`, `Ул. Витоша`.
+// Entries are therefore acronyms-free on purpose — `ЕИК` and `ДДС` are NOT listed even
+// though they are common, because they are acronyms that TERMINATE a sentence
+// ("...без ДДС.") rather than abbreviations that continue one. Listing them merged two
+// real sentences into one; see 02-01-SUMMARY.md.
 export const BG_ABBREVIATIONS: ReadonlySet<string> = new Set([
   'г', 'гр', 'с', 'ул', 'бул', 'пл', 'кв', 'обл', 'общ', 'ж.к', 'т.е', 'т.н', 'т.нар',
   'лв', 'др', 'проф', 'доц', 'инж', 'арх', 'д-р', 'чл', 'ал', 'т', 'бр', 'стр', 'вкл',
   'напр', 'сл', 'мин', 'макс', 'ср', 'ок', 'изд', 'ред', 'св', 'ап', 'ет', 'бл', 'вх',
-  'ЕИК', 'ДДС', '№',
+  // Inert: the abbreviation regex requires a leading letter, so '№' can never match.
+  // Kept so the set reads as the document-domain vocabulary it is.
+  '№',
 ]);
 export const EN_ABBREVIATIONS: ReadonlySet<string> = new Set([
   'Mr', 'Mrs', 'Ms', 'Dr', 'Prof', 'Inc', 'Ltd', 'Co', 'vs', 'etc', 'e.g', 'i.e', 'No',
   'Fig', 'approx', 'St', 'Jr', 'Sr', 'Ave', 'Rd', 'Sec', 'Art', 'p', 'pp', 'Vol', 'Ch',
+  // Price lists are in scope and always carry these; without them a chunk ends at
+  // "1250.50 EUR excl." and the next one starts at "VAT."
+  'excl', 'incl',
 ]);
