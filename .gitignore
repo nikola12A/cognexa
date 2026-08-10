@@ -6,6 +6,10 @@ node_modules/
 next-env.d.ts
 supabase/.temp/
 .vercel
-# Phase 2 test fixtures: PDFs are downloaded by scripts/fetch-fixtures.mjs, not committed
-tests/fixtures/
+# Phase 2 test fixtures: PDFs are downloaded by scripts/fetch-fixtures.mjs, not committed.
+# NOTE the trailing `*`: git cannot re-include a file whose PARENT DIRECTORY is
+# excluded, so `tests/fixtures/` + `!tests/fixtures/*.docx` silently ignores the
+# generated DOCX fixture too. Excluding the directory's CONTENTS keeps the negation
+# reachable.
+tests/fixtures/*
 !tests/fixtures/*.docx

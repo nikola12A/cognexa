@@ -80,10 +80,11 @@ test('extractPdf yields zero U+FFFD on all three real PDFs', { skip: needs(PRILO
 });
 
 test('extractPdf de-wraps: every non-empty page has a block longer than its longest visual line', { skip: needs(PRILOJENIE) }, async () => {
-  const bytes = bytesOf(PRILOJENIE);
-
-  // Independent measurement of the RAW visual lines, straight from unpdf.
-  const pdf = await getDocumentProxy(bytes);
+  // Independent measurement of the RAW visual lines, straight from unpdf. Note the
+  // two SEPARATE reads: pdf.js transfers the ArrayBuffer to its worker port and
+  // detaches the caller's view, so a single Uint8Array cannot be parsed twice.
+  // (extractPdf copies internally for exactly this reason; this call does not.)
+  const pdf = await getDocumentProxy(bytesOf(PRILOJENIE));
   let rawPages;
   try {
     rawPages = (await extractText(pdf, { mergePages: false })).text;
@@ -91,7 +92,7 @@ test('extractPdf de-wraps: every non-empty page has a block longer than its long
     await pdf.loadingTask.destroy();
   }
 
-  const doc = await extractPdf(bytes);
+  const doc = await extractPdf(bytesOf(PRILOJENIE));
 
   for (const page of doc.pages) {
     if (page.blocks.length === 0) continue;

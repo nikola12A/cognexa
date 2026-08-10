@@ -138,7 +138,13 @@ export async function extractPdf(bytes: Uint8Array): Promise<ExtractedDocument> 
   let pageItems: StructuredTextItem[][] = [];
 
   try {
-    const pdf = await getDocumentProxy(bytes);
+    // COPY. pdf.js TRANSFERS the underlying ArrayBuffer to its worker port, which
+    // DETACHES the caller's view: a second call with the same Uint8Array throws
+    // `DataCloneError: Cannot transfer object of unsupported type`, surfacing here
+    // as the "PDF is corrupt or password-protected" message on a perfectly good
+    // file. The pipeline (plan 04) downloads bytes once and may hash or re-read
+    // them, so the adapter must not consume its own argument.
+    const pdf = await getDocumentProxy(new Uint8Array(bytes));
     try {
       // mergePages:false is MANDATORY (EXT-05 / D-21). The `true` mode normalises
       // whitespace for you and destroys page boundaries — that trade is forbidden,
