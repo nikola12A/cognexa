@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to execute
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-08-10T18:35:42.604Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 02-05-PLAN.md — Phase 2 EXIT GATE passed on Vercel preview
+last_updated: "2026-08-10T20:07:15.884Z"
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 9
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 
 ## Current Position
 
-Phase: 02 (text-extraction-chunking) — EXECUTING
-Plan: 5 of 5
+Phase: 02 (text-extraction-chunking) — COMPLETE, awaiting verification
+Plan: 5 of 5 — all executed, EXIT GATE passed on a Vercel preview deployment
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Plan: 5 of 5
 | Phase 02 P03 | 8min | 2 tasks | 4 files |
 | Phase 02 P02 | 14min | 3 tasks | 10 files |
 | Phase 02 P04 | 30min | 3 tasks | 9 files |
+| Phase 02 P05 | 105min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -95,6 +96,10 @@ Recent decisions affecting current work:
 - [Phase 02]: The claim sits OUTSIDE the try/catch that marks failed: a refused 409 must never overwrite the status of a run that is genuinely in flight
 - [Phase 02]: Pitfall 7 is proven by processing a document BEFORE its bytes are uploaded — downloadObject fails, the row goes failed with a real message, and the retry after upload ends ready with errorMessage null
 - [Phase 02]: FOUND-07/DOC-02/EXT-04/EXT-06/CHUNK-02 marked complete — all observable in npm run smoke:process: 15 pages, 43444 chars, 55 chunks, and a text-free PDF landing in failed with the Bulgarian no-text-layer copy
+- [Phase 02]: Phase 2 EXIT GATE PASSED — a human read correct Bulgarian Cyrillic on Vercel preview dpl_D4XxyN1LR9RU2y9ieoe73MbjErx6 (15 pages, 43444 chars, 55 chunks, 0 broken characters), matching the local smoke run exactly
+- [Phase 02]: The Vercel project is now connected to the GitHub repo — pushing a branch is what produces a preview deployment; before this, Phase 1's deploy went out by another route
+- [Phase 02]: git config --local user.email = n75581408@gmail.com — Vercel SILENTLY skips builds whose commit author email is not on the connected GitHub account (no error, no failed deploy); user.name and the global config are untouched
+- [Phase 02]: The empty-page count is re-derived from chunk rows by expanding each CLOSED [pageFrom,pageTo] range to every covered integer — an endpoint-only union reports a page swallowed inside a spanning chunk as empty; the exact list is logged by [PROCESS] and never persisted
 
 ### Pending Todos
 
@@ -105,15 +110,16 @@ None yet.
 ### Blockers/Concerns
 
 - **Bulgarian retrieval quality is the project's central unknown.** No benchmark exists for `text-embedding-3-small` on Bulgarian (MIRACL excludes it). Resolved or escalated at the Phase 3 exit gate; escape hatch (`-large` at `dimensions: 1536`) is pre-built via `embedding_model`/`embedding_dims` columns from the first migration.
-- **Phase 2's failure modes are silent and one is environment-specific.** Exit criterion is deliberately a human reading extracted Bulgarian text on a Vercel preview deployment, not a unit test.
+- ~~**Phase 2's failure modes are silent and one is environment-specific.**~~ **CLOSED 2026-08-10.** The human read correct Bulgarian Cyrillic on preview `dpl_D4XxyN1LR9RU2y9ieoe73MbjErx6` and reported "0 broken characters"; the deployed numbers (15 pages / 43444 chars / 55 chunks / language bg) match the local smoke run exactly. All five Phase 2 success criteria PASS — see phases/02-text-extraction-chunking/02-HUMAN-UAT.md.
 - **The similarity threshold for the refusal gate cannot be researched** — it must be calibrated on real data, separately for BG and EN, during Phase 3. Expect ~0.25–0.40 and expect the two languages to differ.
 - 0001_init.sql has never been replayed from zero — Docker Desktop is not installed, so supabase db reset / npm run db:verify never ran. The assertions DO pass against the hosted project (npm run db:verify:remote), so the live schema is proven correct, but from-zero replay and dashboard-drift detection (supabase db diff) remain unverified. Run npm run db:verify the first time Docker is available.
 - Phase 1's human gate covered four items in a real browser (login, upload, delete, wrong-type rejection). Four verification gaps remain — all machine-verified server-side but never eyeballed: a >4.5 MB browser upload, the >20 MB and duplicate rejection messages as rendered in the UI, and a Supabase Dashboard look after delete. Logged in phases/01-foundation-upload-full-schema/deferred-items.md.
+- Phase 2's gate passed with three *evidence* gaps (no defects): the `[PROCESS]` log's own `emptyPages` value was never quoted off the deployed function so "log and page agree" is inferred rather than observed; the Node 22.x build-log line was never read (the `engines` pin is committed and the deployment worked); and English chunk boundaries were never eyeballed because `sample-en.md` yields exactly one chunk. Logged in phases/02-text-extraction-chunking/deferred-items.md.
 
 ## Session Continuity
 
-Last session: 2026-08-10T18:35:42.600Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-08-10T20:07:15.880Z
+Stopped at: Completed 02-05-PLAN.md — Phase 2 EXIT GATE passed on Vercel preview
 Resume file: None
 
-Next: `/gsd:verify-phase 1`
+Next: `/gsd:verify-phase 2`

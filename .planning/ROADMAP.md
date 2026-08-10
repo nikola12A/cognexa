@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation, Upload & Full Schema** - Deployed, password-gated Next.js app where documents upload browser-direct to Storage against the complete multi-tenant schema
  (completed 2026-08-09)
-- [ ] **Phase 2: Text Extraction & Chunking** - PDF/DOCX/TXT/MD become page-attributed, token-sized chunks, with silent failures made loud
+- [x] **Phase 2: Text Extraction & Chunking** - PDF/DOCX/TXT/MD become page-attributed, token-sized chunks, with silent failures made loud (completed 2026-08-10)
 - [ ] **Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate** - Chunks become vectors and retrieval is measurably proven on Bulgarian before any LLM enters the loop
 - [ ] **Phase 4: RAG Chat, Citations & the Refusal Gate** - Streaming, cited, language-matched answers that refuse rather than hallucinate
 
@@ -55,7 +55,7 @@ Plans:
 - [x] 02-02-PLAN.md - Extraction adapters: unpdf page-by-page + font-size headings, mammoth convertToHtml for DOCX, TextDecoder utf-8-fatal to cp1251 for TXT/MD, and the mime dispatch, tested against three real Bulgarian PDFs
 - [x] 02-03-PLAN.md - chunkDocument: paragraph to sentence to hard token window at ~500 tokens with whole-sentence overlap, page attribution and heading paths, plus the token-histogram CLI
 - [x] 02-04-PLAN.md - Stale-guarded claim + markReady/markFailed, idempotent chunk store, download, and POST /api/documents/[id]/process with maxDuration=300, plus an end-to-end smoke script
-- [ ] 02-05-PLAN.md - Fire-and-forget trigger, 2 s polling, Опитай пак retry, the /documents/[id] chunk debug view, and the human EXIT GATE on a Vercel preview deployment
+- [x] 02-05-PLAN.md - Fire-and-forget trigger, 2 s polling, Опитай пак retry, the /documents/[id] chunk debug view, and the human EXIT GATE on a Vercel preview deployment
 
 ### Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate
 **Goal**: Chunks are embedded and searchable, and retrieval quality — especially in Bulgarian — is measurably proven with no LLM anywhere in the loop
@@ -90,7 +90,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
-| 2. Text Extraction & Chunking | 0/5 | Planned | - |
+| 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/TBD | Not started | - |
 | 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
 
