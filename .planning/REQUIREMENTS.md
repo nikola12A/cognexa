@@ -33,14 +33,14 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 - [ ] **EXT-02**: Text is extracted from DOCX files
 - [ ] **EXT-03**: Text is extracted from TXT and Markdown files
 - [ ] **EXT-04**: A file with no extractable text is marked `failed` with a message saying no text layer was found — never left spinning
-- [ ] **EXT-05**: Page boundaries are captured during extraction so every chunk knows which page it came from
+- [x] **EXT-05**: Page boundaries are captured during extraction so every chunk knows which page it came from
 - [ ] **EXT-06**: Extracted text is Unicode-normalized, and text that extracts as mojibake is marked `failed` rather than `ready`
 
 ### Chunking
 
-- [ ] **CHUNK-01**: Text is split into overlapping chunks sized by **token count**, not character count
+- [x] **CHUNK-01**: Text is split into overlapping chunks sized by **token count**, not character count
 - [ ] **CHUNK-02**: Each chunk is stored with its document reference, ordinal position, page number, and text
-- [ ] **CHUNK-03**: Chunk boundaries respect sentence structure in both Bulgarian and English rather than cutting mid-sentence
+- [x] **CHUNK-03**: Chunk boundaries respect sentence structure in both Bulgarian and English rather than cutting mid-sentence
 
 ### Embeddings & Retrieval
 
@@ -139,11 +139,11 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | EXT-02 | Phase 2 | Pending |
 | EXT-03 | Phase 2 | Pending |
 | EXT-04 | Phase 2 | Pending |
-| EXT-05 | Phase 2 | Pending |
+| EXT-05 | Phase 2 | Complete |
 | EXT-06 | Phase 2 | Pending |
-| CHUNK-01 | Phase 2 | Pending |
+| CHUNK-01 | Phase 2 | Complete |
 | CHUNK-02 | Phase 2 | Pending |
-| CHUNK-03 | Phase 2 | Pending |
+| CHUNK-03 | Phase 2 | Complete |
 | EMB-01 | Phase 3 | Pending |
 | EMB-02 | Phase 3 | Pending |
 | EMB-03 | Phase 3 | Pending |
