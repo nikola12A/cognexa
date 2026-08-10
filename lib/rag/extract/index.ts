@@ -2,8 +2,12 @@
  * The extraction dispatch: bytes + mime type -> one ExtractedDocument shape.
  *
  * This is the ONLY import site the pipeline needs. It is deliberately NOT wired
- * into lib/rag/index.ts — the barrel re-exports server-only modules and is
- * updated once, in plan 04.
+ * into lib/rag/index.ts — that barrel re-exports server-restricted modules (the
+ * Supabase admin client) and is updated once, in plan 04.
+ *
+ * Nothing under lib/rag/extract/ may import the server-restriction guard package:
+ * these adapters are pure byte-in / object-out and must stay runnable under
+ * `node --test`.
  */
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
