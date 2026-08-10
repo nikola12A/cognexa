@@ -15,12 +15,12 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 - [x] **FOUND-04**: The vector-search RPC is `SECURITY INVOKER` and takes `tenant_id` as a required, defaultless first parameter
 - [x] **FOUND-05**: All RAG logic lives under `lib/rag/`; `lib/ai/` exists but is empty and unused
 - [x] **FOUND-06**: The app requires a single shared password before any page or API route is usable
-- [ ] **FOUND-07**: Functions that process documents declare an explicit `maxDuration` rather than relying on the default
+- [x] **FOUND-07**: Functions that process documents declare an explicit `maxDuration` rather than relying on the default
 
 ### Documents
 
 - [x] **DOC-01**: User can upload a file from the browser directly to Supabase Storage via a signed upload URL, without the bytes passing through a Next.js route handler
-- [ ] **DOC-02**: Each upload creates a `documents` row whose `status` moves through `uploaded → processing → ready → failed`
+- [x] **DOC-02**: Each upload creates a `documents` row whose `status` moves through `uploaded → processing → ready → failed`
 - [x] **DOC-03**: User can see a list of their uploaded documents with each document's current status
 - [x] **DOC-04**: User can delete a document, and all of its chunks are removed with it
 - [x] **DOC-05**: Re-uploading a byte-identical file is detected via `content_hash` and does not create duplicate chunks
@@ -32,14 +32,14 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 - [x] **EXT-01**: Text is extracted from PDFs that have an embedded text layer
 - [x] **EXT-02**: Text is extracted from DOCX files
 - [x] **EXT-03**: Text is extracted from TXT and Markdown files
-- [ ] **EXT-04**: A file with no extractable text is marked `failed` with a message saying no text layer was found — never left spinning
+- [x] **EXT-04**: A file with no extractable text is marked `failed` with a message saying no text layer was found — never left spinning
 - [x] **EXT-05**: Page boundaries are captured during extraction so every chunk knows which page it came from
-- [ ] **EXT-06**: Extracted text is Unicode-normalized, and text that extracts as mojibake is marked `failed` rather than `ready`
+- [x] **EXT-06**: Extracted text is Unicode-normalized, and text that extracts as mojibake is marked `failed` rather than `ready`
 
 ### Chunking
 
 - [x] **CHUNK-01**: Text is split into overlapping chunks sized by **token count**, not character count
-- [ ] **CHUNK-02**: Each chunk is stored with its document reference, ordinal position, page number, and text
+- [x] **CHUNK-02**: Each chunk is stored with its document reference, ordinal position, page number, and text
 - [x] **CHUNK-03**: Chunk boundaries respect sentence structure in both Bulgarian and English rather than cutting mid-sentence
 
 ### Embeddings & Retrieval
@@ -127,9 +127,9 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | FOUND-04 | Phase 1 | Complete |
 | FOUND-05 | Phase 1 | Complete |
 | FOUND-06 | Phase 1 | Complete |
-| FOUND-07 | Phase 2 | Pending |
+| FOUND-07 | Phase 2 | Complete |
 | DOC-01 | Phase 1 | Complete |
-| DOC-02 | Phase 2 | Pending |
+| DOC-02 | Phase 2 | Complete |
 | DOC-03 | Phase 1 | Complete |
 | DOC-04 | Phase 1 | Complete |
 | DOC-05 | Phase 1 | Complete |
@@ -138,11 +138,11 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | EXT-01 | Phase 2 | Complete |
 | EXT-02 | Phase 2 | Complete |
 | EXT-03 | Phase 2 | Complete |
-| EXT-04 | Phase 2 | Pending |
+| EXT-04 | Phase 2 | Complete |
 | EXT-05 | Phase 2 | Complete |
-| EXT-06 | Phase 2 | Pending |
+| EXT-06 | Phase 2 | Complete |
 | CHUNK-01 | Phase 2 | Complete |
-| CHUNK-02 | Phase 2 | Pending |
+| CHUNK-02 | Phase 2 | Complete |
 | CHUNK-03 | Phase 2 | Complete |
 | EMB-01 | Phase 3 | Pending |
 | EMB-02 | Phase 3 | Pending |

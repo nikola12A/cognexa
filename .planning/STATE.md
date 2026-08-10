@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-08-10T17:57:56.896Z"
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-08-10T18:35:42.604Z"
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 9
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 02 (text-extraction-chunking) — EXECUTING
-Plan: 4 of 5
+Plan: 5 of 5
 
 ## Performance Metrics
 
@@ -53,6 +53,7 @@ Plan: 4 of 5
 | Phase 02 P01 | 11min | 3 tasks | 17 files |
 | Phase 02 P03 | 8min | 2 tasks | 4 files |
 | Phase 02 P02 | 14min | 3 tasks | 10 files |
+| Phase 02 P04 | 30min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -90,6 +91,10 @@ Recent decisions affecting current work:
 - [Phase 02]: PDFDocumentProxy has no destroy(); teardown is pdf.loadingTask.destroy(), matching unpdf's own withDocument
 - [Phase 02]: gitignore fixed to tests/fixtures/* — git cannot re-include a file whose parent DIRECTORY is excluded, so the committed DOCX fixture was silently ignored
 - [Phase 02]: EXT-01/02/03 marked complete after plan 02; EXT-05/EXT-06 left open until a chunk carries a page number and a document can reach failed (plans 03/04)
+- [Phase 02]: replaceChunks reads its count back from the table (head:true count filtered by tenant+document) instead of trusting the payload length — delete and batched inserts share no transaction, so documents.chunk_count must be a database fact
+- [Phase 02]: The claim sits OUTSIDE the try/catch that marks failed: a refused 409 must never overwrite the status of a run that is genuinely in flight
+- [Phase 02]: Pitfall 7 is proven by processing a document BEFORE its bytes are uploaded — downloadObject fails, the row goes failed with a real message, and the retry after upload ends ready with errorMessage null
+- [Phase 02]: FOUND-07/DOC-02/EXT-04/EXT-06/CHUNK-02 marked complete — all observable in npm run smoke:process: 15 pages, 43444 chars, 55 chunks, and a text-free PDF landing in failed with the Bulgarian no-text-layer copy
 
 ### Pending Todos
 
@@ -107,8 +112,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-10T17:57:56.893Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-08-10T18:35:42.600Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None
 
 Next: `/gsd:verify-phase 1`

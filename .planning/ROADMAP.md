@@ -54,7 +54,7 @@ Plans:
 - [x] 02-01-PLAN.md - Deps + Turbopack externals, Phase 2 constants, Bulgarian failure copy, and the pure text primitives (normalise, mojibake/no-text gates, de-wrap, sentences, tokens) + the ExtractedDocument/ChunkDraft contracts
 - [x] 02-02-PLAN.md - Extraction adapters: unpdf page-by-page + font-size headings, mammoth convertToHtml for DOCX, TextDecoder utf-8-fatal to cp1251 for TXT/MD, and the mime dispatch, tested against three real Bulgarian PDFs
 - [x] 02-03-PLAN.md - chunkDocument: paragraph to sentence to hard token window at ~500 tokens with whole-sentence overlap, page attribution and heading paths, plus the token-histogram CLI
-- [ ] 02-04-PLAN.md - Stale-guarded claim + markReady/markFailed, idempotent chunk store, download, and POST /api/documents/[id]/process with maxDuration=300, plus an end-to-end smoke script
+- [x] 02-04-PLAN.md - Stale-guarded claim + markReady/markFailed, idempotent chunk store, download, and POST /api/documents/[id]/process with maxDuration=300, plus an end-to-end smoke script
 - [ ] 02-05-PLAN.md - Fire-and-forget trigger, 2 s polling, Опитай пак retry, the /documents/[id] chunk debug view, and the human EXIT GATE on a Vercel preview deployment
 
 ### Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate
