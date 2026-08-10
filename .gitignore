@@ -6,3 +6,6 @@ node_modules/
 next-env.d.ts
 supabase/.temp/
 .vercel
+# Phase 2 test fixtures: PDFs are downloaded by scripts/fetch-fixtures.mjs, not committed
+tests/fixtures/
+!tests/fixtures/*.docx

@@ -5,7 +5,12 @@ export type RagErrorCode =
   | 'DUPLICATE'
   | 'STORAGE'
   | 'DATABASE'
-  | 'UNAUTHORIZED';
+  | 'UNAUTHORIZED'
+  // The file was readable but yielded nothing usable. A problem with the document,
+  // not a server fault — it must never surface as a 500.
+  | 'EXTRACTION'
+  // The D-05 stale guard: another run already owns this document.
+  | 'CONFLICT';
 
 const STATUS_BY_CODE: Record<RagErrorCode, number> = {
   CONFIG: 500,
@@ -15,6 +20,8 @@ const STATUS_BY_CODE: Record<RagErrorCode, number> = {
   STORAGE: 502,
   DATABASE: 500,
   UNAUTHORIZED: 401,
+  EXTRACTION: 422,
+  CONFLICT: 409,
 };
 
 export function toHttpStatus(code: RagErrorCode): number {
