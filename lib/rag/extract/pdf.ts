@@ -13,11 +13,12 @@
  * All three are NON-FATAL — text extracted perfectly in every measured case
  * (three documents, three different producers, zero U+FFFD). `Math.sumPrecise`
  * is a TC39 proposal pdf.js catches internally; the font warning exists because
- * unpdf resolves `standardFontDataUrl`/`cMapUrl` from `pdfjs-dist`, which it does
- * not depend on, inside a bare try/catch — and Bulgarian PDFs embed their own
- * ToUnicode maps, so extraction is unaffected.
+ * unpdf resolves `standardFontDataUrl`/`cMapUrl` from the upstream pdf.js
+ * distribution package, which it does not depend on, inside a bare try/catch —
+ * and Bulgarian PDFs embed their own ToUnicode maps, so extraction is unaffected.
  * `failed` is decided ONLY by the D-13/D-14 gates in lib/rag/text/integrity.ts,
- * never by log output. Do NOT install `pdfjs-dist` to silence these warnings.
+ * never by log output. Do NOT add that 34.5 MB pdf.js distribution package as a
+ * dependency to silence these warnings — CLAUDE.md bans it, and it fixes nothing.
  */
 import { getDocumentProxy, extractText, extractTextItems, type StructuredTextItem } from 'unpdf';
 
