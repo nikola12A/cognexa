@@ -66,8 +66,17 @@ Plans:
   2. **EXIT GATE** — A written Bulgarian evaluation set of ~20 `{question, expected_chunk}` pairs achieves **recall@5 >= 0.8**. Below that threshold the phase does not close: the model is swapped to `text-embedding-3-large` at `dimensions: 1536`, the corpus is re-embedded, and the eval is re-run.
   3. **EXIT GATE** — Cross-lingual retrieval is measured in both directions (Bulgarian question against English documents and the reverse) on the debug page, with similarity scores recorded and the result written down.
   4. `EXPLAIN ANALYZE` on the search RPC shows an **HNSW Index Scan, not a Seq Scan**, with `hnsw.ef_search` pinned explicitly, and every chunk row records the `embedding_model` and `embedding_dims` that produced its vector.
+     *Planning note (03-RESEARCH.md, Pitfall 4/5):* at ~55 rows a `Seq Scan` is the CORRECT plan and `EXPLAIN ANALYZE select * from match_chunks(...)` shows only a bare `Function Scan` (the RPC's `SET` clauses make it un-inlinable). Plan 03-04 therefore proves this in the honest form — `set enable_seqscan = off` on the function *body* with `chunks_embedding_hnsw_idx` required to appear in the plan, plus a `pg_proc.proconfig` assertion for `hnsw.ef_search=100` — and a human reads a real plan once (D-24).
   5. A second tenant's chunk inserted directly via SQL is never returned by a search run as tenant A, and calling the RPC without a `tenant_id` raises an error rather than quietly returning everything.
-**Plans**: TBD (~2)
+**Plans**: 6 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — openai dep, OPENAI_API_KEY, Phase 3 constants, the EMBEDDING error code, and lib/rag/embed/ (pure batcher + composer, server-only client) + the prerequisite-documents gate
+- [ ] 03-02-PLAN.md — chunk-store read/write/count/heading functions, the inline embedding step in processDocument, and npm run embed:backfill (also the D-21 model-swap path)
+- [ ] 03-03-PLAN.md — lib/rag/retrieve/ (the only match_chunks call site), POST /api/search, the /search debug page with live controls, and the D-13 embedding status on /documents/[id]
+- [ ] 03-04-PLAN.md — npm run retrieval:verify: ef_search from pg_proc.proconfig, the HNSW index proof, tenant isolation with cleanup, the tenant-less 42883 assertion, + the D-24 human plan read
+- [ ] 03-05-PLAN.md — npm run eval:retrieval / eval:dump, six committed fixtures keyed on content_hash, drafted under the anti-leakage rule, then reviewed and rewritten by the user
+- [ ] 03-06-PLAN.md — EXIT GATE: run every fixture, write 03-RESULTS.md (recall + four language pairs + threshold derivation), set MIN_SIMILARITY, and pass or execute the model swap
 
 ### Phase 4: RAG Chat, Citations & the Refusal Gate
 **Goal**: A user asks a question in chat and gets a streamed, cited answer grounded in their documents — in the language they asked — or an honest refusal when the documents do not contain the answer
@@ -91,7 +100,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
-| 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/TBD | Not started | - |
+| 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/6 | Planned | - |
 | 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
 
 ## Research Flags
