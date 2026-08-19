@@ -319,6 +319,38 @@ export async function countEmbeddedChunks(documentId: string): Promise<ChunkEmbe
 }
 
 /**
+ * Eval-fixture preflight. Returns which of the given content hashes actually exist
+ * for this tenant, so the runner can refuse to score against a stale fixture —
+ * a recall number computed against dangling keys is worse than no number.
+ *
+ * `content_hash` is the ONLY stable key an eval fixture may use. `chunks.id` is not:
+ * `replaceChunks` deletes and re-inserts with fresh uuids on every reprocess, and the
+ * D-21 model swap triggers exactly that. A uuid-keyed fixture would read recall 0.0
+ * after a swap and the phase would look catastrophically failed for a reason that has
+ * nothing to do with embeddings.
+ */
+export async function findExistingContentHashes(
+  hashes: readonly string[],
+): Promise<Set<string>> {
+  if (hashes.length === 0) return new Set();
+  const tenantId = await getTenantId();
+  const { data, error } = await ragClient()
+    .from('chunks')
+    .select('content_hash')
+    .eq('tenant_id', tenantId)
+    .in('content_hash', [...hashes]);
+
+  if (error) {
+    console.error('[DATABASE] findExistingContentHashes', error);
+    throw new RagError('DATABASE', 'Could not verify the eval fixture.', error);
+  }
+
+  return new Set(
+    (data ?? []).map((r) => r.content_hash).filter((h): h is string => h !== null),
+  );
+}
+
+/**
  * D-10 / Open Question 2. `match_chunks` does not return `heading_path` and Phase 3
  * adds NO migration (changing the RPC's RETURNS TABLE would also change
  * MatchChunksResult, which Phase 4 consumes). So the /search page gets it from a

@@ -89,6 +89,7 @@ export {
   updateChunkEmbeddings,
   countEmbeddedChunks,
   listChunkHeadingPaths,
+  findExistingContentHashes,
 } from './store/chunks';
 export { processDocument } from './process';
 export type { ProcessResult } from './process';
