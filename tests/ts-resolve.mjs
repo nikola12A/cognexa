@@ -14,8 +14,20 @@ import { registerHooks } from 'node:module';
 
 const CANDIDATE_SUFFIXES = ['.ts', '.tsx', '/index.ts'];
 
+/**
+ * `node_modules/server-only/index.js` is literally `throw new Error(...)`, and the
+ * package's `exports` map only routes to the empty build under the `react-server`
+ * condition. Node has no such condition, so plain Node crashes the moment it imports
+ * anything reaching `lib/rag/store/*`. Redirecting the bare specifier here fixes it
+ * once, in the loader, instead of duplicating store logic in every script.
+ */
+const SERVER_ONLY_STUB = new URL('./server-only-stub.mjs', import.meta.url).href;
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'server-only') {
+      return { url: SERVER_ONLY_STUB, format: 'module', shortCircuit: true };
+    }
     try {
       return nextResolve(specifier, context);
     } catch (err) {

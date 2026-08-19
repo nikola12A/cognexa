@@ -17,6 +17,7 @@
     "fixtures": "node scripts/fetch-fixtures.mjs && node scripts/make-docx-fixture.mjs",
     "test:extract": "node --import ./tests/ts-resolve.mjs --experimental-strip-types --test tests/extract.test.mjs",
     "chunks": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/chunk-preview.mjs",
+    "embed:backfill": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/embed-backfill.mjs",
     "db:reset": "supabase db reset",
     "db:types": "node scripts/gen-types.mjs",
     "db:types:local": "supabase gen types typescript --local > lib/database.types.ts",
