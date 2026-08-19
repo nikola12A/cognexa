@@ -70,3 +70,20 @@ export type ChunkListItem = {
   charStart: number | null;
   charEnd: number | null;
 };
+
+/** The minimal projection the embedding write path reads. `embedding` is never
+ *  selected back into the application — 1536 floats for zero value. */
+export type ChunkForEmbedding = {
+  id: string;
+  documentId: string | null; // null for the per-document read, set for the backfill read
+  content: string;
+  headingPath: string | null;
+};
+
+/** D-13's summary line on /documents/[id]. */
+export type ChunkEmbeddingStatus = {
+  total: number;
+  embedded: number;
+  model: string | null;
+  dims: number | null;
+};

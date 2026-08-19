@@ -1,7 +1,14 @@
 // The public surface of lib/rag.
 // Route handlers import from here ONLY — never from lib/rag/store/* directly.
 
-export type { DocumentStatus, DocumentRecord, DocumentSummary, ChunkListItem } from './types';
+export type {
+  DocumentStatus,
+  DocumentRecord,
+  DocumentSummary,
+  ChunkListItem,
+  ChunkForEmbedding,
+  ChunkEmbeddingStatus,
+} from './types';
 
 export { RagError, toHttpStatus } from './errors';
 export type { RagErrorCode } from './errors';
@@ -74,7 +81,15 @@ export {
   markReady,
   markFailed,
 } from './store/documents';
-export { replaceChunks, listChunks } from './store/chunks';
+export {
+  replaceChunks,
+  listChunks,
+  listChunksForEmbedding,
+  listChunksNeedingEmbedding,
+  updateChunkEmbeddings,
+  countEmbeddedChunks,
+  listChunkHeadingPaths,
+} from './store/chunks';
 export { processDocument } from './process';
 export type { ProcessResult } from './process';
 export { createSignedUpload, removeObject, downloadObject } from './store/storage';

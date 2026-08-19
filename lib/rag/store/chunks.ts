@@ -1,11 +1,16 @@
 import 'server-only';
 
 import type { ChunkDraft } from '../chunk/types';
-import { CHUNK_INSERT_BATCH_SIZE } from '../config';
+import {
+  CHUNK_INSERT_BATCH_SIZE,
+  EMBEDDING_DIMS,
+  EMBEDDING_MODEL,
+  EMBED_WRITE_CONCURRENCY,
+} from '../config';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
 import { getTenantId } from '../tenant';
-import type { ChunkListItem } from '../types';
+import type { ChunkEmbeddingStatus, ChunkForEmbedding, ChunkListItem } from '../types';
 import { ragClient, type ChunkInsert } from './client';
 
 /**
@@ -29,6 +34,15 @@ import { ragClient, type ChunkInsert } from './client';
 // exactly these two columns, because D-16's exact list is never persisted.
 // prettier-ignore
 const CHUNK_COLUMNS = 'id, chunk_index, content, token_count, page_from, page_to, heading_path, char_start, char_end, created_at';
+
+// The Phase 3 projections. Same single-unbroken-literal rule as above.
+// None of them selects `embedding`: it is written, never read back.
+// prettier-ignore
+const CHUNK_EMBED_COLUMNS = 'id, content, heading_path';
+// prettier-ignore
+const CHUNK_BACKFILL_COLUMNS = 'id, document_id, content, heading_path';
+// prettier-ignore
+const CHUNK_HEADING_COLUMNS = 'id, heading_path';
 
 /**
  * D-06. Idempotent replace: a retry can never leave a mix of old and new chunks.
@@ -140,4 +154,193 @@ export async function listChunks(documentId: string): Promise<ChunkListItem[]> {
     charStart: row.char_start,
     charEnd: row.char_end,
   }));
+}
+
+// ------------------------------------------------------------------ Phase 3
+// Embedding read/write. Same tenancy rule as everything above: `.eq('tenant_id',
+// tenantId)` on every query IS the boundary, because ragClient() bypasses RLS.
+
+/**
+ * D-01. The rows just written by replaceChunks — which returns a COUNT, not ids.
+ * Ordered by chunk_index so the caller's positional mapping is deterministic.
+ */
+export async function listChunksForEmbedding(documentId: string): Promise<ChunkForEmbedding[]> {
+  const tenantId = await getTenantId();
+  const { data, error } = await ragClient()
+    .from('chunks')
+    .select(CHUNK_EMBED_COLUMNS)
+    .eq('tenant_id', tenantId)
+    .eq('document_id', documentId)
+    .order('chunk_index', { ascending: true });
+
+  if (error) {
+    console.error('[DATABASE] listChunksForEmbedding', documentId, error);
+    throw new RagError('DATABASE', MESSAGES.chunkWriteFailed, error);
+  }
+
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    documentId: null,
+    content: r.content,
+    headingPath: r.heading_path,
+  }));
+}
+
+/**
+ * D-02. The backfill predicate, and the ONLY skip logic in the phase (D-04 forbids a
+ * cache on the inline path).
+ *
+ * All THREE arms are required. `embedding_model <> $model` alone matches NOTHING on
+ * Phase-2 rows: the column DEFAULT already says 'text-embedding-3-small' on rows that
+ * were never embedded at all, so the columns currently claim a model that never ran.
+ * The `embedding is null` arm is what catches them.
+ *
+ * Rows stop matching as soon as they are updated, so the caller loops on page 0 until
+ * this returns an empty array — no offset arithmetic, and an interrupted run resumes.
+ */
+export async function listChunksNeedingEmbedding(limit: number): Promise<ChunkForEmbedding[]> {
+  const tenantId = await getTenantId();
+  const { data, error } = await ragClient()
+    .from('chunks')
+    .select(CHUNK_BACKFILL_COLUMNS)
+    .eq('tenant_id', tenantId)
+    .or(
+      `embedding.is.null,embedding_model.neq.${EMBEDDING_MODEL},embedding_dims.neq.${EMBEDDING_DIMS}`,
+    )
+    .order('document_id', { ascending: true })
+    .order('chunk_index', { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error('[DATABASE] listChunksNeedingEmbedding', error);
+    throw new RagError('DATABASE', MESSAGES.chunkWriteFailed, error);
+  }
+
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    documentId: r.document_id,
+    content: r.content,
+    headingPath: r.heading_path,
+  }));
+}
+
+/**
+ * The vector write-back. Per-row UPDATE, deliberately NOT a bulk insert-on-conflict:
+ * PostgREST builds the full INSERT tuple before conflict resolution, and `chunks` has
+ * NOT NULL columns without defaults (`content`, `token_count`), so the INSERT arm of
+ * ON CONFLICT blows up (PostgREST#4046). Per-row also keeps each request ~30 KB —
+ * 1536 float64s serialise to roughly 30 KB of JSON, so CHUNK_INSERT_BATCH_SIZE = 200
+ * would build a ~6 MB request.
+ */
+export async function updateChunkEmbeddings(
+  rows: readonly { id: string; embedding: number[] }[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  const tenantId = await getTenantId();
+  const client = ragClient();
+
+  for (let i = 0; i < rows.length; i += EMBED_WRITE_CONCURRENCY) {
+    const slice = rows.slice(i, i + EMBED_WRITE_CONCURRENCY);
+    const results = await Promise.all(
+      slice.map((r) =>
+        client
+          .from('chunks')
+          .update({
+            // REQUIRED: the generated type is `string | null`. A number[] does not compile.
+            embedding: JSON.stringify(r.embedding),
+            // Explicit, NEVER the column default. The defaults already lie about
+            // Phase-2 rows, and the D-02 staleness predicate is only trustworthy if
+            // the claim is made exclusively by code that actually called the API.
+            embedding_model: EMBEDDING_MODEL,
+            embedding_dims: EMBEDDING_DIMS,
+          })
+          .eq('tenant_id', tenantId)
+          .eq('id', r.id),
+      ),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      console.error('[DATABASE] updateChunkEmbeddings', `batch@${i}`, failed.error);
+      throw new RagError('DATABASE', MESSAGES.embeddingFailed, failed.error);
+    }
+  }
+}
+
+/** D-13. Two head counts plus one tiny read for the model/dims actually stored. */
+export async function countEmbeddedChunks(documentId: string): Promise<ChunkEmbeddingStatus> {
+  const tenantId = await getTenantId();
+  const client = ragClient();
+
+  const { count: total, error: totalError } = await client
+    .from('chunks')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .eq('document_id', documentId);
+
+  if (totalError) {
+    console.error('[DATABASE] countEmbeddedChunks', documentId, totalError);
+    throw new RagError('DATABASE', 'Could not load the embedding status.', totalError);
+  }
+
+  const { count: embedded, error: embeddedError } = await client
+    .from('chunks')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .eq('document_id', documentId)
+    .not('embedding', 'is', null);
+
+  if (embeddedError) {
+    console.error('[DATABASE] countEmbeddedChunks', documentId, embeddedError);
+    throw new RagError('DATABASE', 'Could not load the embedding status.', embeddedError);
+  }
+
+  // The model/dims that are actually stored, read off a row that genuinely carries a
+  // vector — never off a row whose columns are still the schema default.
+  const { data, error } = await client
+    .from('chunks')
+    .select('embedding_model, embedding_dims')
+    .eq('tenant_id', tenantId)
+    .eq('document_id', documentId)
+    .not('embedding', 'is', null)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[DATABASE] countEmbeddedChunks', documentId, error);
+    throw new RagError('DATABASE', 'Could not load the embedding status.', error);
+  }
+
+  return {
+    total: total ?? 0,
+    embedded: embedded ?? 0,
+    model: data?.embedding_model ?? null,
+    dims: data?.embedding_dims ?? null,
+  };
+}
+
+/**
+ * D-10 / Open Question 2. `match_chunks` does not return `heading_path` and Phase 3
+ * adds NO migration (changing the RPC's RETURNS TABLE would also change
+ * MatchChunksResult, which Phase 4 consumes). So the /search page gets it from a
+ * second tenant-filtered read, joined in TypeScript. One extra round trip on an
+ * operator-only page; no schema risk.
+ */
+export async function listChunkHeadingPaths(
+  chunkIds: readonly string[],
+): Promise<Map<string, string | null>> {
+  if (chunkIds.length === 0) return new Map();
+  const tenantId = await getTenantId();
+
+  const { data, error } = await ragClient()
+    .from('chunks')
+    .select(CHUNK_HEADING_COLUMNS)
+    .eq('tenant_id', tenantId)
+    .in('id', [...chunkIds]);
+
+  if (error) {
+    console.error('[DATABASE] listChunkHeadingPaths', error);
+    throw new RagError('DATABASE', 'Could not load the chunk headings.', error);
+  }
+
+  return new Map((data ?? []).map((r) => [r.id, r.heading_path]));
 }
