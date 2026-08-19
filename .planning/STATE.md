@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 03-02-PLAN.md (vectors written; corpus rebuilt after the DB was found empty)
-last_updated: "2026-08-19T18:06:14.690Z"
+stopped_at: "Completed 03-04-PLAN.md (retrieval:verify 4/4; D-24 closed by human audit)"
+last_updated: "2026-08-19T19:36:40.994Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 15
-  completed_plans: 11
+  completed_plans: 13
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — EXECUTING
-Plan: 03-03 complete (3 of 6 summaries); 03-04 code committed, awaiting close
+Plan: 03-04 complete (4 of 6 summaries); next is 03-05 (eval fixtures)
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Plan: 03-03 complete (3 of 6 summaries); 03-04 code committed, awaiting close
 | Phase 02 P05 | 105min | 3 tasks | 14 files |
 | Phase 03 P01 | 14min | 3 tasks | 13 files |
 | Phase 03 P02 | 28min | 3 tasks tasks | 8 files files |
+| Phase 03 P04 | 41min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -121,6 +122,7 @@ Recent decisions affecting current work:
 - [Phase 03]: D-24 closed by human audit — the user read the query plan in the Supabase SQL Editor and reported `Index Scan using chunks_embedding_hnsw_idx on chunks c`. The auto_explain path (needed to see the plan INSIDE match_chunks, which has SET clauses and can never be inlined) was not reported as tried; whether Phase 4 can profile the RPC from the inside is therefore unknown
 - [Phase 03]: Plan 03-03's executor died silently after writing its SUMMARY and before its documentation commit — the orchestrator closed it out via the GSD spot-check fallback (SUMMARY present with Self-Check PASSED, all three task commits in git log)
 - [Phase 03]: The backfill was tested by deliberately reconstructing the Phase-2 state (embedding=NULL with model/dims left at their misleading defaults) because Task 2's inline embedding meant a fresh seed already had vectors — and the D-21 model swap was then actually executed, not just documented: 3 rows relabelled to ada-002, predicate found exactly 3, backfill re-embedded and restored the label
+- [Phase 03]: EMB-04 marked COMPLETE — hnsw.ef_search=100 is read as an exact entry of pg_proc.proconfig on the live project, which is table-size independent and independent of any query plan, so it cannot be satisfied by accident the way a plan-shaped assertion can. The companion search_path assertion is what keeps it usable: setting search_path='' (the Supabase advisor's suggested fix) would break the <=> operator outright
 
 ### Pending Todos
 
@@ -147,8 +149,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-19T18:06:14.687Z
-Stopped at: Completed 03-02-PLAN.md (vectors written; corpus rebuilt after the DB was found empty)
+Last session: 2026-08-19T19:36:40.990Z
+Stopped at: Completed 03-04-PLAN.md (retrieval:verify 4/4; D-24 closed by human audit)
 Resume file: None
 
 Next: `/gsd:verify-phase 2`
