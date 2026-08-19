@@ -19,6 +19,11 @@ export {
   MIN_CHARS_PER_PAGE,
   PROCESSING_STALE_AFTER_MS,
   DOCUMENTS_POLL_INTERVAL_MS,
+  MIN_SIMILARITY,
+  SEARCH_DEFAULT_TOP_K,
+  SEARCH_MIN_TOP_K,
+  SEARCH_MAX_TOP_K,
+  SEARCH_MAX_QUERY_CHARS,
 } from './config';
 export type { AllowedMimeType } from './config';
 
@@ -51,6 +56,12 @@ export type { ChunkDraft, ChunkStats } from './chunk/types';
 export { slugifyFilename, buildStoragePath, validateUploadRequest } from './store/paths';
 export type { UploadRequestInput, ValidatedUploadRequest } from './store/paths';
 
+// --- Embeddings (Phase 3) ----------------------------------------------------
+// `composeEmbedText` and `planBatches` are pure. `embedTexts` / `embedQuery` reach
+// OpenAI and pull in `server-only` — they are exported from the server-only block below.
+export { composeEmbedText } from './embed/compose';
+export { planBatches } from './embed/batch';
+
 // Server-only I/O. These pull in `server-only`, so importing lib/rag from a
 // client component is a build error — which is the point.
 export {
@@ -68,6 +79,9 @@ export { processDocument } from './process';
 export type { ProcessResult } from './process';
 export { createSignedUpload, removeObject, downloadObject } from './store/storage';
 export type { SignedUpload } from './store/storage';
+// The only OpenAI call sites in the product.
+export { embedTexts } from './embed';
+export { embedQuery } from './embed/query';
 
 export type {
   DocumentRow,
