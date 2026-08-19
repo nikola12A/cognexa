@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 03-01-PLAN.md (prerequisite documents deferred by the user)
-last_updated: "2026-08-19T17:30:52.242Z"
+stopped_at: Completed 03-02-PLAN.md (vectors written; corpus rebuilt after the DB was found empty)
+last_updated: "2026-08-19T18:06:14.690Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 15
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 
 ## Performance Metrics
 
@@ -56,6 +56,7 @@ Plan: 2 of 6
 | Phase 02 P04 | 30min | 3 tasks | 9 files |
 | Phase 02 P05 | 105min | 3 tasks | 14 files |
 | Phase 03 P01 | 14min | 3 tasks | 13 files |
+| Phase 03 P02 | 28min | 3 tasks tasks | 8 files files |
 
 ## Accumulated Context
 
@@ -106,6 +107,11 @@ Recent decisions affecting current work:
 - [Phase 03]: embedTexts maps results by the API's own item.index into a pre-sized array, never by array position — a positional pairing hands every chunk a foreign vector silently, which reads exactly like 'the model is bad at Bulgarian' at the exit gate
 - [Phase 03]: EMBEDDING is a new error code (502) not a reuse of EXTRACTION (422) — 422 tells the user their file is unreadable when the real fault is that OpenAI is down
 - [Phase 03]: MIN_SIMILARITY ships at placeholder 0.0 for plan 03-06 to overwrite — text-embedding-3-* similarities run at roughly HALF of ada-002's, so pre-2024 advice (0.7-0.8) is wrong by 2x and would refuse everything
+- [Phase 03]: EMB-01/EMB-02/EMB-03 marked COMPLETE — unlike 03-01 every claim is a Postgres measurement: vector_dims min=max=1536 on 55/55 chunks, column type vector(1536), chunks_embedding_hnsw_idx USING hnsw (embedding vector_cosine_ops) m=16 ef_construction=64
+- [Phase 03]: embedding_model/embedding_dims are written EXPLICITLY on every vector write, never defaulted — the schema defaults actively lie, claiming text-embedding-3-small on 55 rows that had no vector, which is why the D-02 staleness predicate needs its embedding-is-null arm
+- [Phase 03]: The vector write-back is a per-row UPDATE at concurrency 8, deliberately NOT a bulk insert-on-conflict (reworded from the plan's 'upsert' so the plan's own grep acceptance criterion is mechanically true) — PostgREST builds the full INSERT tuple before conflict resolution and chunks has NOT NULL columns without defaults
+- [Phase 03]: The hosted database was found EMPTY (0 documents, 0 chunks, 0 storage objects) — 03-01's claim that prilojenie-6 was 'already in the database' was false, because smoke-process.mjs deletes every document it creates at step 7. Corpus rebuilt through the real pipeline from tests/fixtures/prilojenie-6.pdf; the seeding script was scratchpad-only and not committed
+- [Phase 03]: The backfill was tested by deliberately reconstructing the Phase-2 state (embedding=NULL with model/dims left at their misleading defaults) because Task 2's inline embedding meant a fresh seed already had vectors — and the D-21 model swap was then actually executed, not just documented: 3 rows relabelled to ada-002, predicate found exactly 3, backfill re-embedded and restored the label
 
 ### Pending Todos
 
@@ -126,10 +132,12 @@ None yet.
   **(b) A niche Bulgarian (accounting) document** — without it **the D-19b second gate run cannot happen.** D-19 specifies two runs deliberately: `prilojenie-6` for the fast loop and a real niche document before the phase closes, because whether the recall number holds *across genres* is itself the evidence. One run on parliamentary legal prose measures parliamentary legal prose, not the market.
   **Not blocked:** plans 03-02, 03-03 and 03-04 — all run against the already-processed `prilojenie-6.pdf`. **Deadline: plan 03-05**, where the fixtures `eval-crosslingual-bg-en.json`, `eval-crosslingual-en-bg.json` and `eval-bg-niche.json` are authored and both documents become genuinely required; plan 03-06's gate table has a row for each. Supplying either earlier is free — phase 2's pipeline processes an upload to `ready` with `embedding = NULL` and plan 03-02's backfill fills the vectors afterwards. If 03-05 arrives without them, it must write the `"_blocked"` fixture key and say so loudly rather than score four of six and call the gate passed. Full detail in phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/deferred-items.md.
 
+- The Phase 3 corpus is NOT durable — prilojenie-6 (55 chunks, fully embedded) exists only because plan 03-02 rebuilt it after finding the hosted database completely empty (0 documents, 0 chunks, 0 storage objects). Nothing guarantees it survives. If plans 03-03+ find no chunks, re-seed from tests/fixtures/prilojenie-6.pdf through createDocument -> createSignedUpload -> PUT -> processDocument, which now embeds inline.
+
 ## Session Continuity
 
-Last session: 2026-08-19T17:30:52.238Z
-Stopped at: Completed 03-01-PLAN.md (prerequisite documents deferred by the user)
+Last session: 2026-08-19T18:06:14.687Z
+Stopped at: Completed 03-02-PLAN.md (vectors written; corpus rebuilt after the DB was found empty)
 Resume file: None
 
 Next: `/gsd:verify-phase 2`

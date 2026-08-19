@@ -44,9 +44,9 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 
 ### Embeddings & Retrieval
 
-- [ ] **EMB-01**: Each chunk is embedded using OpenAI `text-embedding-3-small` at 1536 dimensions
-- [ ] **EMB-02**: Embeddings are stored in a pgvector column with an HNSW index using cosine distance
-- [ ] **EMB-03**: Each chunk row records which `embedding_model` and `embedding_dims` produced its vector
+- [x] **EMB-01**: Each chunk is embedded using OpenAI `text-embedding-3-small` at 1536 dimensions
+- [x] **EMB-02**: Embeddings are stored in a pgvector column with an HNSW index using cosine distance
+- [x] **EMB-03**: Each chunk row records which `embedding_model` and `embedding_dims` produced its vector
 - [ ] **EMB-04**: `hnsw.ef_search` is pinned explicitly rather than left at its default
 - [ ] **EMB-05**: Similarity search returns the top-k chunks for a given `tenant_id`, filtered by a relevance threshold
 - [ ] **EMB-06**: A retrieval-only debug page shows the retrieved chunks and their similarity scores with no LLM in the loop
@@ -144,9 +144,9 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | CHUNK-01 | Phase 2 | Complete |
 | CHUNK-02 | Phase 2 | Complete |
 | CHUNK-03 | Phase 2 | Complete |
-| EMB-01 | Phase 3 | Pending |
-| EMB-02 | Phase 3 | Pending |
-| EMB-03 | Phase 3 | Pending |
+| EMB-01 | Phase 3 | Complete |
+| EMB-02 | Phase 3 | Complete |
+| EMB-03 | Phase 3 | Complete |
 | EMB-04 | Phase 3 | Pending |
 | EMB-05 | Phase 3 | Pending |
 | EMB-06 | Phase 3 | Pending |
