@@ -13,7 +13,8 @@ import { extractDocument } from './extract';
 import { checkExtractionIntegrity } from './text/integrity';
 import { detectLanguage } from './text/language';
 import { chunkDocument, chunkStats } from './chunk';
-import { replaceChunks } from './store/chunks';
+import { listChunksForEmbedding, replaceChunks, updateChunkEmbeddings } from './store/chunks';
+import { composeEmbedText, embedTexts } from './embed';
 
 /**
  * The missing link in the product: download -> extract -> gate -> chunk -> persist.
@@ -30,6 +31,7 @@ export type ProcessResult = {
   pageCount: number | null;
   charCount: number;
   chunkCount: number;
+  embeddedCount: number;
   language: 'bg' | 'en' | null;
   emptyPages: number[];
   tokenMin: number;
@@ -88,6 +90,36 @@ export async function processDocument(id: string): Promise<ProcessResult> {
     // 8. Persist (D-06). Replace, never append — a retry can leave no mixture.
     const chunkCount = await replaceChunks(id, drafts);
 
+    // 8b. Embed (D-01, EMB-01/EMB-03). Deliberately BETWEEN replaceChunks and
+    //     markReady, and deliberately inside the try: any throw here reaches the
+    //     catch below, which marks the document `failed` with a Bulgarian message
+    //     and the „Опитай пак“ button (D-03).
+    //
+    //     The invariant this buys: `status = 'ready'` means EVERY chunk of this
+    //     document carries a current-model vector. The rejected alternative
+    //     (`ready` with some NULL vectors) is silent by construction, because
+    //     match_chunks already filters `c.embedding is not null` and would simply
+    //     skip the missing content with no signal anywhere.
+    //
+    //     D-04: no per-chunk cache lives here. replaceChunks deletes and re-inserts,
+    //     so a cache would have to survive an id change, and a mis-keyed cache pairs
+    //     a foreign vector with correct text — which reads exactly like a bad
+    //     embedding model during the gate. 55 chunks is ~25k tokens, ~$0.0005.
+    //     Skip logic exists only in the backfill script, as a query predicate.
+    const forEmbedding = await listChunksForEmbedding(id);
+    if (forEmbedding.length !== chunkCount) {
+      console.error('[EMBEDDING] read-back mismatch', id, `${forEmbedding.length} vs ${chunkCount}`);
+      throw new RagError('DATABASE', MESSAGES.chunkWriteFailed);
+    }
+    const vectors = await embedTexts(
+      // D-05: heading_path + blank line + content. chunks.content is NEVER modified
+      // (D-06) — only the string handed to OpenAI differs, so Phase 4 can quote the
+      // chunk verbatim in a citation without a synthetic heading prefix appearing.
+      forEmbedding.map((c) => composeEmbedText(c.headingPath, c.content)),
+    );
+    await updateChunkEmbeddings(forEmbedding.map((c, i) => ({ id: c.id, embedding: vectors[i] })));
+    const embeddedCount = forEmbedding.length;
+
     // 9. Terminal success. `extracted.emptyPages` is deliberately NOT passed here;
     //    see the comment on the summary line below.
     const stats = chunkStats(drafts);
@@ -116,6 +148,7 @@ export async function processDocument(id: string): Promise<ProcessResult> {
       `pages: ${extracted.pageCount ?? 'n/a'}`,
       `chars: ${text.length}`,
       `chunks: ${chunkCount}`,
+      `embedded: ${embeddedCount}`,
       `tokens min/mean/max: ${stats.tokenMin}/${stats.tokenMean}/${stats.tokenMax}`,
       `language: ${language ?? 'n/a'}`,
       `emptyPages: ${extracted.emptyPages.length} [${extracted.emptyPages.join(', ')}]`,
@@ -128,6 +161,7 @@ export async function processDocument(id: string): Promise<ProcessResult> {
       pageCount: extracted.pageCount,
       charCount: text.length,
       chunkCount,
+      embeddedCount,
       language,
       emptyPages: extracted.emptyPages,
       tokenMin: stats.tokenMin,
