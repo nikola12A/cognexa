@@ -58,3 +58,43 @@ fallback: write `eval-bg-niche.json` with a `"_blocked": "awaiting the niche doc
 03-01 Task 3)"` key and say so loudly, rather than silently scoring five fixtures and calling the gate
 passed. The same treatment applies to the two cross-lingual fixtures. A phase that closes with two of
 six fixtures blocked is a phase that closes with `LANG-03` and D-19b explicitly **OPEN**, not met.
+
+---
+
+## THE DEADLINE ARRIVED — 2026-08-19, plan 03-05
+
+**Neither document was supplied.** The corpus was re-checked from the live database before any fixture
+was written, not assumed:
+
+```
+1 document(s)
+  e8e6a519-27fe-48a6-889b-a74bd4077401  prilojenie-6.pdf  ready  bg  15 pages  43444 chars  55 chunks
+```
+
+`tests/fixtures/` likewise still holds no real-size English document and no niche Bulgarian document
+(`exported2.pdf`, `gd-izvurshena.pdf`, `headings-bg.docx`, `no-text.pdf`, `prilojenie-6.pdf`,
+`sample-bg.md`, `sample-bg.txt`, `sample-en.md`).
+
+The prescribed fallback was applied, and **no substitute was used**. What that costs, precisely:
+
+| Fixture | State | Why |
+| --- | --- | --- |
+| `eval-bg-prilojenie6.json` | **20 pairs, authored** | the corpus supports it |
+| `eval-crosslingual-en-bg.json` | **10 pairs, authored** | EN questions -> BG corpus needs no English document |
+| `eval-unanswerable-bg.json` | **15 pairs, authored** | asserts nothing is returned; needs a haystack, not a hit |
+| `eval-unanswerable-en.json` | **15 pairs, authored** | same; see the honest caveat inside the file |
+| `eval-crosslingual-bg-en.json` | **`_blocked`** | there is no English corpus to hit |
+| `eval-bg-niche.json` | **`_blocked`** | there is no second genre |
+
+**One judgement call worth recording.** The upstream framing treated *both* cross-lingual directions as
+blocked. Only one of them is. `EN->BG` requires an English **question** and a Bulgarian **document** —
+the Bulgarian document exists with 55 real candidates, so that direction is genuinely measurable and was
+written. `BG->EN` requires an English **document**, which does not exist, and is blocked. The same
+reasoning makes `eval-unanswerable-en.json` writable: an unanswerable fixture asserts that *nothing* is
+returned, which needs a corpus to search rather than an English corpus to hit. Each of those files
+states its own reasoning and its own caveat internally, so a later reader does not have to reconstruct
+it from a summary.
+
+**Net effect on the phase:** `LANG-03` can close in **one of its two required directions**. D-19b's
+second gate run **cannot happen at all**. Both remain OPEN until a document arrives; supplying either
+one costs a single upload plus `npm run embed:backfill`.
