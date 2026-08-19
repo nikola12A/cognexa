@@ -98,6 +98,11 @@ export type { SignedUpload } from './store/storage';
 export { embedTexts } from './embed';
 export { embedQuery } from './embed/query';
 
+// --- Retrieval (Phase 3) -----------------------------------------------------
+// `searchChunks` owns the ONLY vector-search RPC call site in the repository.
+export { searchChunks } from './retrieve';
+export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/types';
+
 export type {
   DocumentRow,
   DocumentInsert,
