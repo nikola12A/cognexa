@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDocument, listChunks, RagError } from '@/lib/rag';
+import { countEmbeddedChunks, getDocument, listChunks, RagError } from '@/lib/rag';
 import ChunkTable from '@/components/documents/ChunkTable';
 import DocumentSummaryHeader from '@/components/documents/DocumentSummaryHeader';
 
@@ -37,6 +37,10 @@ export default async function DocumentChunksPage({ params }: { params: Promise<{
   }
 
   const chunks = await listChunks(id);
+
+  // D-13. Read from the chunk rows themselves — there is no per-document embedding
+  // column and Phase 3 adds no migration.
+  const embedding = await countEmbeddedChunks(id);
 
   // The token distribution D-24 asks for. Computed here, on the server, from the
   // rows themselves — there is no persisted stats blob and there does not need to be.
@@ -95,6 +99,9 @@ export default async function DocumentChunksPage({ params }: { params: Promise<{
         tokenMean={tokenMean}
         tokenMax={tokenMax}
         emptyPages={emptyPages}
+        embeddedCount={embedding.embedded}
+        embeddingModel={embedding.model}
+        embeddingDims={embedding.dims}
       />
 
       <section className="space-y-3">

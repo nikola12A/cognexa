@@ -57,6 +57,9 @@ export default function DocumentSummaryHeader({
   tokenMean,
   tokenMax,
   emptyPages,
+  embeddedCount,
+  embeddingModel,
+  embeddingDims,
 }: {
   status: DocumentStatus;
   errorMessage: string | null;
@@ -69,6 +72,9 @@ export default function DocumentSummaryHeader({
   tokenMean: number | null;
   tokenMax: number | null;
   emptyPages: number[] | null;
+  embeddedCount: number;
+  embeddingModel: string | null;
+  embeddingDims: number | null;
 }) {
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 sm:grid-cols-3">
@@ -91,6 +97,19 @@ export default function DocumentSummaryHeader({
       <Row label="Символи">{charCount ?? DASH}</Row>
 
       <Row label="Части">{chunkCount}</Row>
+
+      {/* D-13. `embedded / total` is the only honest phrasing: D-03 makes a partial
+          state unreachable for anything processed from now on, but chunks written by
+          Phase 2 sat at NULL until the backfill ran, and a re-model swap (D-21)
+          reproduces exactly that transient. Showing the model and dims next to it is
+          what makes a stale corpus visible at a glance instead of by SQL. */}
+      <Row label="Вектори">{`${embeddedCount} / ${chunkCount}`}</Row>
+
+      <Row label="Embedding модел">
+        {embeddingModel === null || embeddingDims === null
+          ? DASH
+          : `${embeddingModel} · ${embeddingDims}D`}
+      </Row>
 
       {/* This row is what closes Success Criterion 3 without a hand-written SQL query:
           the operator opens a Bulgarian and an English document and compares two lines. */}
