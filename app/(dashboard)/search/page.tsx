@@ -1,0 +1,38 @@
+import { listDocuments } from '@/lib/rag';
+import SearchPanel from '@/components/search/SearchPanel';
+
+// The document filter's options must reflect uploads made seconds ago.
+export const dynamic = 'force-dynamic';
+
+export const metadata = { title: 'Търсене · Cognexa' };
+
+/**
+ * D-09 / EMB-06 — the retrieval-only debug page.
+ *
+ * Standalone rather than an extension of /documents/[id], because the cross-lingual
+ * criterion requires searching the WHOLE corpus (a Bulgarian question against an
+ * English document), which a single-document view cannot express.
+ *
+ * D-11: the sliders here do NOT violate the project's "no user-facing tuning knobs"
+ * boundary. That rule governs the customer-facing product. This is an operator tool
+ * behind the shared password, and it is the instrument the MIN_SIMILARITY threshold
+ * is calibrated with.
+ *
+ * middleware.ts already gates this path — its matcher covers everything.
+ */
+export default async function SearchPage() {
+  const documents = await listDocuments();
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">Търсене в базата знания</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Само извличане — без AI отговор. Резултатите показват близостта на всяка част.
+        </p>
+      </div>
+      <SearchPanel
+        documents={documents.map((d) => ({ id: d.id, title: d.title, status: d.status }))}
+      />
+    </div>
+  );
+}
