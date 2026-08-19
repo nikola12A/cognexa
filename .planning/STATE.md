@@ -149,8 +149,12 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-19T19:36:40.990Z
-Stopped at: Completed 03-04-PLAN.md (retrieval:verify 4/4; D-24 closed by human audit)
-Resume file: None
+Last session: 2026-08-19T20:05:00Z
+Stopped at: Plan 03-05 task 3 — the D-18 human gate. Tasks 1 and 2 committed (e47ffa3, 7e6ec78, f34ff5c); nothing running, tree clean.
+Resume file: .planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/.continue-here.md
 
-Next: `/gsd:verify-phase 2`
+Two independent answers are awaited, either can come without the other:
+1. Review of the 20 Bulgarian eval questions (and the 10 EN→BG + 2×15 unanswerable) — a gate run before the review does not count.
+2. The two deferred documents (real-size English, niche Bulgarian accounting) — their deadline was plan 03-05 and it has now passed. Upload via /documents, then `npm run embed:backfill`.
+
+Next: `/gsd:execute-phase 3`
