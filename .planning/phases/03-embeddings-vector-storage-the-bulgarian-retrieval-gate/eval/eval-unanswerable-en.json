@@ -1,0 +1,26 @@
+{
+  "corpus": "prilojenie-6",
+  "kind": "unanswerable",
+  "question_language": "en",
+  "document_language": "bg",
+  "_purpose": "The English half of the D-15 negative population. Every question is plausibly in-domain for a small-business or accounting client but provably not answered anywhere in the corpus.",
+  "_why_this_file_is_NOT_blocked": "Unlike the cross-lingual RECALL fixtures, an unanswerable fixture asserts that NOTHING should be returned above the separator. That assertion needs a corpus to search, not an English corpus to hit — the whole point is that no chunk answers the question. The existing Bulgarian corpus is a perfectly valid haystack for it. What this file measures is the top-1 similarity an English question earns when the answer genuinely is not there, which is exactly the number D-15 needs for the English side of the threshold.",
+  "_honest_caveat": "Because the corpus is entirely Bulgarian, these scores conflate two effects: `the answer is absent` and `the language differs`. The separator derived from them is therefore conservative for English-question/English-corpus retrieval, which is untested. Re-derive it once a real English document exists (see eval-crosslingual-bg-en.json).",
+  "pairs": [
+    { "id": "un-en-01", "question": "what is the deadline for filing the annual corporate tax return?", "note": "unanswerable — the corpus is a translation-services contract; no tax filing deadlines" },
+    { "id": "un-en-02", "question": "how many days of paid leave is an employee entitled to?", "note": "unanswerable — no employment-law content in the corpus" },
+    { "id": "un-en-03", "question": "what is the current VAT registration threshold?", "note": "HARD NEGATIVE — VAT is all over the corpus as a price component, but no registration threshold appears" },
+    { "id": "un-en-04", "question": "do we need a cash register if we sell online?", "note": "unanswerable — no retail or fiscal-device content" },
+    { "id": "un-en-05", "question": "how do I depreciate a laptop?", "note": "unanswerable — no fixed-asset content; the corpus mentions computers only as a storage medium" },
+    { "id": "un-en-06", "question": "what is the withholding tax rate on dividends?", "note": "unanswerable — no corporate-tax content" },
+    { "id": "un-en-07", "question": "how long must we keep accounting records?", "note": "HARD NEGATIVE — the corpus has custody-flavoured obligations (return and safeguard documents) but no retention period" },
+    { "id": "un-en-08", "question": "can I deduct fuel costs for a company car?", "note": "HARD NEGATIVE — travel costs outside Sofia are covered by the contract, but never their tax deductibility" },
+    { "id": "un-en-09", "question": "what is the minimum wage this year?", "note": "unanswerable — no wage figures in the corpus" },
+    { "id": "un-en-10", "question": "how do I register a new employee with the tax authority?", "note": "unanswerable — no payroll registration content" },
+    { "id": "un-en-11", "question": "do you offer bookkeeping in QuickBooks?", "note": "unanswerable — the corpus covers translation and interpreting only; no software or bookkeeping offering" },
+    { "id": "un-en-12", "question": "what is your hourly rate for a consultation?", "note": "HARD NEGATIVE — prices are referenced throughout but the actual rates live in an annex that is not part of this document" },
+    { "id": "un-en-13", "question": "is there a discount for paying a year upfront?", "note": "HARD NEGATIVE — payment terms are specified in detail; discounts and advance payment are never mentioned" },
+    { "id": "un-en-14", "question": "how do I issue a credit note?", "note": "HARD NEGATIVE — invoices are a required payment document in the corpus, but credit notes are not mentioned" },
+    { "id": "un-en-15", "question": "what are the penalties for late social security contributions?", "note": "HARDEST NEGATIVE — deliberately chosen. The corpus specifies a 0.5%/day late-performance penalty, so this question is lexically and semantically adjacent to real content while being about a subject (social security) the corpus never covers. If the separator cannot exclude this one, it is too permissive." }
+  ]
+}

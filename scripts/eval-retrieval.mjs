@@ -3,6 +3,7 @@
  * eval:retrieval — THE measuring instrument for the Phase 3 exit gate.
  *
  *   npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>]
+ *   npm run eval:retrieval -- <fixture.json> --preflight-only   validate, score nothing
  *
  * It reports recall@k, recall@1, MRR and the top-1 similarity distribution for one
  * fixture. It is a MEASUREMENT, not a test suite: its output is a number that gets
@@ -106,9 +107,20 @@ function flag(name) {
 const FIXTURE_PATH = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'));
 const K = Number(flag('--k') ?? EVAL_TOP_K);
 const JSON_OUT = flag('--json');
+/**
+ * Validate the fixture and stop before the first embedding call.
+ *
+ * This exists because D-18 says a gate run before the user has reviewed the
+ * questions DOES NOT COUNT. Without this flag the only way to check that a freshly
+ * drafted fixture resolves is to score it — which produces a number nobody is
+ * allowed to use and tempts whoever sees it to quote it anyway. Making the
+ * discipline mechanical is cheaper than making it a matter of self-restraint.
+ * It also spends nothing at OpenAI.
+ */
+const PREFLIGHT_ONLY = argv.includes('--preflight-only');
 
 const USAGE =
-  'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>]';
+  'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only]';
 
 /**
  * Refusals never call process.exit().
@@ -250,6 +262,11 @@ async function main() {
       stop('fixture is stale');
     }
     console.log(`  preflight  OK — all ${pairs.length} expected chunks resolve to real rows\n`);
+  }
+
+  if (PREFLIGHT_ONLY) {
+    console.log('  --preflight-only: the fixture is valid. Nothing was scored, nothing was spent.\n');
+    return;
   }
 
   // --- the run --------------------------------------------------------------

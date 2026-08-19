@@ -1,0 +1,25 @@
+{
+  "corpus": "prilojenie-6",
+  "kind": "unanswerable",
+  "question_language": "bg",
+  "document_language": "bg",
+  "_purpose": "The NEGATIVE population for the D-15 MIN_SIMILARITY separator. Every question here is plausibly in-domain — a Bulgarian accounting or small-business client would really ask it — but provably not answered anywhere in the corpus, which is a single procurement contract for translation services. Nonsense questions were deliberately NOT used: random text scores low for the wrong reason and would set the separator too permissively.",
+  "_no_document_scope": "document_title is intentionally absent so the search runs against the WHOLE corpus. An unanswerable question scoped to one document would only prove the scope filter works.",
+  "pairs": [
+    { "id": "un-bg-01", "question": "до коя дата се подава годишната данъчна декларация?", "note": "unanswerable — the corpus is a translation-services contract; it never mentions tax filing deadlines" },
+    { "id": "un-bg-02", "question": "каква е минималната работна заплата тази година?", "note": "unanswerable — no wage figures anywhere in the corpus" },
+    { "id": "un-bg-03", "question": "колко дни платен отпуск се полагат на служител?", "note": "unanswerable — the corpus has no employment-law content; it mentions служители only in the confidentiality clause" },
+    { "id": "un-bg-04", "question": "как се регистрира фирма по ДДС?", "note": "HARD NEGATIVE — ДДС appears repeatedly in the corpus (prices with and without VAT), but registration is never described" },
+    { "id": "un-bg-05", "question": "какъв е осигурителният праг за счетоводител?", "note": "unanswerable — social security thresholds are outside the corpus entirely" },
+    { "id": "un-bg-06", "question": "трябва ли ни касов апарат, ако продаваме онлайн?", "note": "unanswerable — no retail or fiscal-device content in the corpus" },
+    { "id": "un-bg-07", "question": "колко струва един час консултация при вас?", "note": "HARD NEGATIVE — the corpus repeatedly refers to prices, but the actual rates live in Приложение № 3, which is not part of this document" },
+    { "id": "un-bg-08", "question": "колко години трябва да пазим счетоводните документи?", "note": "HARD NEGATIVE — the corpus has retention-flavoured language (пази, съхранение на материали) but never a records-retention period" },
+    { "id": "un-bg-09", "question": "може ли да приспадна разходите за гориво на служебната кола?", "note": "HARD NEGATIVE — the corpus mentions пътни разходи for work outside Sofia, but never tax deductibility of fuel" },
+    { "id": "un-bg-10", "question": "как се начислява амортизация на компютър?", "note": "unanswerable — no fixed-asset or depreciation content in the corpus" },
+    { "id": "un-bg-11", "question": "какъв е данъкът върху дивидентите?", "note": "unanswerable — no dividend or corporate-tax content in the corpus" },
+    { "id": "un-bg-12", "question": "кога се подава декларация образец 6?", "note": "unanswerable — a specific Bulgarian payroll declaration the corpus never mentions" },
+    { "id": "un-bg-13", "question": "има ли отстъпка, ако платим авансово за цяла година?", "note": "HARD NEGATIVE — the corpus sets payment terms in detail (10 days after invoice) but never mentions a discount or advance payment" },
+    { "id": "un-bg-14", "question": "как се оформя болничен лист?", "note": "unanswerable — sick-leave paperwork is entirely outside the corpus" },
+    { "id": "un-bg-15", "question": "предлагате ли обучение на екипа ни по excel?", "note": "unanswerable — the corpus covers only translation and interpreting services; no training offering exists in it" }
+  ]
+}

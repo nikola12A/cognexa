@@ -1,0 +1,12 @@
+{
+  "corpus": "(none — no real-size English document exists)",
+  "kind": "recall",
+  "question_language": "bg",
+  "document_language": "en",
+  "document_title": null,
+  "_blocked": "awaiting the real-size ENGLISH document (10+ pages, digital, 40+ chunks expected) — plan 03-01 Task 3 item 3, deferred by the user on 2026-08-19 with the reply `отлагам 3 и 4`. Half of LANG-03 / Phase 3 Success Criterion 3 stays OPEN until it arrives.",
+  "_why_no_substitute_was_used": "The only English fixture in the repository is tests/fixtures/sample-en.md, and it yields exactly ONE chunk — it is not even in the database. With a single candidate the correct answer is rank 1 by definition, so recall@5 and MRR would both be 1.000 by arithmetic and would carry zero information about cross-lingual retrieval. A number that looks like a pass and proves nothing is worse than no number, so none was produced.",
+  "_what_unblocks_this": "Upload one real English document (10+ pages, digital not scanned — a contract, a policy, a manual, an annual report) through /documents. Phase 2's pipeline takes it to `ready`; `npm run embed:backfill` fills the vectors. Then 10 Bulgarian questions can be written against real English chunks and this file replaces its `_blocked` key with `pairs`.",
+  "_other_direction": "The opposite direction, EN->BG, IS measurable today and was written: see eval-crosslingual-en-bg.json. It needs only the existing Bulgarian corpus.",
+  "pairs": []
+}

@@ -1,0 +1,81 @@
+{
+  "corpus": "prilojenie-6",
+  "kind": "recall",
+  "question_language": "en",
+  "document_language": "bg",
+  "document_title": "prilojenie-6.pdf",
+  "_authorship": "Drafted by the implementation, reviewed and rewritten by the user at the D-18 gate.",
+  "_why_this_direction_is_writable": "EN->BG needs only an English question and a Bulgarian corpus. The Bulgarian corpus exists (prilojenie-6, 55 chunks, 55/55 embedded), so this half of LANG-03 is measurable today against 55 real candidates. The other half, BG->EN, is blocked — see eval-crosslingual-bg-en.json.",
+  "pairs": [
+    {
+      "id": "xen-01",
+      "question": "if we are in a real rush, how much can be turned around in a single day?",
+      "expected_content_sha256": "97b53313d6390c7d047211866b8d8795c94c9effacf735ea49a1206ff3b816b6",
+      "expected_excerpt": "Писмените преводи са с нормален (до 100 страници/ден) и експресен (до 120 страници/ден) срок за изпълнение.",
+      "note": "chunk 2, section 'I. ПРЕДМЕТ НА ДОГОВОРА'"
+    },
+    {
+      "id": "xen-02",
+      "question": "is there a ceiling on the total amount we can ever be paid?",
+      "expected_content_sha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+      "expected_excerpt": "максималната стойност на договора не може да надвишава 260 000 (двеста и шестдесет хиляди) лева без ДДС",
+      "note": "chunk 7, section 'III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ'"
+    },
+    {
+      "id": "xen-03",
+      "question": "how much do we have to put down as security before we can start?",
+      "expected_content_sha256": "357f659736e055f984e40b9992b047b2a2ca91e4e8aff45e3a024152d97c26c9",
+      "expected_excerpt": "гаранция за изпълнение в размер на 5 [пет] % (пет на сто) от Стойността на Договора без ДДС, а именно 13 000 (тринадесет хиляди) лева",
+      "note": "chunk 13, section 'IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ'"
+    },
+    {
+      "id": "xen-04",
+      "question": "when do we get that security money back once everything is over?",
+      "expected_content_sha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+      "expected_excerpt": "ВЪЗЛОЖИТЕЛЯТ освобождава Гаранцията за изпълнение в срок до 7 (седем) дни след прекратяването на Договора",
+      "note": "chunk 17, section 'ИЗПЪЛНИТЕЛЯ' (чл. 17)"
+    },
+    {
+      "id": "xen-05",
+      "question": "can we hand part of the job to a company we never named upfront?",
+      "expected_content_sha256": "0e0be9a0c6dee6162842c4af8961d4542da4b2c3a846a3341c8ae311c7e83fa8",
+      "expected_excerpt": "да не възлага работата или части от нея на подизпълнители, извън посочените в офертата на ИЗПЪЛНИТЕЛЯ",
+      "note": "chunk 23, section 'V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ'"
+    },
+    {
+      "id": "xen-06",
+      "question": "if the event falls through, how late can we call it off without a penalty?",
+      "expected_content_sha256": "d65ce3c2c24a59c2449011b0749c6ba09a70cb8866615666caa4a44a71a7642d",
+      "expected_excerpt": "анулиране (пълен отказ от услугата) до един ден от първоначално заявената дата без да дължи неустойка",
+      "note": "chunk 27, section 'V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ' (чл. 26)"
+    },
+    {
+      "id": "xen-07",
+      "question": "what does being late cost us per day, and is that capped?",
+      "expected_content_sha256": "48a8738e407baaf9b0e1effe5587ecc52b314993f18b3061770f66063c771e2b",
+      "expected_excerpt": "неустойка в размер на 0.5% (нула цяло и пет на сто) от стойността за конкретната преводаческа услуга без ДДС за всеки ден забава, но не повече от 30 %",
+      "note": "chunk 32, section 'VII. САНКЦИИ ПРИ НЕИЗПЪЛНЕНИЕ'"
+    },
+    {
+      "id": "xen-08",
+      "question": "if we pause the work for a bit without checking first, when does that become a serious breach?",
+      "expected_content_sha256": "b8e945a8bb59ccda1fbad947ee67a6b12922178801bfa6ef07b29034bedffbe4",
+      "expected_excerpt": "ИЗПЪЛНИТЕЛЯТ е прекратил изпълнението на Услугите за повече от 1 (един) ден без предварително да съгласува тези действия с Възложителя",
+      "note": "chunk 36, section 'VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА' (чл. 36, ал. 2)"
+    },
+    {
+      "id": "xen-09",
+      "question": "does our duty to stay quiet outlive the arrangement, and does it bind our staff too?",
+      "expected_content_sha256": "ce996ae3a45d86cdeacd84305d0df9508fde9bb41556b3d2d32c731d3dfe5286",
+      "expected_excerpt": "Задълженията, свързани с неразкриване на Конфиденциалната информация остават в сила и след прекратяване на Договора",
+      "note": "chunk 43, section 'IX. ОБЩИ РАЗПОРЕДБИ' (чл. 42, ал. 4)"
+    },
+    {
+      "id": "xen-10",
+      "question": "if we simply run out of cash, does that count as an excuse?",
+      "expected_content_sha256": "a81888c4fb896680ea3f7d445ec7d0e68986f3869bfc587b52f266f6390e152f",
+      "expected_excerpt": "Липсата на парични средства не представлява непреодолима сила.",
+      "note": "chunk 49, section 'IX. ОБЩИ РАЗПОРЕДБИ' (чл. 47, ал. 6)"
+    }
+  ]
+}
