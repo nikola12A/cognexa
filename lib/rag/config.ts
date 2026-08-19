@@ -87,3 +87,45 @@ export const EN_ABBREVIATIONS: ReadonlySet<string> = new Set([
   // "1250.50 EUR excl." and the next one starts at "VAT."
   'excl', 'incl',
 ]);
+
+// ============================================================================
+// Phase 3 — Embeddings & retrieval (D-12: no call site may inline any of these)
+// ============================================================================
+
+// --- Embedding requests -----------------------------------------------------
+// The binding OpenAI limit is 300,000 tokens summed across ONE request, not the
+// memorable 2048-input cap: 2048 x 800 tokens would be 1.6M and a hard 400.
+// text-embedding-3-small also hard-caps at 8192 tokens per individual input.
+export const EMBED_MAX_INPUT_TOKENS = 8_000; // D-08 assertion; API hard cap is 8192
+export const EMBED_BATCH_MAX_INPUTS = 96; // API cap is 2048; 96 keeps a payload ~200 KB
+export const EMBED_BATCH_MAX_TOKENS = 100_000; // API cap is 300_000; 3x headroom
+export const EMBED_MAX_RETRIES = 4; // the SDK default is 2; it already honours Retry-After
+export const EMBED_TIMEOUT_MS = 60_000; // the SDK default is 10 min — far too slow to fail
+// 1536 float64s serialise to ~30 KB of JSON per row, so the vector write-back is
+// per-row UPDATE, never a batched insert (CHUNK_INSERT_BATCH_SIZE = 200 would be ~6 MB).
+export const EMBED_WRITE_CONCURRENCY = 8;
+export const EMBED_BACKFILL_PAGE_SIZE = 200; // rows read per backfill pass
+// D-05: the embedded text is `heading_path` + this separator + `content`.
+// chunks.content itself is NEVER modified (D-06) — only the string handed to OpenAI.
+export const EMBED_HEADING_SEPARATOR = '\n\n';
+
+// --- Retrieval (D-09, D-14) -------------------------------------------------
+export const SEARCH_DEFAULT_TOP_K = 8;
+export const SEARCH_MIN_TOP_K = 1;
+export const SEARCH_MAX_TOP_K = 20;
+export const SEARCH_MAX_QUERY_CHARS = 1_000;
+// D-14 / D-16: ONE threshold, set to the LOWER of the measured values. It stays 0.0
+// until plan 03-06 writes the calibrated number here from 03-RESULTS.md. Phase 3
+// measures and locks it; Phase 4 builds the refusal gate that consumes it.
+// Do NOT import a number from a blog post: text-embedding-3-* similarities run at
+// roughly HALF of ada-002's (~0.43 vs ~0.85), so pre-2024 advice (0.7-0.8) is wrong by 2x.
+export const MIN_SIMILARITY = 0.0;
+// /search operator sliders (D-09, D-11). This page is an operator tool behind the
+// shared password — it is NOT the "no user-facing tuning knobs" boundary.
+export const SEARCH_SLIDER_MIN_SIMILARITY = 0;
+export const SEARCH_SLIDER_MAX_SIMILARITY = 0.8;
+export const SEARCH_SLIDER_SIMILARITY_STEP = 0.01;
+
+// --- The exit gate (D-21) ---------------------------------------------------
+export const EVAL_TOP_K = 5;
+export const EVAL_RECALL_AT_5_GATE = 0.8;

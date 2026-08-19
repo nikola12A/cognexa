@@ -10,7 +10,11 @@ export type RagErrorCode =
   // not a server fault — it must never surface as a 500.
   | 'EXTRACTION'
   // The D-05 stale guard: another run already owns this document.
-  | 'CONFLICT';
+  | 'CONFLICT'
+  // The embeddings provider failed or answered incoherently. 502 like STORAGE: a
+  // failing UPSTREAM dependency, not a bad document — reusing EXTRACTION (422) would
+  // tell the user their file is unreadable while the real problem is that OpenAI is down.
+  | 'EMBEDDING';
 
 const STATUS_BY_CODE: Record<RagErrorCode, number> = {
   CONFIG: 500,
@@ -22,6 +26,7 @@ const STATUS_BY_CODE: Record<RagErrorCode, number> = {
   UNAUTHORIZED: 401,
   EXTRACTION: 422,
   CONFLICT: 409,
+  EMBEDDING: 502,
 };
 
 export function toHttpStatus(code: RagErrorCode): number {
