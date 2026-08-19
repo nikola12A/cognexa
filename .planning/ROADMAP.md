@@ -71,7 +71,7 @@ Plans:
 **Plans**: 6 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — openai dep, OPENAI_API_KEY, Phase 3 constants, the EMBEDDING error code, and lib/rag/embed/ (pure batcher + composer, server-only client) + the prerequisite-documents gate
+- [x] 03-01-PLAN.md — openai dep, OPENAI_API_KEY, Phase 3 constants, the EMBEDDING error code, and lib/rag/embed/ (pure batcher + composer, server-only client) + the prerequisite-documents gate
 - [ ] 03-02-PLAN.md — chunk-store read/write/count/heading functions, the inline embedding step in processDocument, and npm run embed:backfill (also the D-21 model-swap path)
 - [ ] 03-03-PLAN.md — lib/rag/retrieve/ (the only match_chunks call site), POST /api/search, the /search debug page with live controls, and the D-13 embedding status on /documents/[id]
 - [ ] 03-04-PLAN.md — npm run retrieval:verify: ef_search from pg_proc.proconfig, the HNSW index proof, tenant isolation with cleanup, the tenant-less 42883 assertion, + the D-24 human plan read

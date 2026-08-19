@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to plan
-stopped_at: Phase 3 context gathered
-last_updated: "2026-08-11T17:11:43.275Z"
+status: Ready to execute
+stopped_at: Completed 03-01-PLAN.md (prerequisite documents deferred by the user)
+last_updated: "2026-08-19T17:30:52.242Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 15
+  completed_plans: 10
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-07)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 02 — text-extraction-chunking
+**Current focus:** Phase 03 — embeddings-vector-storage-the-bulgarian-retrieval-gate
 
 ## Current Position
 
-Phase: 3
-Plan: Not started
+Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — EXECUTING
+Plan: 2 of 6
 
 ## Performance Metrics
 
@@ -55,6 +55,7 @@ Plan: Not started
 | Phase 02 P02 | 14min | 3 tasks | 10 files |
 | Phase 02 P04 | 30min | 3 tasks | 9 files |
 | Phase 02 P05 | 105min | 3 tasks | 14 files |
+| Phase 03 P01 | 14min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,11 @@ Recent decisions affecting current work:
 - [Phase 02]: The Vercel project is now connected to the GitHub repo — pushing a branch is what produces a preview deployment; before this, Phase 1's deploy went out by another route
 - [Phase 02]: git config --local user.email = n75581408@gmail.com — Vercel SILENTLY skips builds whose commit author email is not on the connected GitHub account (no error, no failed deploy); user.name and the global config are untouched
 - [Phase 02]: The empty-page count is re-derived from chunk rows by expanding each CLOSED [pageFrom,pageTo] range to every covered integer — an endpoint-only union reports a page swallowed inside a spanning chunk as empty; the exact list is logged by [PROCESS] and never persisted
+- [Phase 03]: The user deferred both Task 3 prerequisite documents (отлагам 3 и 4) — Success Criterion 3 (cross-lingual, LANG-03) and the D-19b second gate run are explicitly OPEN, not met; plan 03-05 is the deadline
+- [Phase 03]: EMB-01/EMB-03 left Pending after plan 03-01 — it builds the embedding primitives but writes no vector to any row; nothing is observable until 03-02's write-back, matching the EXT-04/CHUNK-01 precedent from phase 2
+- [Phase 03]: embedTexts maps results by the API's own item.index into a pre-sized array, never by array position — a positional pairing hands every chunk a foreign vector silently, which reads exactly like 'the model is bad at Bulgarian' at the exit gate
+- [Phase 03]: EMBEDDING is a new error code (502) not a reuse of EXTRACTION (422) — 422 tells the user their file is unreadable when the real fault is that OpenAI is down
+- [Phase 03]: MIN_SIMILARITY ships at placeholder 0.0 for plan 03-06 to overwrite — text-embedding-3-* similarities run at roughly HALF of ada-002's, so pre-2024 advice (0.7-0.8) is wrong by 2x and would refuse everything
 
 ### Pending Todos
 
@@ -115,11 +121,15 @@ None yet.
 - 0001_init.sql has never been replayed from zero — Docker Desktop is not installed, so supabase db reset / npm run db:verify never ran. The assertions DO pass against the hosted project (npm run db:verify:remote), so the live schema is proven correct, but from-zero replay and dashboard-drift detection (supabase db diff) remain unverified. Run npm run db:verify the first time Docker is available.
 - Phase 1's human gate covered four items in a real browser (login, upload, delete, wrong-type rejection). Four verification gaps remain — all machine-verified server-side but never eyeballed: a >4.5 MB browser upload, the >20 MB and duplicate rejection messages as rendered in the UI, and a Supabase Dashboard look after delete. Logged in phases/01-foundation-upload-full-schema/deferred-items.md.
 - Phase 2's gate passed with three *evidence* gaps (no defects): the `[PROCESS]` log's own `emptyPages` value was never quoted off the deployed function so "log and page agree" is inferred rather than observed; the Node 22.x build-log line was never read (the `engines` pin is committed and the deployment worked); and English chunk boundaries were never eyeballed because `sample-en.md` yields exactly one chunk. Logged in phases/02-text-extraction-chunking/deferred-items.md.
+- **⚠️ OPEN — Phase 3's two prerequisite documents are DEFERRED by the user (2026-08-19, plan 03-01 Task 3, verbatim: `отлагам 3 и 4`).** Neither has been supplied, and each holds a specific measurement open:
+  **(a) A real-size ENGLISH document** (10+ pages, digital, expected 40+ chunks) — without it **Phase 3 Success Criterion 3, cross-lingual retrieval in both directions (`LANG-03`), CANNOT CLOSE.** The only English fixture, `tests/fixtures/sample-en.md`, yields exactly ONE chunk; with a single candidate the correct answer is rank 1 by definition, so any recall/MRR number measured against it is arithmetically guaranteed and proves nothing. (This is the same document that would close phase 2's deferred English-chunk-boundary gap.)
+  **(b) A niche Bulgarian (accounting) document** — without it **the D-19b second gate run cannot happen.** D-19 specifies two runs deliberately: `prilojenie-6` for the fast loop and a real niche document before the phase closes, because whether the recall number holds *across genres* is itself the evidence. One run on parliamentary legal prose measures parliamentary legal prose, not the market.
+  **Not blocked:** plans 03-02, 03-03 and 03-04 — all run against the already-processed `prilojenie-6.pdf`. **Deadline: plan 03-05**, where the fixtures `eval-crosslingual-bg-en.json`, `eval-crosslingual-en-bg.json` and `eval-bg-niche.json` are authored and both documents become genuinely required; plan 03-06's gate table has a row for each. Supplying either earlier is free — phase 2's pipeline processes an upload to `ready` with `embedding = NULL` and plan 03-02's backfill fills the vectors afterwards. If 03-05 arrives without them, it must write the `"_blocked"` fixture key and say so loudly rather than score four of six and call the gate passed. Full detail in phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/deferred-items.md.
 
 ## Session Continuity
 
-Last session: 2026-08-11T17:11:43.272Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/03-CONTEXT.md
+Last session: 2026-08-19T17:30:52.238Z
+Stopped at: Completed 03-01-PLAN.md (prerequisite documents deferred by the user)
+Resume file: None
 
 Next: `/gsd:verify-phase 2`
