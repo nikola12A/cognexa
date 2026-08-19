@@ -48,8 +48,8 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 - [x] **EMB-02**: Embeddings are stored in a pgvector column with an HNSW index using cosine distance
 - [x] **EMB-03**: Each chunk row records which `embedding_model` and `embedding_dims` produced its vector
 - [ ] **EMB-04**: `hnsw.ef_search` is pinned explicitly rather than left at its default
-- [ ] **EMB-05**: Similarity search returns the top-k chunks for a given `tenant_id`, filtered by a relevance threshold
-- [ ] **EMB-06**: A retrieval-only debug page shows the retrieved chunks and their similarity scores with no LLM in the loop
+- [x] **EMB-05**: Similarity search returns the top-k chunks for a given `tenant_id`, filtered by a relevance threshold
+- [x] **EMB-06**: A retrieval-only debug page shows the retrieved chunks and their similarity scores with no LLM in the loop
 - [ ] **EMB-07**: A Bulgarian evaluation set of ~20 questions exists, and retrieval measurably passes it before the phase is considered done
 
 ### Chat
@@ -148,8 +148,8 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | EMB-02 | Phase 3 | Complete |
 | EMB-03 | Phase 3 | Complete |
 | EMB-04 | Phase 3 | Pending |
-| EMB-05 | Phase 3 | Pending |
-| EMB-06 | Phase 3 | Pending |
+| EMB-05 | Phase 3 | Complete |
+| EMB-06 | Phase 3 | Complete |
 | EMB-07 | Phase 3 | Pending |
 | CHAT-01 | Phase 4 | Pending |
 | CHAT-02 | Phase 4 | Pending |
