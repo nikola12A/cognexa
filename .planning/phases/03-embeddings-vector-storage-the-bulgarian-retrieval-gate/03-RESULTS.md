@@ -386,3 +386,95 @@ Raw per-question JSON for every run is committed:
 Each record carries the question, the expected hash and excerpt, the rank, the top-1 and hit
 similarities, and all five returned chunks with their similarities, chunk indices and excerpts. Every
 number in this file was read out of those files, not from console scrollback.
+
+---
+
+## 7. POST-MEASUREMENT CHANGES — the model revert and the recalibration (2026-08-20)
+
+**The verdict in §5 is unchanged and is not revisited here.** This section is a factual record of two
+changes made *after* the measurement, at the user's decision, while the exit gate was still open.
+
+### 7.1 The `-large` swap was REVERTED
+
+**Decision:** revert `EMBEDDING_MODEL` to `text-embedding-3-small`.
+
+**Reasoning, as accepted by the user:** at n=20 and n=10, every difference between the two models is
+inside the noise. When differences are noise, the cheaper model wins. `-large` costs **$0.13/MTok
+against `-small`'s $0.02 — 6.5x** — and it *loses* on the product's primary language (BG gate 0.500 vs
+0.600). Its one clear win, EN→BG 0.600 → 0.900, is three questions out of ten.
+
+**Executed and verified — every number below read back from Postgres, not from the script that wrote it:**
+
+```
+npm run embed:backfill -- --dry   ->  60 chunks WOULD be embedded   (the D-21 staleness
+                                       predicate firing in the REVERSE direction: it caught
+                                       all 60 -large rows as stale against -small)
+npm run embed:backfill            ->  embedded 60 chunks in 1 pass, 7.8s
+npm run embed:backfill -- --dry   ->  0 chunks need embedding — drained
+```
+
+| Check (SQL against the hosted project) | Result |
+|---|---|
+| `count(*)`, `count(embedding)` on `chunks` | 60 total, **60 embedded, 0 null vectors** |
+| `min(vector_dims(embedding))` / `max(...)` | **1536 / 1536** |
+| `embedding_model, embedding_dims group by` | **one group only: `text-embedding-3-small` / 1536, 60 rows** |
+| D-21 staleness predicate run as SQL (`embedding is null or embedding_model <> 'text-embedding-3-small' or embedding_dims <> 1536`) | **0 stale rows — confirmed cleared, not assumed** |
+| per document | `prilojenie-6.pdf` 55/55 · `Terms of Service Template (PDF).pdf` 5/5 |
+| `npm run retrieval:verify` | **4/4 assertions passed, exit 0** — plan still names `chunks_embedding_hnsw_idx`, negative control still clean, tenant isolation intact |
+| `git status --porcelain supabase/migrations/` | **empty** — the round trip `-small → -large → -small` cost zero schema changes, which is what the `dimensions: 1536` design bought |
+
+**The swap remains one constant away**, in either direction, and is now demonstrated end-to-end in both.
+
+### 7.2 `MIN_SIMILARITY` was RECALIBRATED on the `-small` data
+
+`0.16` as first written was derived from the **`-large`** run. With `-large` reverted, that constant
+would have been calibrated against a model no longer in place. The four separators were therefore
+recomputed from the stored `-small` results in
+`eval/results/baseline-text-embedding-3-small/` — the same D-15 rule, no new OpenAI calls, because the
+committed JSON *is* the data.
+
+| Pair | min(answerable top-1) | max(unanswerable) | overlap? | candidate, `-small` | *(candidate, `-large`)* |
+|---|---|---|---|---|---|
+| BG→BG | 0.2603 | 0.4539 | YES | **0.2840** | *(0.3481)* |
+| BG→EN | 0.2803 | 0.4539 | YES | 0.2802 *(not a real separator — recall 0/4)* | *(0.3187)* |
+| EN→BG | 0.2047 | 0.2714 | YES | **0.2249** | *(0.2526)* |
+| EN→EN | 0.1922 | 0.2714 | YES | **0.1921** | *(0.1620)* |
+
+**Stated plainly: the strict D-14 rule gives a DIFFERENT number on `-small` — 0.1921, not 0.1620.**
+
+**It is not the value that was set, and here is the measured reason.** The lowest similarity at which a
+**correct** chunk was actually retrieved anywhere in the `-small` run is **0.1665** — `xen2-04`, which hit
+at rank 3. A threshold of 0.1921 would have **refused a retrieval that was demonstrably right.** That is
+precisely the "unearned refusal with no net at all" case D-14 names, against which erring low merely
+hands a weak chunk to Phase 4's prompt-level abstention. So:
+
+**`MIN_SIMILARITY = min(rule 0.1921, empirical floor 0.1665) = 0.1665 → rounded down → 0.16`.**
+
+**This is a judgement call and is flagged as one.** The empirical-floor cross-check is an addition to the
+plan's Step 2 recipe, not part of it. The strict letter of D-15 says 0.19. If that is preferred, the
+cost is explicit and small: `xen2-04`'s known-good rank-3 retrieval gets refused. **This is overturnable
+at the exit gate.**
+
+**The value is stable at 0.16 across both models — and that is the more interesting fact, because the two
+arrive there by different routes.** On `-large` the D-14 rule produced 0.1620 directly and the empirical
+floor sat well above it at 0.2225. On `-small` the rule produces 0.1921 and the floor pulls it back down
+to 0.1665. The agreement is not a coincidence of rounding: both models put the bottom of the usable
+similarity range in the mid-0.16s, and in both cases the binding pair is **EN→EN** — in fact the binding
+*question* is `xen2-04` in both, the one asking how a reader would notice the terms had changed.
+
+**Everything §3 says about what this threshold is worth still holds, unchanged and if anything more
+sharply.** On `-small` the BG unanswerable median (0.3862) still exceeds the BG→BG answerable median
+(0.3413) — the Bulgarian populations are inverted on **both** models. All 15 Bulgarian unanswerable
+questions clear 0.16 with room to spare. **A similarity threshold still cannot implement a refusal gate
+for Bulgarian at any value.**
+
+### 7.3 What is still open
+
+The gate verdict itself. The user is opening `/search` in a real browser before deciding — the first
+human ever to do so. The specific question being tested: recall@5 = 0.500 says the right chunk is in the
+top five half the time; if their own eyes say the top result usually *does* answer the question, the
+fixture's **single-target scoring** may be too strict. `p6-12` is already a known instance where the
+document contains a second, equally correct answer that the fixture scores as a miss. If that
+disagreement shows up at any scale, it is real evidence and it changes what Phase 3 concludes.
+
+**No SUMMARY has been written and neither EMB-07 nor LANG-03 has been given a final verdict.**

@@ -19,14 +19,18 @@ export type AllowedMimeType = keyof typeof ALLOWED_MIME_TYPES;
 export const ALLOWED_TYPE_LABEL = 'PDF, DOCX, TXT, Markdown';
 
 // Reserved for Phase 3 — declared here so no call site ever inlines them (PITFALLS Pitfall 1).
-// D-21 SWAP EXECUTED 2026-08-20. `text-embedding-3-small` measured recall@5 = 0.600 on the
-// 20-question Bulgarian gate fixture, below the 0.8 gate — so the pre-built escape hatch was
-// taken for real. See 03-RESULTS.md §5 for the before/after numbers.
-// EMBEDDING_DIMS stays 1536 on purpose: the API `dimensions` parameter RE-NORMALISES the
-// vector, so the same vector(1536) column, the same HNSW index and the same vector_cosine_ops
-// operator class keep working with no migration. Manually slicing a 3072-dim vector would NOT
+// D-21 SWAP EXECUTED AND THEN REVERTED, both on 2026-08-20. See 03-RESULTS.md §5 and §7.
+// `-small` measured recall@5 = 0.600 on the Bulgarian gate fixture, so the pre-built escape
+// hatch was taken for real: `-large` @ dimensions 1536, all 60 chunks re-embedded, no
+// migration. It scored 0.500 — WORSE on the product's primary language — while winning
+// EN->BG (0.600 -> 0.900). At n=20 and n=10 both differences are inside the noise, and when
+// differences are noise the cheaper model wins: `-large` costs $0.13/MTok against $0.02.
+// Reverted to `-small` at the user's decision. The swap remains one constant away.
+// EMBEDDING_DIMS stays 1536 through both directions: the API `dimensions` parameter
+// RE-NORMALISES the vector, so the same vector(1536) column, the same HNSW index and the same
+// vector_cosine_ops operator class keep working. Manually slicing a 3072-dim vector would NOT
 // normalise and would silently break cosine.
-export const EMBEDDING_MODEL = 'text-embedding-3-large';
+export const EMBEDDING_MODEL = 'text-embedding-3-small';
 export const EMBEDDING_DIMS = 1536;
 
 // ============================================================================
@@ -127,13 +131,19 @@ export const SEARCH_MAX_QUERY_CHARS = 1_000;
 // Do NOT import a number from a blog post: text-embedding-3-* similarities run at
 // roughly HALF of ada-002's (~0.43 vs ~0.85), so pre-2024 advice (0.7-0.8) is wrong by 2x.
 //
-// Measured 2026-08-20 on text-embedding-3-large @ 1536 dims; see 03-RESULTS.md §3.
-// The LOWEST of four language-pair separators: BG->BG 0.348, EN->BG 0.252, BG->EN 0.318
-// (not a real separator — that pair scored recall 0/4), EN->EN 0.162. Rounded DOWN from
-// 0.162 because erring low is the specified direction: a weak chunk that reaches Phase 4
-// still meets the prompt-level abstention instruction, while an unearned refusal has no
-// net at all. Cross-check: the lowest similarity at which a CORRECT chunk was actually
-// retrieved anywhere in the run was 0.2225, so 0.16 discards no known-good result.
+// Measured 2026-08-20 on text-embedding-3-small @ 1536 dims — the model in place; see
+// 03-RESULTS.md §3 and §7. RECALIBRATED after the -large swap was reverted, so this value
+// is derived from the model that is actually running, not from the one that was tried.
+// Four language-pair separators on -small: BG->BG 0.2840, BG->EN 0.2802 (not a real
+// separator — that pair scored recall 0/4), EN->BG 0.2249, EN->EN 0.1921.
+// The strict D-14 rule (lowest of the four) gives 0.1921. It is NOT used, for one measured
+// reason: the lowest similarity at which a CORRECT chunk was actually retrieved anywhere in
+// the run is 0.1665 (xen2-04, rank 3). A threshold of 0.1921 would refuse a retrieval that
+// was demonstrably right — the "unearned refusal with no net at all" case D-14 exists to
+// avoid, where erring low merely hands a weak chunk to Phase 4's prompt-level abstention.
+// So: min(rule 0.1921, empirical floor 0.1665) = 0.1665, rounded DOWN to 0.16.
+// Both models independently land on 0.16 by different routes — on -large the D-14 rule
+// itself produced 0.1620 and the floor was 0.2225. The value is stable across the swap.
 //
 // READ 03-RESULTS.md §3 BEFORE RELYING ON THIS FOR REFUSAL. All four pairs OVERLAPPED —
 // none produced a clean separator. For Bulgarian the populations are INVERTED: the 15
