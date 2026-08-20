@@ -15,7 +15,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation, Upload & Full Schema** - Deployed, password-gated Next.js app where documents upload browser-direct to Storage against the complete multi-tenant schema
  (completed 2026-08-09)
 - [x] **Phase 2: Text Extraction & Chunking** - PDF/DOCX/TXT/MD become page-attributed, token-sized chunks, with silent failures made loud (completed 2026-08-10)
-- [ ] **Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate** - Chunks become vectors and retrieval is measurably proven on Bulgarian before any LLM enters the loop
+- [x] **Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate** - Chunks become vectors; Bulgarian retrieval was measured before any LLM entered the loop — **and it FAILED its own gate** (completed 2026-08-20)
+  - **⚠️ `[x]` MEANS ALL 6 PLANS RAN, NOT THAT THE GATE PASSED.** BG→BG recall@5 = **0.500 against a required 0.8**, on both `text-embedding-3-small` and `-large` (the D-21 swap was executed and reverted). BG→EN = **0.000** — no English chunk was ever returned to a Bulgarian question. The failure was measured, recorded, and accepted by the user on 2026-08-20 (`gate: fail — accept`); remediation (smaller chunks, hybrid BM25+vector, reranker) is deferred to Milestone 2. **Phase 4 is being built on retrieval that finds the right chunk half the time.** See `phases/03-…-gate/03-RESULTS.md` and `03-VERIFICATION.md`.
 - [ ] **Phase 4: RAG Chat, Citations & the Refusal Gate** - Streaming, cited, language-matched answers that refuse rather than hallucinate
 
 ## Phase Details
@@ -101,7 +102,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
-| 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 0/6 | Planned | - |
+| 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 6/6 | Complete — ⚠️ **exit gate FAILED** (recall@5 0.500 vs 0.8), accepted | 2026-08-20 |
 | 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
 
 ## Research Flags
