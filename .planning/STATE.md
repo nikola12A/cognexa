@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: "Completed 03-06-PLAN.md — EXIT GATE: gate: fail — accept. recall@5 = 0.500 vs 0.8. Phase 3 closes on a recorded failure."
-last_updated: "2026-08-20T17:21:25.518Z"
+stopped_at: Phase 4 context gathered
+last_updated: "2026-08-20T19:27:16.380Z"
 progress:
   total_phases: 4
   completed_phases: 3
@@ -178,9 +178,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-20T17:20:59.127Z
-Stopped at: Completed 03-06-PLAN.md — EXIT GATE: gate: fail — accept. recall@5 = 0.500 vs 0.8. Phase 3 closes on a recorded failure.
-Resume file: None
+Last session: 2026-08-20T19:27:16.376Z
+Stopped at: Phase 4 context gathered
+Resume file: .planning/phases/04-rag-chat-citations-the-refusal-gate/04-CONTEXT.md
 
 Two independent answers are awaited, either can come without the other:
 
