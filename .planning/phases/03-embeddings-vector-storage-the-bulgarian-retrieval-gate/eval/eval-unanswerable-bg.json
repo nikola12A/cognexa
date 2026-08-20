@@ -3,7 +3,8 @@
   "kind": "unanswerable",
   "question_language": "bg",
   "document_language": "bg",
-  "_purpose": "The NEGATIVE population for the D-15 MIN_SIMILARITY separator. Every question here is plausibly in-domain — a Bulgarian accounting or small-business client would really ask it — but provably not answered anywhere in the corpus, which is a single procurement contract for translation services. Nonsense questions were deliberately NOT used: random text scores low for the wrong reason and would set the separator too permissively.",
+  "_purpose": "The NEGATIVE population for the D-15 MIN_SIMILARITY separator. Every question here is plausibly in-domain — a Bulgarian accounting or small-business client would really ask it — but provably not answered anywhere in the corpus. Nonsense questions were deliberately NOT used: random text scores low for the wrong reason and would set the separator too permissively.",
+  "_corpus_as_of_2026_08_19": "60 chunks across TWO documents: prilojenie-6.pdf (55 chunks, BG, a parliamentary procurement contract for translation services) and Terms of Service Template (PDF).pdf (5 chunks, EN, a Jotform template). All 15 questions were re-checked against the English document when it landed and all 15 remain unanswerable. Four of them became STRONGER hard negatives, because the template adds a 'Fees and Payments' section: un-bg-04 (VAT), un-bg-07 (hourly rate), un-bg-09 (fuel costs) and un-bg-13 (advance-payment discount) now sit next to real fee and tax language that still does not answer them.",
   "_no_document_scope": "document_title is intentionally absent so the search runs against the WHOLE corpus. An unanswerable question scoped to one document would only prove the scope filter works.",
   "pairs": [
     { "id": "un-bg-01", "question": "до коя дата се подава годишната данъчна декларация?", "note": "unanswerable — the corpus is a translation-services contract; it never mentions tax filing deadlines" },

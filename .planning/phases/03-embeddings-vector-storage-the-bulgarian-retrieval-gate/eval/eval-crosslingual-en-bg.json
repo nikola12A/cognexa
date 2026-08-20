@@ -1,11 +1,11 @@
 {
-  "corpus": "prilojenie-6",
+  "corpus": "prilojenie-6 — searched against the WHOLE 60-chunk corpus",
   "kind": "recall",
   "question_language": "en",
   "document_language": "bg",
-  "document_title": "prilojenie-6.pdf",
-  "_authorship": "Drafted by the implementation, reviewed and rewritten by the user at the D-18 gate.",
-  "_why_this_direction_is_writable": "EN->BG needs only an English question and a Bulgarian corpus. The Bulgarian corpus exists (prilojenie-6, 55 chunks, 55/55 embedded), so this half of LANG-03 is measurable today against 55 real candidates. The other half, BG->EN, is blocked — see eval-crosslingual-bg-en.json.",
+  "_authorship": "Drafted by the implementation, reviewed by the user at the D-18 gate.",
+  "_why_this_direction_is_writable": "EN->BG needs only an English question and a Bulgarian corpus. The Bulgarian corpus exists (prilojenie-6, 55 chunks, 55/55 embedded), so this half of LANG-03 was measurable even while the English document was still missing. The other half, BG->EN, became writable on 2026-08-19 when the user supplied a 5-chunk English template — see eval-crosslingual-bg-en.json and its small-sample warning.",
+  "_why_no_document_scope": "`document_title` was REMOVED on 2026-08-19, deliberately. Scoping a CROSS-LINGUAL fixture to a document pre-answers the very question it asks: the point is whether an English question surfaces the right Bulgarian chunk when both languages sit in the same haystack. Since the English document landed, an unscoped search makes these 10 questions compete against 5 same-language English chunks as well as the 55 Bulgarian ones — which is harder, and is what the product actually does. eval-crosslingual-bg-en.json is unscoped for the same reason. No question text and no expected hash changed.",
   "pairs": [
     {
       "id": "xen-01",

@@ -1,12 +1,42 @@
 {
-  "corpus": "(none — no real-size English document exists)",
+  "corpus": "terms-of-service-template (5 chunks) — searched against the WHOLE 60-chunk corpus",
   "kind": "recall",
   "question_language": "bg",
   "document_language": "en",
-  "document_title": null,
-  "_blocked": "awaiting the real-size ENGLISH document (10+ pages, digital, 40+ chunks expected) — plan 03-01 Task 3 item 3, deferred by the user on 2026-08-19 with the reply `отлагам 3 и 4`. Half of LANG-03 / Phase 3 Success Criterion 3 stays OPEN until it arrives.",
-  "_why_no_substitute_was_used": "The only English fixture in the repository is tests/fixtures/sample-en.md, and it yields exactly ONE chunk — it is not even in the database. With a single candidate the correct answer is rank 1 by definition, so recall@5 and MRR would both be 1.000 by arithmetic and would carry zero information about cross-lingual retrieval. A number that looks like a pass and proves nothing is worse than no number, so none was produced.",
-  "_what_unblocks_this": "Upload one real English document (10+ pages, digital not scanned — a contract, a policy, a manual, an annual report) through /documents. Phase 2's pipeline takes it to `ready`; `npm run embed:backfill` fills the vectors. Then 10 Bulgarian questions can be written against real English chunks and this file replaces its `_blocked` key with `pairs`.",
-  "_other_direction": "The opposite direction, EN->BG, IS measurable today and was written: see eval-crosslingual-en-bg.json. It needs only the existing Bulgarian corpus.",
-  "pairs": []
+  "_authorship": "Drafted by the implementation under the anti-leakage rule. Written after the D-18 review of the other fixtures, on the user's explicit instruction (Вариант А, 2026-08-19).",
+  "_SMALL_SAMPLE_WARNING": "READ THIS BEFORE QUOTING ANY NUMBER FROM THIS FIXTURE. The English document is a 6-page Jotform Terms-of-Service TEMPLATE that yields only 5 chunks, of which 4 are usable. The plan assumed a real-size document of 10+ pages and 40+ chunks and specified 10 pairs; this fixture has 4. A recall number over 4 questions moves in steps of 0.25, so it can distinguish 'clearly working' from 'clearly broken' and nothing finer. It is directional evidence for LANG-03, not a measurement of Bulgarian-to-English retrieval quality.",
+  "_why_this_is_still_a_real_measurement": "Unlike the rejected tests/fixtures/sample-en.md case, the correct answer here is NOT rank 1 by arithmetic. There is no `document_title` in this file, so the search runs against the ENTIRE corpus: a target English chunk has to outrank 55 Bulgarian chunks and 4 other English ones. What is weak here is the SAMPLE SIZE, not the mechanism.",
+  "_why_no_document_scope": "Deliberate, and different from eval-bg-prilojenie6.json. Scoping a CROSS-LINGUAL fixture to a document would pre-answer the very question it asks — the whole point is whether a Bulgarian question surfaces the right-language chunk when both languages are in the haystack. eval-crosslingual-en-bg.json is unscoped for the same reason.",
+  "_why_four_pairs_and_not_five": "Two independent reasons, both structural. (1) Only chunks 0-3 are usable: chunk 4 is a Jotform product advertisement, not contract content, and the user excluded it as a target. With the 'no two pairs share a target' rule, 4 usable chunks cap the file at 4 pairs. (2) The D-09 overlap duplicates each chunk's tail into the next one's head, so several topics genuinely live in TWO chunks and cannot be uniquely targeted: 'User Obligations / acceptable use' spans chunks 0 and 1, 'Fees and Payments' spans 1 and 2, and 'Termination' spans 2 and 3. Every question below deliberately targets a fact from its chunk's non-overlapping interior. Padding to 5 would have required an ambiguous question, which produces noise, not a number.",
+  "_why_adjacent_targets_are_unavoidable_here": "eval-bg-prilojenie6.json spreads its targets so no two are adjacent. That is impossible on a 5-chunk document — chunks 0,1,2,3 ARE the document. The rule exists to stop 20 questions clustering in one section of a 55-chunk file; it has no work to do here.",
+  "pairs": [
+    {
+      "id": "xbg-01",
+      "question": "от колко години нагоре е позволено да се ползва?",
+      "expected_content_sha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+      "expected_excerpt": "You represent and warrant that you are at least eighteen (18) years of age, or the age of majority in your jurisdiction",
+      "note": "chunk 0, section '1. Eligibility and Capacity' — chosen because eligibility appears ONLY in chunk 0; the acceptable-use list that ends chunk 0 also opens chunk 1 and was avoided. Avoided (BG equivalents of): eighteen, age, majority, jurisdiction, capacity, binding, entity, authority, register"
+    },
+    {
+      "id": "xbg-02",
+      "question": "ако кача нещо мое, чие става то и какво може да правите с него?",
+      "expected_content_sha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+      "expected_excerpt": "You retain ownership of your User Content. However, by submitting User Content, you grant the Company a worldwide, non-exclusive, royalty-free, transferable, sublicensable license",
+      "note": "chunk 1, section '5. User Content' — uniquely in chunk 1: the section sits between the acceptable-use overlap with chunk 0 and the fees overlap with chunk 2. Avoided (BG equivalents of): ownership, retain, grant, licence, worldwide, royalty-free, submit, content, rights, infringe, third party"
+    },
+    {
+      "id": "xbg-03",
+      "question": "ако нещо се обърка сериозно, докъде стигате с плащането — има ли таван?",
+      "expected_content_sha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+      "expected_excerpt": "In no event shall the Company's total liability exceed the amount paid by you, if any, to the Company during the twelve (12) months preceding the event giving rise to the claim.",
+      "note": "chunk 2, section '10. Limitation of Liability' — uniquely in chunk 2; the fees text that opens chunk 2 also closes chunk 1, and the termination text that closes chunk 2 also opens chunk 3, so both were avoided. Avoided (BG equivalents of): liability, exceed, amount, twelve, months, claim, damages, loss, profits, indemnify, warranties"
+    },
+    {
+      "id": "xbg-04",
+      "question": "ако смените условията, как ще разбера, че са нови?",
+      "expected_content_sha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+      "expected_excerpt": "Updated Terms will be posted on the Service with a revised \"Last Updated\" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.",
+      "note": "chunk 3, section '14. Changes to the Terms' — uniquely in chunk 3. Note the near-miss: chunk 0 says the Company may modify the SERVICE at any time, which is a different subject from modifying the TERMS; the question says условията to separate them. Avoided (BG equivalents of): modify, posted, revised, Last Updated, date, continued use, effective, constitutes, acceptance"
+    }
+  ]
 }
