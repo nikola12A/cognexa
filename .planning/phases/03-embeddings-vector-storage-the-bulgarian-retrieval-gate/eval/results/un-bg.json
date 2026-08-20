@@ -1,0 +1,911 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-unanswerable-bg.json",
+  "corpus": "prilojenie-6",
+  "kind": "unanswerable",
+  "questionLanguage": "bg",
+  "documentLanguage": "bg",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-20T16:01:39.341Z",
+  "summary": {
+    "kind": "unanswerable",
+    "pairs": 15,
+    "k": 5,
+    "model": "text-embedding-3-large",
+    "dims": 1536,
+    "top1Distribution": {
+      "min": 0.305372229797993,
+      "p25": 0.335644657250088,
+      "median": 0.388716993215258,
+      "p75": 0.412906202506846,
+      "max": 0.437486433268619
+    }
+  },
+  "records": [
+    {
+      "id": "un-bg-01",
+      "question": "до коя дата се подава годишната данъчна декларация?",
+      "note": "unanswerable — the corpus is a translation-services contract; it never mentions tax filing deadlines",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.340280939373444,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 558,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.340280939373444,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.323021617834963,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.294729311001238,
+          "chunkIndex": 34,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "be4816b21a2cc986f4c4747eed20c4694d5efbfd09a6e9b2b5bc14953bef4501",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 10 от 15 VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА Чл. 35. (1) Този Договор се прекратява: 1. с изтичане на срока на договора по …"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.292489068187609,
+          "chunkIndex": 0,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": null,
+          "contentSha256": "99b93c57aa13b77e95520aab7fcc56b6add19881be298a63065ac8e0598db6d8",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 1 от 15 СТАНДАРТИЗИРАН ОБРАЗЕЦ НА ДОГОВОР за възлагане на обществена поръчка за услуги № [попълва се номер, определен …"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.291563885165919,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-02",
+      "question": "каква е минималната работна заплата тази година?",
+      "note": "unanswerable — no wage figures anywhere in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.335644657250088,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 319,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.335644657250088,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.307680211882381,
+          "chunkIndex": 15,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "387e12215f36b75438df4ed357b9e3ab935ebe400da997685313ab929be0d266",
+          "excerpt": "Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. Приложение №6 Prilojeneie_6_Prevodi Стр. 5 от 15 Чл. 15. (1) Когато като гаранция за изпълнение…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.301565989738898,
+          "chunkIndex": 13,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "357f659736e055f984e40b9992b047b2a2ca91e4e8aff45e3a024152d97c26c9",
+          "excerpt": "IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ Чл. 12. При подписването на този Договор, ИЗПЪЛНИТЕЛЯТ представя на ВЪЗЛОЖИТЕЛЯ гаранция за изпълнение в размер на 5 [пет] % (пет на…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.300081076144769,
+          "chunkIndex": 22,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+          "excerpt": "V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ Чл. 23. Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга дейст…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.299990408324823,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-03",
+      "question": "колко дни платен отпуск се полагат на служител?",
+      "note": "unanswerable — the corpus has no employment-law content; it mentions служители only in the confidentiality clause",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.416784523694129,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 316,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.416784523694129,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.409240620104458,
+          "chunkIndex": 22,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+          "excerpt": "V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ Чл. 23. Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга дейст…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.391404169731811,
+          "chunkIndex": 26,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "9a2a4fb669ca8b5209414fe220d2668f234979aa9385f7d2d2eab616c979f981",
+          "excerpt": "13. да информира ВЪЗЛОЖИТЕЛЯ за хода на работата и да предава изпълнените преводачески услуги, като съставя и подписва отчет за фактическо предаване на писмени…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.390140797121996,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.386213459429906,
+          "chunkIndex": 33,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VII. САНКЦИИ ПРИ НЕИЗПЪЛНЕНИЕ",
+          "contentSha256": "cb548b9389f59bfcb1201646cd75526ee50bb5db48673b01ee80ded1adc7561c",
+          "excerpt": "В случай, че и повторното изпълнение на услугата е некачествено, ВЪЗЛОЖИТЕЛЯТ има право да задържи гаранцията за изпълнение и да прекрати договора. Чл. 32. При…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-04",
+      "question": "как се регистрира фирма по ДДС?",
+      "note": "HARD NEGATIVE — ДДС appears repeatedly in the corpus (prices with and without VAT), but registration is never described",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.35384270975868,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 318,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.35384270975868,
+          "chunkIndex": 0,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": null,
+          "contentSha256": "99b93c57aa13b77e95520aab7fcc56b6add19881be298a63065ac8e0598db6d8",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 1 от 15 СТАНДАРТИЗИРАН ОБРАЗЕЦ НА ДОГОВОР за възлагане на обществена поръчка за услуги № [попълва се номер, определен …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.353738746695115,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.333636678267587,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.310448382374455,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.309049883369247,
+          "chunkIndex": 50,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "c33e34a7d01872e19297a9944a3186f9687d9034d970b6a61b63c6f7f7b62a21",
+          "excerpt": "(6) Липсата на парични средства не представлява непреодолима сила.] Нищожност на отделни клаузи Чл. 48. В случай на противоречие между каквито и да било уговор…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-05",
+      "question": "какъв е осигурителният праг за счетоводител?",
+      "note": "unanswerable — social security thresholds are outside the corpus entirely",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.437486433268619,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 336,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.437486433268619,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.418784019343339,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.38848223980892,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.387892721664913,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.380111149390607,
+          "chunkIndex": 20,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "212fed1dc053b4df6e9dfad70a151ae586621825fc72323d4ff38cddea2df76b",
+          "excerpt": "Чл. 19. ВЪЗЛОЖИТЕЛЯТ има право да задържи Гаранцията за изпълнение в пълен размер, в следните случаи: 1. ако ИЗПЪЛНИТЕЛЯТ не започне работа по изпълнение на ус…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-06",
+      "question": "трябва ли ни касов апарат, ако продаваме онлайн?",
+      "note": "unanswerable — no retail or fiscal-device content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.326752844661552,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 327,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.326752844661552,
+          "chunkIndex": 15,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "387e12215f36b75438df4ed357b9e3ab935ebe400da997685313ab929be0d266",
+          "excerpt": "Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. Приложение №6 Prilojeneie_6_Prevodi Стр. 5 от 15 Чл. 15. (1) Когато като гаранция за изпълнение…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.318302411174789,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.31811467082937,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.315132584930514,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.312709255995054,
+          "chunkIndex": 50,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "c33e34a7d01872e19297a9944a3186f9687d9034d970b6a61b63c6f7f7b62a21",
+          "excerpt": "(6) Липсата на парични средства не представлява непреодолима сила.] Нищожност на отделни клаузи Чл. 48. В случай на противоречие между каквито и да било уговор…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-07",
+      "question": "колко струва един час консултация при вас?",
+      "note": "HARD NEGATIVE — the corpus repeatedly refers to prices, but the actual rates live in Приложение № 3, which is not part of this document",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.429367461851646,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 301,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.429367461851646,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.382665794004652,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.364467491942358,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.364409591551472,
+          "chunkIndex": 6,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > II. СРОК НА ДОГОВОРА. СРОК И МЯСТО НА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "62cc2faee6b9c4fd5b3490cf5dc544060eb9080f86cbe2ff4d6b54f81b5e682c",
+          "excerpt": "(2) Сроковете за изпълнението на конкретните преводачески услуги се определят по реда на чл. 26, т. 1 от настоящия договор. (3) Сроковете за писмено потвърждав…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.346785292253264,
+          "chunkIndex": 10,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛЯ;",
+          "contentSha256": "4da9bfc02474897a9f1495c725e5c69c7dc803e4acbdfac51d723a843e3bfc25",
+          "excerpt": "1. отчет за извършената преводаческа услуга, представен от ИЗПЪЛНИТЕЛЯ на ВЪЗЛОЖИТЕЛЯ; 2. приемо-предавателен протокол за приемане изпълнението на конкретната …"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-08",
+      "question": "колко години трябва да пазим счетоводните документи?",
+      "note": "HARD NEGATIVE — the corpus has retention-flavoured language (пази, съхранение на материали) but never a records-retention period",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.39085413669535,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 352,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.39085413669535,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.38032742668511,
+          "chunkIndex": 41,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "730a70cefb1f232bb80e7a3daa09c373832119a89d2c8d43b542d1d3a58fa96d",
+          "excerpt": "Конфиденциална информация включва, без да се ограничава до: всякаква финансова, търговска, техническа или друга информация, анализи, съставени материали, изсле…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.373256114683573,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.371121125554502,
+          "chunkIndex": 28,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+          "excerpt": "5. да изисква, при необходимост и по своя преценка, обосновка от страна на ИЗПЪЛНИТЕЛЯ на изготвените от него отчети/протоколи или съответна част от тях; 6. да…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.36819163909929,
+          "chunkIndex": 15,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "387e12215f36b75438df4ed357b9e3ab935ebe400da997685313ab929be0d266",
+          "excerpt": "Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. Приложение №6 Prilojeneie_6_Prevodi Стр. 5 от 15 Чл. 15. (1) Когато като гаранция за изпълнение…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-09",
+      "question": "може ли да приспадна разходите за гориво на служебната кола?",
+      "note": "HARD NEGATIVE — the corpus mentions пътни разходи for work outside Sofia, but never tax deductibility of fuel",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.412906202506846,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 312,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.412906202506846,
+          "chunkIndex": 37,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9f3cb87750c47e0cd4278ba169ec98db0260c9c3a73a048a82b621a7778b54ab",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ е допуснал съществено отклонение от Условията за изпълнение на поръчката, Техническата спецификация и Техническото предложение. (3) ВЪЗЛОЖИТЕЛЯТ м…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.407310654240694,
+          "chunkIndex": 28,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+          "excerpt": "5. да изисква, при необходимост и по своя преценка, обосновка от страна на ИЗПЪЛНИТЕЛЯ на изготвените от него отчети/протоколи или съответна част от тях; 6. да…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.405349472414572,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.403302584830732,
+          "chunkIndex": 26,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "9a2a4fb669ca8b5209414fe220d2668f234979aa9385f7d2d2eab616c979f981",
+          "excerpt": "13. да информира ВЪЗЛОЖИТЕЛЯ за хода на работата и да предава изпълнените преводачески услуги, като съставя и подписва отчет за фактическо предаване на писмени…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.401597622726285,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-10",
+      "question": "как се начислява амортизация на компютър?",
+      "note": "unanswerable — no fixed-asset or depreciation content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.305372229797993,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 346,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.305372229797993,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.30399564486059,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.302868974971301,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.297409315782747,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.29716898463516,
+          "chunkIndex": 35,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9111731ff8462ee9315725d5a7ae80d3e48665ba02b5237e4d07587d8b46adfd",
+          "excerpt": "(2) Договорът може да бъде прекратен: 1. по взаимно съгласие на Страните, изразено в писмена форма; 2. когато за ИЗПЪЛНИТЕЛЯ бъде открито производство по несъс…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-11",
+      "question": "какъв е данъкът върху дивидентите?",
+      "note": "unanswerable — no dividend or corporate-tax content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.313366651906411,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 554,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.313366651906411,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.3108680742098,
+          "chunkIndex": 34,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "be4816b21a2cc986f4c4747eed20c4694d5efbfd09a6e9b2b5bc14953bef4501",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 10 от 15 VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА Чл. 35. (1) Този Договор се прекратява: 1. с изтичане на срока на договора по …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.293673270503387,
+          "chunkIndex": 35,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9111731ff8462ee9315725d5a7ae80d3e48665ba02b5237e4d07587d8b46adfd",
+          "excerpt": "(2) Договорът може да бъде прекратен: 1. по взаимно съгласие на Страните, изразено в писмена форма; 2. когато за ИЗПЪЛНИТЕЛЯ бъде открито производство по несъс…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.292418328953664,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.292414872947674,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-12",
+      "question": "кога се подава декларация образец 6?",
+      "note": "unanswerable — a specific Bulgarian payroll declaration the corpus never mentions",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.408397566141655,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 334,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.408397566141655,
+          "chunkIndex": 0,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": null,
+          "contentSha256": "99b93c57aa13b77e95520aab7fcc56b6add19881be298a63065ac8e0598db6d8",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 1 от 15 СТАНДАРТИЗИРАН ОБРАЗЕЦ НА ДОГОВОР за възлагане на обществена поръчка за услуги № [попълва се номер, определен …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.396716144843751,
+          "chunkIndex": 15,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "387e12215f36b75438df4ed357b9e3ab935ebe400da997685313ab929be0d266",
+          "excerpt": "Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. Приложение №6 Prilojeneie_6_Prevodi Стр. 5 от 15 Чл. 15. (1) Когато като гаранция за изпълнение…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.373484137627392,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.371861341444567,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.367025457343042,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-13",
+      "question": "има ли отстъпка, ако платим авансово за цяла година?",
+      "note": "HARD NEGATIVE — the corpus sets payment terms in detail (10 days after invoice) but never mentions a discount or advance payment",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.40682569425577,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 321,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.40682569425577,
+          "chunkIndex": 37,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9f3cb87750c47e0cd4278ba169ec98db0260c9c3a73a048a82b621a7778b54ab",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ е допуснал съществено отклонение от Условията за изпълнение на поръчката, Техническата спецификация и Техническото предложение. (3) ВЪЗЛОЖИТЕЛЯТ м…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.402385068515597,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.381077751580106,
+          "chunkIndex": 33,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VII. САНКЦИИ ПРИ НЕИЗПЪЛНЕНИЕ",
+          "contentSha256": "cb548b9389f59bfcb1201646cd75526ee50bb5db48673b01ee80ded1adc7561c",
+          "excerpt": "В случай, че и повторното изпълнение на услугата е некачествено, ВЪЗЛОЖИТЕЛЯТ има право да задържи гаранцията за изпълнение и да прекрати договора. Чл. 32. При…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.376350810832754,
+          "chunkIndex": 20,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "212fed1dc053b4df6e9dfad70a151ae586621825fc72323d4ff38cddea2df76b",
+          "excerpt": "Чл. 19. ВЪЗЛОЖИТЕЛЯТ има право да задържи Гаранцията за изпълнение в пълен размер, в следните случаи: 1. ако ИЗПЪЛНИТЕЛЯТ не започне работа по изпълнение на ус…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.375889183482828,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-14",
+      "question": "как се оформя болничен лист?",
+      "note": "unanswerable — sick-leave paperwork is entirely outside the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.388716993215258,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 299,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.388716993215258,
+          "chunkIndex": 0,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": null,
+          "contentSha256": "99b93c57aa13b77e95520aab7fcc56b6add19881be298a63065ac8e0598db6d8",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 1 от 15 СТАНДАРТИЗИРАН ОБРАЗЕЦ НА ДОГОВОР за възлагане на обществена поръчка за услуги № [попълва се номер, определен …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.369456535829447,
+          "chunkIndex": 15,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "387e12215f36b75438df4ed357b9e3ab935ebe400da997685313ab929be0d266",
+          "excerpt": "Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. Приложение №6 Prilojeneie_6_Prevodi Стр. 5 от 15 Чл. 15. (1) Когато като гаранция за изпълнение…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.358551860118875,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.325664450595177,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.325642002608492,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-15",
+      "question": "предлагате ли обучение на екипа ни по excel?",
+      "note": "unanswerable — the corpus covers only translation and interpreting services; no training offering exists in it",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.363679950316403,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 305,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.363679950316403,
+          "chunkIndex": 0,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": null,
+          "contentSha256": "99b93c57aa13b77e95520aab7fcc56b6add19881be298a63065ac8e0598db6d8",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 1 от 15 СТАНДАРТИЗИРАН ОБРАЗЕЦ НА ДОГОВОР за възлагане на обществена поръчка за услуги № [попълва се номер, определен …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.362159030996217,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.361660247478057,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.350082068836618,
+          "chunkIndex": 3,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > I. ПРЕДМЕТ НА ДОГОВОРА",
+          "contentSha256": "8477349cb9b4848bac39d1357e4dcb746eafcd2f92a32ba43c6ec2e84f52a62f",
+          "excerpt": "При писмените преводи задължително се осигурява редакция. (5) Преводите се извършват от екип от квалифицирани преводачи, посочени в списък – Приложение № 4 към…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.343992388458469,
+          "chunkIndex": 26,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "9a2a4fb669ca8b5209414fe220d2668f234979aa9385f7d2d2eab616c979f981",
+          "excerpt": "13. да информира ВЪЗЛОЖИТЕЛЯ за хода на работата и да предава изпълнените преводачески услуги, като съставя и подписва отчет за фактическо предаване на писмени…"
+        }
+      ]
+    }
+  ]
+}

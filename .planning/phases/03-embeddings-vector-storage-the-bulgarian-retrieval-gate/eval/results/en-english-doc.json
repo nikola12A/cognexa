@@ -1,0 +1,268 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-en-english-doc.json",
+  "corpus": "terms-of-service-template (5 chunks) — searched against the WHOLE 60-chunk corpus",
+  "kind": "recall",
+  "questionLanguage": "en",
+  "documentLanguage": "en",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-20T16:01:14.544Z",
+  "summary": {
+    "kind": "recall",
+    "pairs": 4,
+    "k": 5,
+    "model": "text-embedding-3-large",
+    "dims": 1536,
+    "hits": 3,
+    "recallAtK": 0.75,
+    "recallAtOne": 0.75,
+    "mrr": 0.75,
+    "gate": 0.8,
+    "passed": false,
+    "top1Distribution": {
+      "min": 0.162095223743596,
+      "p25": 0.162095223743596,
+      "median": 0.27711400439796,
+      "p75": 0.279635228084078,
+      "max": 0.307226615976854
+    }
+  },
+  "records": [
+    {
+      "id": "xen2-01",
+      "question": "am I too young at sixteen to be allowed on here, and can I commit my firm to this?",
+      "note": "chunk 0, section '1. Eligibility and Capacity'. Same target as xbg-01. Avoided verbatim: eighteen, age, majority, jurisdiction, capacity, binding/bind, entity, authority, register, permitted, agree. 'sixteen' is deliberately a number that does NOT appear in the document.",
+      "expected_content_sha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+      "expected_excerpt": "You represent and warrant that you are at least eighteen (18) years of age, or the age of majority in your jurisdiction",
+      "rank": 1,
+      "top1": 0.27711400439796,
+      "hitSim": 0.27711400439796,
+      "hit": true,
+      "tookMs": 448,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.27711400439796,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.26929089673509,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.238359861931642,
+          "chunkIndex": 3,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 13. Privacy",
+          "contentSha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+          "excerpt": "12. Termination The Company may suspend or terminate your access to the Service at any time, with or without notice, if it determines that you have violated th…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.229772109659548,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.210663947333175,
+          "chunkIndex": 4,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Learn More About Jotform PDF Products > edit it with Jotform Sign and convert to an eSign document with",
+          "contentSha256": "9f824a1c2d4ca3cec4226fc382e9893856eabebe81cee44a17dff8d4222d5c81",
+          "excerpt": "This document is a PDF copy of Terms of Service template. You can edit it with Jotform Sign and convert to an eSign document with Jotform Sign. Edit PDFLearn M…"
+        }
+      ]
+    },
+    {
+      "id": "xen2-02",
+      "question": "if I put up my own photos here, do they stay mine, and what may you do with them?",
+      "note": "chunk 1, section '5. User Content'. Same target as xbg-02. Avoided verbatim: ownership, retain, grant, license, worldwide, royalty-free, submit, post, upload, content, rights, infringe, third party.",
+      "expected_content_sha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+      "expected_excerpt": "You retain ownership of your User Content. However, by submitting User Content, you grant the Company a worldwide, non-exclusive, royalty-free, transferable, sublicensable license",
+      "rank": 1,
+      "top1": 0.307226615976854,
+      "hitSim": 0.307226615976854,
+      "hit": true,
+      "tookMs": 348,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.307226615976854,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.271982438565649,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.261791408320819,
+          "chunkIndex": 3,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 13. Privacy",
+          "contentSha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+          "excerpt": "12. Termination The Company may suspend or terminate your access to the Service at any time, with or without notice, if it determines that you have violated th…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.252597723272843,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.22028130953645,
+          "chunkIndex": 4,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Learn More About Jotform PDF Products > edit it with Jotform Sign and convert to an eSign document with",
+          "contentSha256": "9f824a1c2d4ca3cec4226fc382e9893856eabebe81cee44a17dff8d4222d5c81",
+          "excerpt": "This document is a PDF copy of Terms of Service template. You can edit it with Jotform Sign and convert to an eSign document with Jotform Sign. Edit PDFLearn M…"
+        }
+      ]
+    },
+    {
+      "id": "xen2-03",
+      "question": "if something goes badly wrong, is there a cap on what you would owe me?",
+      "note": "chunk 2, section '10. Limitation of Liability'. Same target as xbg-03. Avoided verbatim: liability, exceed, amount, paid, twelve, months, claim, damages, loss, profits, indemnify, warranties, refund. 'refund' in particular is avoided because 'Payments are non-refundable' sits in the chunk-1/chunk-2 overlap and would be a near-miss.",
+      "expected_content_sha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+      "expected_excerpt": "In no event shall the Company's total liability exceed the amount paid by you, if any, to the Company during the twelve (12) months preceding the event giving rise to the claim.",
+      "rank": 1,
+      "top1": 0.279635228084078,
+      "hitSim": 0.279635228084078,
+      "hit": true,
+      "tookMs": 337,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.279635228084078,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.274672579659632,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.270349254917427,
+          "chunkIndex": 32,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VI. ПРЕДАВАНЕ И ПРИЕМАНЕ НА ИЗПЪЛНЕНИЕТО",
+          "contentSha256": "48a8738e407baaf9b0e1effe5587ecc52b314993f18b3061770f66063c771e2b",
+          "excerpt": "В случай, че към този момент бъдат констатирани недостатъци в изпълнението, те се описват в окончателния Приемо-предавателен протокол и се определя подходящ ср…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.245975506579759,
+          "chunkIndex": 13,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "357f659736e055f984e40b9992b047b2a2ca91e4e8aff45e3a024152d97c26c9",
+          "excerpt": "IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ Чл. 12. При подписването на този Договор, ИЗПЪЛНИТЕЛЯТ представя на ВЪЗЛОЖИТЕЛЯ гаранция за изпълнение в размер на 5 [пет] % (пет на…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.244008179200174,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        }
+      ]
+    },
+    {
+      "id": "xen2-04",
+      "question": "how would I spot that these rules have been swapped for newer ones?",
+      "note": "chunk 3, section '14. Changes to the Terms'. Same target as xbg-04. Avoided verbatim: modify, posted, revised, Last Updated, date, continued use, effective, constitutes, acceptance, Terms, notice. The same near-miss as xbg-04 applies: chunk 0 says the Company may modify the SERVICE at any time, which is a different subject from modifying the terms — 'these rules' points at the document.",
+      "expected_content_sha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+      "expected_excerpt": "Updated Terms will be posted on the Service with a revised \"Last Updated\" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.",
+      "rank": null,
+      "top1": 0.162095223743596,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 323,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.162095223743596,
+          "chunkIndex": 53,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "4ae1d86be2cf9941b4ed229c582480fdfb0aa8fe3d3f10f510c55c9466b1b9d6",
+          "excerpt": "(5) При преобразуване без прекратяване, промяна на наименованието, правноорганизационната форма, седалището, адреса на управление, предмета на дейност, срока н…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.16034368113397,
+          "chunkIndex": 4,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Learn More About Jotform PDF Products > edit it with Jotform Sign and convert to an eSign document with",
+          "contentSha256": "9f824a1c2d4ca3cec4226fc382e9893856eabebe81cee44a17dff8d4222d5c81",
+          "excerpt": "This document is a PDF copy of Terms of Service template. You can edit it with Jotform Sign and convert to an eSign document with Jotform Sign. Edit PDFLearn M…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.144734088827395,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.136746709377216,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.135221425555292,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        }
+      ]
+    }
+  ]
+}

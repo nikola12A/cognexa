@@ -1,0 +1,911 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-unanswerable-en.json",
+  "corpus": "prilojenie-6",
+  "kind": "unanswerable",
+  "questionLanguage": "en",
+  "documentLanguage": "mixed",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-20T16:01:45.130Z",
+  "summary": {
+    "kind": "unanswerable",
+    "pairs": 15,
+    "k": 5,
+    "model": "text-embedding-3-large",
+    "dims": 1536,
+    "top1Distribution": {
+      "min": 0.111742870751557,
+      "p25": 0.144989219702363,
+      "median": 0.182033606274104,
+      "p75": 0.209570947079811,
+      "max": 0.278792677103005
+    }
+  },
+  "records": [
+    {
+      "id": "un-en-01",
+      "question": "what is the deadline for filing the annual corporate tax return?",
+      "note": "unanswerable — the corpus is a translation-services contract; no tax filing deadlines",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.166869202070575,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 435,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.166869202070575,
+          "chunkIndex": 34,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "be4816b21a2cc986f4c4747eed20c4694d5efbfd09a6e9b2b5bc14953bef4501",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 10 от 15 VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА Чл. 35. (1) Този Договор се прекратява: 1. с изтичане на срока на договора по …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.162350587214284,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.153166032968967,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.152203783903916,
+          "chunkIndex": 43,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "ce996ae3a45d86cdeacd84305d0df9508fde9bb41556b3d2d32c731d3dfe5286",
+          "excerpt": "В случаите по точки 2 или 3 Страната, която следва да предостави информацията, уведомява незабавно другата Страна по Договора. (4) Задълженията по тази клауза …"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.143069453736008,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-02",
+      "question": "how many days of paid leave is an employee entitled to?",
+      "note": "unanswerable — no employment-law content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.208546463291712,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 298,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.208546463291712,
+          "chunkIndex": 22,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+          "excerpt": "V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ Чл. 23. Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга дейст…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.194369245396885,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.182603673987346,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.175623936766501,
+          "chunkIndex": 28,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+          "excerpt": "5. да изисква, при необходимост и по своя преценка, обосновка от страна на ИЗПЪЛНИТЕЛЯ на изготвените от него отчети/протоколи или съответна част от тях; 6. да…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.169214432366738,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-03",
+      "question": "what is the current VAT registration threshold?",
+      "note": "HARD NEGATIVE — VAT is all over the corpus as a price component, but no registration threshold appears",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.15838828798565,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 315,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.15838828798565,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.150676532673229,
+          "chunkIndex": 13,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "357f659736e055f984e40b9992b047b2a2ca91e4e8aff45e3a024152d97c26c9",
+          "excerpt": "IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ Чл. 12. При подписването на този Договор, ИЗПЪЛНИТЕЛЯТ представя на ВЪЗЛОЖИТЕЛЯ гаранция за изпълнение в размер на 5 [пет] % (пет на…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.145158628877428,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.142494527017243,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.138777288589638,
+          "chunkIndex": 28,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+          "excerpt": "5. да изисква, при необходимост и по своя преценка, обосновка от страна на ИЗПЪЛНИТЕЛЯ на изготвените от него отчети/протоколи или съответна част от тях; 6. да…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-04",
+      "question": "do we need a cash register if we sell online?",
+      "note": "unanswerable — no retail or fiscal-device content",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.144989219702363,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 339,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.144989219702363,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.144854829292589,
+          "chunkIndex": 50,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "c33e34a7d01872e19297a9944a3186f9687d9034d970b6a61b63c6f7f7b62a21",
+          "excerpt": "(6) Липсата на парични средства не представлява непреодолима сила.] Нищожност на отделни клаузи Чл. 48. В случай на противоречие между каквито и да било уговор…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.144352073398024,
+          "chunkIndex": 10,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛЯ;",
+          "contentSha256": "4da9bfc02474897a9f1495c725e5c69c7dc803e4acbdfac51d723a843e3bfc25",
+          "excerpt": "1. отчет за извършената преводаческа услуга, представен от ИЗПЪЛНИТЕЛЯ на ВЪЗЛОЖИТЕЛЯ; 2. приемо-предавателен протокол за приемане изпълнението на конкретната …"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.141634077501272,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.134406903281292,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-05",
+      "question": "how do I depreciate a laptop?",
+      "note": "unanswerable — no fixed-asset content; the corpus mentions computers only as a storage medium",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.111742870751557,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 310,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.111742870751557,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.0978020439175197,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.08545051429185,
+          "chunkIndex": 46,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "38e430c2619f22996523b5fde94a4b2290be8a352d12ab036dcc204b6469fcd3",
+          "excerpt": "3. като получи за своя сметка разрешение за ползване на продукта от третото лице, чиито права са нарушени. (3) ВЪЗЛОЖИТЕЛЯТ уведомява ИЗПЪЛНИТЕЛЯ за претенциит…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.0834460016534471,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.0823787883641399,
+          "chunkIndex": 6,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > II. СРОК НА ДОГОВОРА. СРОК И МЯСТО НА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "62cc2faee6b9c4fd5b3490cf5dc544060eb9080f86cbe2ff4d6b54f81b5e682c",
+          "excerpt": "(2) Сроковете за изпълнението на конкретните преводачески услуги се определят по реда на чл. 26, т. 1 от настоящия договор. (3) Сроковете за писмено потвърждав…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-06",
+      "question": "what is the withholding tax rate on dividends?",
+      "note": "unanswerable — no corporate-tax content",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.112868990539865,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 320,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.112868990539865,
+          "chunkIndex": 20,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "212fed1dc053b4df6e9dfad70a151ae586621825fc72323d4ff38cddea2df76b",
+          "excerpt": "Чл. 19. ВЪЗЛОЖИТЕЛЯТ има право да задържи Гаранцията за изпълнение в пълен размер, в следните случаи: 1. ако ИЗПЪЛНИТЕЛЯТ не започне работа по изпълнение на ус…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.104478060137998,
+          "chunkIndex": 10,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛЯ;",
+          "contentSha256": "4da9bfc02474897a9f1495c725e5c69c7dc803e4acbdfac51d723a843e3bfc25",
+          "excerpt": "1. отчет за извършената преводаческа услуга, представен от ИЗПЪЛНИТЕЛЯ на ВЪЗЛОЖИТЕЛЯ; 2. приемо-предавателен протокол за приемане изпълнението на конкретната …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.0998727228682795,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.095993693089604,
+          "chunkIndex": 28,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+          "excerpt": "5. да изисква, при необходимост и по своя преценка, обосновка от страна на ИЗПЪЛНИТЕЛЯ на изготвените от него отчети/протоколи или съответна част от тях; 6. да…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.0955315584844272,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-07",
+      "question": "how long must we keep accounting records?",
+      "note": "HARD NEGATIVE — the corpus has custody-flavoured obligations (return and safeguard documents) but no retention period",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.20668364276812,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 308,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.20668364276812,
+          "chunkIndex": 43,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "ce996ae3a45d86cdeacd84305d0df9508fde9bb41556b3d2d32c731d3dfe5286",
+          "excerpt": "В случаите по точки 2 или 3 Страната, която следва да предостави информацията, уведомява незабавно другата Страна по Договора. (4) Задълженията по тази клауза …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.20402723539717,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.203368786042552,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.201485680877463,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.198567984174479,
+          "chunkIndex": 42,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "4928ea6fbe7bfe5d85e7ddacb9c3518487d7177ba898719d04198dbcd6e183fe",
+          "excerpt": "(2) С изключение на случаите, посочени в ал. 3 на този член, Конфиденциална информация може да бъде разкривана само след предварително писмено одобрение от дру…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-08",
+      "question": "can I deduct fuel costs for a company car?",
+      "note": "HARD NEGATIVE — travel costs outside Sofia are covered by the contract, but never their tax deductibility",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.166795978051331,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 326,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.166795978051331,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.161240703278336,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.126268251663026,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.124241898836297,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.0933941945234091,
+          "chunkIndex": 22,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+          "excerpt": "V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ Чл. 23. Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга дейст…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-09",
+      "question": "what is the minimum wage this year?",
+      "note": "unanswerable — no wage figures in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.131352346359805,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 312,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.131352346359805,
+          "chunkIndex": 22,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+          "excerpt": "V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ Чл. 23. Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга дейст…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.129440967631188,
+          "chunkIndex": 13,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "357f659736e055f984e40b9992b047b2a2ca91e4e8aff45e3a024152d97c26c9",
+          "excerpt": "IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ Чл. 12. При подписването на този Договор, ИЗПЪЛНИТЕЛЯТ представя на ВЪЗЛОЖИТЕЛЯ гаранция за изпълнение в размер на 5 [пет] % (пет на…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.111329280743645,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.110451407261893,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.10615005901025,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-10",
+      "question": "how do I register a new employee with the tax authority?",
+      "note": "unanswerable — no payroll registration content",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.182033606274104,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 320,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.182033606274104,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.174251197355635,
+          "chunkIndex": 31,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VI. ПРЕДАВАНЕ И ПРИЕМАНЕ НА ИЗПЪЛНЕНИЕТО",
+          "contentSha256": "2c70a7c26ee66d3d16bb7b3383f1ca610a8945b7f04d63b2efea1d4269d6d293",
+          "excerpt": "Чл. 29. (1) ВЪЗЛОЖИТЕЛЯТ има право: 1. да приеме изпълнението, когато отговаря на договореното; 2. когато бъдат установени несъответствия на изпълненото с угов…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.17378935538044,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.167800297259697,
+          "chunkIndex": 28,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+          "excerpt": "5. да изисква, при необходимост и по своя преценка, обосновка от страна на ИЗПЪЛНИТЕЛЯ на изготвените от него отчети/протоколи или съответна част от тях; 6. да…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.166509203125416,
+          "chunkIndex": 43,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "ce996ae3a45d86cdeacd84305d0df9508fde9bb41556b3d2d32c731d3dfe5286",
+          "excerpt": "В случаите по точки 2 или 3 Страната, която следва да предостави информацията, уведомява незабавно другата Страна по Договора. (4) Задълженията по тази клауза …"
+        }
+      ]
+    },
+    {
+      "id": "un-en-11",
+      "question": "do you offer bookkeeping in QuickBooks?",
+      "note": "unanswerable — the corpus covers translation and interpreting only; no software or bookkeeping offering",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.230818436741841,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 355,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.230818436741841,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.218611823932896,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.211098757298474,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.19070925612729,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.180229792817301,
+          "chunkIndex": 4,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Learn More About Jotform PDF Products > edit it with Jotform Sign and convert to an eSign document with",
+          "contentSha256": "9f824a1c2d4ca3cec4226fc382e9893856eabebe81cee44a17dff8d4222d5c81",
+          "excerpt": "This document is a PDF copy of Terms of Service template. You can edit it with Jotform Sign and convert to an eSign document with Jotform Sign. Edit PDFLearn M…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-12",
+      "question": "what is your hourly rate for a consultation?",
+      "note": "HARD NEGATIVE — prices are referenced throughout but the actual rates live in an annex that is not part of this document",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.278792677103005,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 360,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.278792677103005,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.215366510859045,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.214861908284639,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.209744752838646,
+          "chunkIndex": 6,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > II. СРОК НА ДОГОВОРА. СРОК И МЯСТО НА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "62cc2faee6b9c4fd5b3490cf5dc544060eb9080f86cbe2ff4d6b54f81b5e682c",
+          "excerpt": "(2) Сроковете за изпълнението на конкретните преводачески услуги се определят по реда на чл. 26, т. 1 от настоящия договор. (3) Сроковете за писмено потвърждав…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.190869292012298,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-13",
+      "question": "is there a discount for paying a year upfront?",
+      "note": "HARD NEGATIVE — payment terms are specified in detail; discounts and advance payment are never mentioned",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.208536527187345,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 311,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.208536527187345,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.167080043073665,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.156505955357213,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.146654214663508,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.143715802183049,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-14",
+      "question": "how do I issue a credit note?",
+      "note": "HARD NEGATIVE — invoices are a required payment document in the corpus, but credit notes are not mentioned",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.209570947079811,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 313,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.209570947079811,
+          "chunkIndex": 10,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛЯ;",
+          "contentSha256": "4da9bfc02474897a9f1495c725e5c69c7dc803e4acbdfac51d723a843e3bfc25",
+          "excerpt": "1. отчет за извършената преводаческа услуга, представен от ИЗПЪЛНИТЕЛЯ на ВЪЗЛОЖИТЕЛЯ; 2. приемо-предавателен протокол за приемане изпълнението на конкретната …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.207352697259557,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.205222818676964,
+          "chunkIndex": 32,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VI. ПРЕДАВАНЕ И ПРИЕМАНЕ НА ИЗПЪЛНЕНИЕТО",
+          "contentSha256": "48a8738e407baaf9b0e1effe5587ecc52b314993f18b3061770f66063c771e2b",
+          "excerpt": "В случай, че към този момент бъдат констатирани недостатъци в изпълнението, те се описват в окончателния Приемо-предавателен протокол и се определя подходящ ср…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.204218265931385,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.203208714188884,
+          "chunkIndex": 18,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "2e383b69d217300b4b30859ccae43db59f409ab510f74be4c09e43c50296b191",
+          "excerpt": "1. когато е във формата на парична сума – чрез превеждане на сумата по банковата сметка на ИЗПЪЛНИТЕЛЯ, посочена в чл. 10 от Договора; 2. когато е във формата …"
+        }
+      ]
+    },
+    {
+      "id": "un-en-15",
+      "question": "what are the penalties for late social security contributions?",
+      "note": "HARDEST NEGATIVE — deliberately chosen. The corpus specifies a 0.5%/day late-performance penalty, so this question is lexically and semantically adjacent to real content while being about a subject (social security) the corpus never covers. If the separator cannot exclude this one, it is too permissive.",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.25876875953823,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 318,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.25876875953823,
+          "chunkIndex": 32,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VI. ПРЕДАВАНЕ И ПРИЕМАНЕ НА ИЗПЪЛНЕНИЕТО",
+          "contentSha256": "48a8738e407baaf9b0e1effe5587ecc52b314993f18b3061770f66063c771e2b",
+          "excerpt": "В случай, че към този момент бъдат констатирани недостатъци в изпълнението, те се описват в окончателния Приемо-предавателен протокол и се определя подходящ ср…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.206719462804218,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.179106218710003,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.17730128383341,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.170168231909158,
+          "chunkIndex": 22,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+          "excerpt": "V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ Чл. 23. Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга дейст…"
+        }
+      ]
+    }
+  ]
+}

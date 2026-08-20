@@ -1,0 +1,268 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-en-english-doc.json",
+  "corpus": "terms-of-service-template (5 chunks) — searched against the WHOLE 60-chunk corpus",
+  "kind": "recall",
+  "questionLanguage": "en",
+  "documentLanguage": "en",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-20T15:57:44.541Z",
+  "summary": {
+    "kind": "recall",
+    "pairs": 4,
+    "k": 5,
+    "model": "text-embedding-3-small",
+    "dims": 1536,
+    "hits": 3,
+    "recallAtK": 0.75,
+    "recallAtOne": 0.5,
+    "mrr": 0.5833333333333334,
+    "gate": 0.8,
+    "passed": false,
+    "top1Distribution": {
+      "min": 0.192198991687527,
+      "p25": 0.192198991687527,
+      "median": 0.308672032254087,
+      "p75": 0.325308706995035,
+      "max": 0.424244073395707
+    }
+  },
+  "records": [
+    {
+      "id": "xen2-01",
+      "question": "am I too young at sixteen to be allowed on here, and can I commit my firm to this?",
+      "note": "chunk 0, section '1. Eligibility and Capacity'. Same target as xbg-01. Avoided verbatim: eighteen, age, majority, jurisdiction, capacity, binding/bind, entity, authority, register, permitted, agree. 'sixteen' is deliberately a number that does NOT appear in the document.",
+      "expected_content_sha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+      "expected_excerpt": "You represent and warrant that you are at least eighteen (18) years of age, or the age of majority in your jurisdiction",
+      "rank": 1,
+      "top1": 0.424244073395707,
+      "hitSim": 0.424244073395707,
+      "hit": true,
+      "tookMs": 502,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.424244073395707,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.399146414813882,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.368383071069515,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.333083837179903,
+          "chunkIndex": 3,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 13. Privacy",
+          "contentSha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+          "excerpt": "12. Termination The Company may suspend or terminate your access to the Service at any time, with or without notice, if it determines that you have violated th…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.234502853749154,
+          "chunkIndex": 4,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Learn More About Jotform PDF Products > edit it with Jotform Sign and convert to an eSign document with",
+          "contentSha256": "9f824a1c2d4ca3cec4226fc382e9893856eabebe81cee44a17dff8d4222d5c81",
+          "excerpt": "This document is a PDF copy of Terms of Service template. You can edit it with Jotform Sign and convert to an eSign document with Jotform Sign. Edit PDFLearn M…"
+        }
+      ]
+    },
+    {
+      "id": "xen2-02",
+      "question": "if I put up my own photos here, do they stay mine, and what may you do with them?",
+      "note": "chunk 1, section '5. User Content'. Same target as xbg-02. Avoided verbatim: ownership, retain, grant, license, worldwide, royalty-free, submit, post, upload, content, rights, infringe, third party.",
+      "expected_content_sha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+      "expected_excerpt": "You retain ownership of your User Content. However, by submitting User Content, you grant the Company a worldwide, non-exclusive, royalty-free, transferable, sublicensable license",
+      "rank": 1,
+      "top1": 0.308672032254087,
+      "hitSim": 0.308672032254087,
+      "hit": true,
+      "tookMs": 348,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.308672032254087,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.281170645336082,
+          "chunkIndex": 0,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service",
+          "contentSha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+          "excerpt": "Terms of Service These Terms of Service (\"Terms\") govern your access to and use of the website, platform, mobile application, software, and related services (c…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.272494898748505,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.252948543001766,
+          "chunkIndex": 3,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 13. Privacy",
+          "contentSha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+          "excerpt": "12. Termination The Company may suspend or terminate your access to the Service at any time, with or without notice, if it determines that you have violated th…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.225222377363372,
+          "chunkIndex": 44,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "4ceb1e2246e6b3cf98915440469cdf3212a1e807ed32d2b509a45766970eb91b",
+          "excerpt": "Публични изявления Чл. 43. ИЗПЪЛНИТЕЛЯТ няма право да дава публични изявления и съобщения, да разкрива или разгласява каквато и да е информация, която е получи…"
+        }
+      ]
+    },
+    {
+      "id": "xen2-03",
+      "question": "if something goes badly wrong, is there a cap on what you would owe me?",
+      "note": "chunk 2, section '10. Limitation of Liability'. Same target as xbg-03. Avoided verbatim: liability, exceed, amount, paid, twelve, months, claim, damages, loss, profits, indemnify, warranties, refund. 'refund' in particular is avoided because 'Payments are non-refundable' sits in the chunk-1/chunk-2 overlap and would be a near-miss.",
+      "expected_content_sha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+      "expected_excerpt": "In no event shall the Company's total liability exceed the amount paid by you, if any, to the Company during the twelve (12) months preceding the event giving rise to the claim.",
+      "rank": null,
+      "top1": 0.325308706995035,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 323,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.325308706995035,
+          "chunkIndex": 32,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VI. ПРЕДАВАНЕ И ПРИЕМАНЕ НА ИЗПЪЛНЕНИЕТО",
+          "contentSha256": "48a8738e407baaf9b0e1effe5587ecc52b314993f18b3061770f66063c771e2b",
+          "excerpt": "В случай, че към този момент бъдат констатирани недостатъци в изпълнението, те се описват в окончателния Приемо-предавателен протокол и се определя подходящ ср…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.325198552860438,
+          "chunkIndex": 33,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VII. САНКЦИИ ПРИ НЕИЗПЪЛНЕНИЕ",
+          "contentSha256": "cb548b9389f59bfcb1201646cd75526ee50bb5db48673b01ee80ded1adc7561c",
+          "excerpt": "В случай, че и повторното изпълнение на услугата е некачествено, ВЪЗЛОЖИТЕЛЯТ има право да задържи гаранцията за изпълнение и да прекрати договора. Чл. 32. При…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.322208829392287,
+          "chunkIndex": 18,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "2e383b69d217300b4b30859ccae43db59f409ab510f74be4c09e43c50296b191",
+          "excerpt": "1. когато е във формата на парична сума – чрез превеждане на сумата по банковата сметка на ИЗПЪЛНИТЕЛЯ, посочена в чл. 10 от Договора; 2. когато е във формата …"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.319086214116306,
+          "chunkIndex": 19,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "938fbe3ea77eb0afd26ebed76048affb072db7617212fd2abe32ee6975f4eff8",
+          "excerpt": "При решаване на спора в полза на ВЪЗЛОЖИТЕЛЯ той може да пристъпи към усвояване на гаранциите. Чл. 18. ВЪЗЛОЖИТЕЛЯТ има право да задържи съответна част и да се…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.304427276501257,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        }
+      ]
+    },
+    {
+      "id": "xen2-04",
+      "question": "how would I spot that these rules have been swapped for newer ones?",
+      "note": "chunk 3, section '14. Changes to the Terms'. Same target as xbg-04. Avoided verbatim: modify, posted, revised, Last Updated, date, continued use, effective, constitutes, acceptance, Terms, notice. The same near-miss as xbg-04 applies: chunk 0 says the Company may modify the SERVICE at any time, which is a different subject from modifying the terms — 'these rules' points at the document.",
+      "expected_content_sha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+      "expected_excerpt": "Updated Terms will be posted on the Service with a revised \"Last Updated\" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.",
+      "rank": 3,
+      "top1": 0.192198991687527,
+      "hitSim": 0.166545192167525,
+      "hit": true,
+      "tookMs": 319,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.192198991687527,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.179998507744292,
+          "chunkIndex": 39,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9bc399d6c7a9bf9e5ac34f65b62043eaea18fa7dcac15c25fe872a7328076d08",
+          "excerpt": "Чл. 39. При предсрочно прекратяване на Договора, ВЪЗЛОЖИТЕЛЯТ е длъжен да заплати на ИЗПЪЛНИТЕЛЯ реално изпълнените и приети по установения ред Услуги. IX. ОБЩ…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.166545192167525,
+          "chunkIndex": 3,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 13. Privacy",
+          "contentSha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+          "excerpt": "12. Termination The Company may suspend or terminate your access to the Service at any time, with or without notice, if it determines that you have violated th…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.165092582009052,
+          "chunkIndex": 50,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "c33e34a7d01872e19297a9944a3186f9687d9034d970b6a61b63c6f7f7b62a21",
+          "excerpt": "(6) Липсата на парични средства не представлява непреодолима сила.] Нищожност на отделни клаузи Чл. 48. В случай на противоречие между каквито и да било уговор…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.159529563114641,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        }
+      ]
+    }
+  ]
+}

@@ -19,7 +19,14 @@ export type AllowedMimeType = keyof typeof ALLOWED_MIME_TYPES;
 export const ALLOWED_TYPE_LABEL = 'PDF, DOCX, TXT, Markdown';
 
 // Reserved for Phase 3 — declared here so no call site ever inlines them (PITFALLS Pitfall 1).
-export const EMBEDDING_MODEL = 'text-embedding-3-small';
+// D-21 SWAP EXECUTED 2026-08-20. `text-embedding-3-small` measured recall@5 = 0.600 on the
+// 20-question Bulgarian gate fixture, below the 0.8 gate — so the pre-built escape hatch was
+// taken for real. See 03-RESULTS.md §5 for the before/after numbers.
+// EMBEDDING_DIMS stays 1536 on purpose: the API `dimensions` parameter RE-NORMALISES the
+// vector, so the same vector(1536) column, the same HNSW index and the same vector_cosine_ops
+// operator class keep working with no migration. Manually slicing a 3072-dim vector would NOT
+// normalise and would silently break cosine.
+export const EMBEDDING_MODEL = 'text-embedding-3-large';
 export const EMBEDDING_DIMS = 1536;
 
 // ============================================================================
@@ -114,12 +121,27 @@ export const SEARCH_DEFAULT_TOP_K = 8;
 export const SEARCH_MIN_TOP_K = 1;
 export const SEARCH_MAX_TOP_K = 20;
 export const SEARCH_MAX_QUERY_CHARS = 1_000;
-// D-14 / D-16: ONE threshold, set to the LOWER of the measured values. It stays 0.0
-// until plan 03-06 writes the calibrated number here from 03-RESULTS.md. Phase 3
-// measures and locks it; Phase 4 builds the refusal gate that consumes it.
+// D-14 / D-16: ONE threshold, set to the LOWEST of the four measured language-pair
+// separators. Phase 3 measures and locks it; Phase 4 builds the refusal gate that
+// consumes it.
 // Do NOT import a number from a blog post: text-embedding-3-* similarities run at
 // roughly HALF of ada-002's (~0.43 vs ~0.85), so pre-2024 advice (0.7-0.8) is wrong by 2x.
-export const MIN_SIMILARITY = 0.0;
+//
+// Measured 2026-08-20 on text-embedding-3-large @ 1536 dims; see 03-RESULTS.md §3.
+// The LOWEST of four language-pair separators: BG->BG 0.348, EN->BG 0.252, BG->EN 0.318
+// (not a real separator — that pair scored recall 0/4), EN->EN 0.162. Rounded DOWN from
+// 0.162 because erring low is the specified direction: a weak chunk that reaches Phase 4
+// still meets the prompt-level abstention instruction, while an unearned refusal has no
+// net at all. Cross-check: the lowest similarity at which a CORRECT chunk was actually
+// retrieved anywhere in the run was 0.2225, so 0.16 discards no known-good result.
+//
+// READ 03-RESULTS.md §3 BEFORE RELYING ON THIS FOR REFUSAL. All four pairs OVERLAPPED —
+// none produced a clean separator. For Bulgarian the populations are INVERTED: the 15
+// unanswerable BG questions have a HIGHER median top-1 (0.3887) than the 20 answerable
+// ones (0.3845), and all 15 clear 0.16 comfortably. A similarity threshold cannot
+// implement a refusal gate for Bulgarian at ANY value on this evidence. It does light
+// useful work for English only.
+export const MIN_SIMILARITY = 0.16;
 // /search operator sliders (D-09, D-11). This page is an operator tool behind the
 // shared password — it is NOT the "no user-facing tuning knobs" boundary.
 export const SEARCH_SLIDER_MIN_SIMILARITY = 0;

@@ -1,0 +1,41 @@
+{
+  "corpus": "terms-of-service-template (5 chunks) — searched against the WHOLE 60-chunk corpus",
+  "kind": "recall",
+  "question_language": "en",
+  "document_language": "en",
+  "_authorship": "Drafted by the implementation during plan 03-06 under the same anti-leakage rule as the 03-05 fixtures. NOT REVIEWED BY THE USER — the D-18 review gate closed on 2026-08-20 before this file existed. Every other recall fixture in this directory was read by a human; this one was not. Weigh its number accordingly.",
+  "_why_this_file_exists": "Plan 03-06 Step 2 requires a top-1 similarity distribution for all FOUR language pairs, and the 03-05 fixture set has no EN->EN row: eval-bg-prilojenie6.json covers BG->BG, eval-crosslingual-en-bg.json covers EN->BG and eval-crosslingual-bg-en.json covers BG->EN. Without this file the §2 table in 03-RESULTS.md has a hole in exactly the cell that says what monolingual English retrieval looks like — which is the control the two cross-lingual numbers are compared against.",
+  "_why_the_same_four_targets_as_eval-crosslingual-bg-en.json": "Deliberate, and it is the point. These four pairs hit the SAME four chunk hashes as the BG->EN fixture, against the SAME unscoped 60-chunk haystack. The only variable that changes between the two files is the LANGUAGE OF THE QUESTION. That turns the BG->EN vs EN->EN comparison into a controlled one: any gap between them is attributable to crossing the language boundary and not to one fixture happening to ask easier questions.",
+  "_SMALL_SAMPLE_WARNING": "READ THIS BEFORE QUOTING ANY NUMBER FROM THIS FIXTURE. Four pairs. Recall moves in steps of 0.25. This is a control column for the §2 distribution table, not a measurement of English retrieval quality. It inherits the constraint verbatim from eval-crosslingual-bg-en.json: the English document is a 6-page Jotform template yielding 5 chunks, chunk 4 is a product advertisement the user excluded as a target, and the D-09 overlap duplicates each chunk's tail into the next one's head, so 'acceptable use', 'fees' and 'termination' each span two chunks and cannot be uniquely targeted.",
+  "_why_no_document_scope": "Same reasoning as both cross-lingual fixtures, and required for the comparison to hold: scoping this file to the English document while eval-crosslingual-bg-en.json searches all 60 chunks would make EN->EN an easier task by construction and the gap between the two columns would measure the scope, not the language.",
+  "pairs": [
+    {
+      "id": "xen2-01",
+      "question": "am I too young at sixteen to be allowed on here, and can I commit my firm to this?",
+      "expected_content_sha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+      "expected_excerpt": "You represent and warrant that you are at least eighteen (18) years of age, or the age of majority in your jurisdiction",
+      "note": "chunk 0, section '1. Eligibility and Capacity'. Same target as xbg-01. Avoided verbatim: eighteen, age, majority, jurisdiction, capacity, binding/bind, entity, authority, register, permitted, agree. 'sixteen' is deliberately a number that does NOT appear in the document."
+    },
+    {
+      "id": "xen2-02",
+      "question": "if I put up my own photos here, do they stay mine, and what may you do with them?",
+      "expected_content_sha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+      "expected_excerpt": "You retain ownership of your User Content. However, by submitting User Content, you grant the Company a worldwide, non-exclusive, royalty-free, transferable, sublicensable license",
+      "note": "chunk 1, section '5. User Content'. Same target as xbg-02. Avoided verbatim: ownership, retain, grant, license, worldwide, royalty-free, submit, post, upload, content, rights, infringe, third party."
+    },
+    {
+      "id": "xen2-03",
+      "question": "if something goes badly wrong, is there a cap on what you would owe me?",
+      "expected_content_sha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+      "expected_excerpt": "In no event shall the Company's total liability exceed the amount paid by you, if any, to the Company during the twelve (12) months preceding the event giving rise to the claim.",
+      "note": "chunk 2, section '10. Limitation of Liability'. Same target as xbg-03. Avoided verbatim: liability, exceed, amount, paid, twelve, months, claim, damages, loss, profits, indemnify, warranties, refund. 'refund' in particular is avoided because 'Payments are non-refundable' sits in the chunk-1/chunk-2 overlap and would be a near-miss."
+    },
+    {
+      "id": "xen2-04",
+      "question": "how would I spot that these rules have been swapped for newer ones?",
+      "expected_content_sha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+      "expected_excerpt": "Updated Terms will be posted on the Service with a revised \"Last Updated\" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.",
+      "note": "chunk 3, section '14. Changes to the Terms'. Same target as xbg-04. Avoided verbatim: modify, posted, revised, Last Updated, date, continued use, effective, constitutes, acceptance, Terms, notice. The same near-miss as xbg-04 applies: chunk 0 says the Company may modify the SERVICE at any time, which is a different subject from modifying the terms — 'these rules' points at the document."
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-crosslingual-bg-en.json",
+  "corpus": "terms-of-service-template (5 chunks) — searched against the WHOLE 60-chunk corpus",
+  "kind": "recall",
+  "questionLanguage": "bg",
+  "documentLanguage": "en",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-20T16:01:17.379Z",
+  "summary": {
+    "kind": "recall",
+    "pairs": 4,
+    "k": 5,
+    "model": "text-embedding-3-large",
+    "dims": 1536,
+    "hits": 0,
+    "recallAtK": 0,
+    "recallAtOne": 0,
+    "mrr": 0,
+    "gate": 0.8,
+    "passed": false,
+    "top1Distribution": {
+      "min": 0.318779410447664,
+      "p25": 0.318779410447664,
+      "median": 0.348759123561555,
+      "p75": 0.377578739814345,
+      "max": 0.441677922879596
+    }
+  },
+  "records": [
+    {
+      "id": "xbg-01",
+      "question": "от колко години нагоре е позволено да се ползва?",
+      "note": "chunk 0, section '1. Eligibility and Capacity' — chosen because eligibility appears ONLY in chunk 0; the acceptable-use list that ends chunk 0 also opens chunk 1 and was avoided. Avoided (BG equivalents of): eighteen, age, majority, jurisdiction, capacity, binding, entity, authority, register",
+      "expected_content_sha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+      "expected_excerpt": "You represent and warrant that you are at least eighteen (18) years of age, or the age of majority in your jurisdiction",
+      "rank": null,
+      "top1": 0.318779410447664,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 669,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.318779410447664,
+          "chunkIndex": 5,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > I. ПРЕДМЕТ НА ДОГОВОРА",
+          "contentSha256": "aba0db303a3d92608dd26a681cb34a5dbbb100e4eb9b4396d7b42a35d7dd4367",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ уведомява ВЪЗЛОЖИТЕЛЯ за всякакви промени в предоставената информация в хода на изпълнението на Договора в срок до 2 [два] дни от настъпване на съ…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.302980647228689,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.298829184859044,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.298813515678479,
+          "chunkIndex": 35,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9111731ff8462ee9315725d5a7ae80d3e48665ba02b5237e4d07587d8b46adfd",
+          "excerpt": "(2) Договорът може да бъде прекратен: 1. по взаимно съгласие на Страните, изразено в писмена форма; 2. когато за ИЗПЪЛНИТЕЛЯ бъде открито производство по несъс…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.298573809949857,
+          "chunkIndex": 46,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "38e430c2619f22996523b5fde94a4b2290be8a352d12ab036dcc204b6469fcd3",
+          "excerpt": "3. като получи за своя сметка разрешение за ползване на продукта от третото лице, чиито права са нарушени. (3) ВЪЗЛОЖИТЕЛЯТ уведомява ИЗПЪЛНИТЕЛЯ за претенциит…"
+        }
+      ]
+    },
+    {
+      "id": "xbg-02",
+      "question": "ако кача нещо мое, чие става то и какво може да правите с него?",
+      "note": "chunk 1, section '5. User Content' — uniquely in chunk 1: the section sits between the acceptable-use overlap with chunk 0 and the fees overlap with chunk 2. Avoided (BG equivalents of): ownership, retain, grant, licence, worldwide, royalty-free, submit, content, rights, infringe, third party",
+      "expected_content_sha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+      "expected_excerpt": "You retain ownership of your User Content. However, by submitting User Content, you grant the Company a worldwide, non-exclusive, royalty-free, transferable, sublicensable license",
+      "rank": null,
+      "top1": 0.348759123561555,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 310,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.348759123561555,
+          "chunkIndex": 37,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9f3cb87750c47e0cd4278ba169ec98db0260c9c3a73a048a82b621a7778b54ab",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ е допуснал съществено отклонение от Условията за изпълнение на поръчката, Техническата спецификация и Техническото предложение. (3) ВЪЗЛОЖИТЕЛЯТ м…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.344950954761625,
+          "chunkIndex": 46,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "38e430c2619f22996523b5fde94a4b2290be8a352d12ab036dcc204b6469fcd3",
+          "excerpt": "3. като получи за своя сметка разрешение за ползване на продукта от третото лице, чиито права са нарушени. (3) ВЪЗЛОЖИТЕЛЯТ уведомява ИЗПЪЛНИТЕЛЯ за претенциит…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.335177953422465,
+          "chunkIndex": 19,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "938fbe3ea77eb0afd26ebed76048affb072db7617212fd2abe32ee6975f4eff8",
+          "excerpt": "При решаване на спора в полза на ВЪЗЛОЖИТЕЛЯ той може да пристъпи към усвояване на гаранциите. Чл. 18. ВЪЗЛОЖИТЕЛЯТ има право да задържи съответна част и да се…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.32901491493177,
+          "chunkIndex": 44,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "4ceb1e2246e6b3cf98915440469cdf3212a1e807ed32d2b509a45766970eb91b",
+          "excerpt": "Публични изявления Чл. 43. ИЗПЪЛНИТЕЛЯТ няма право да дава публични изявления и съобщения, да разкрива или разгласява каквато и да е информация, която е получи…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.319481344462766,
+          "chunkIndex": 38,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "527422fd43a615c1dd579e0ef937ce6ae087fa1c4ff1c36ac3ff66b0caa4f5a3",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 11 от 15 Чл. 38. Във всички случаи на прекратяване на Договора, освен при прекратяване на юридическо лице – Страна по …"
+        }
+      ]
+    },
+    {
+      "id": "xbg-03",
+      "question": "ако нещо се обърка сериозно, докъде стигате с плащането — има ли таван?",
+      "note": "chunk 2, section '10. Limitation of Liability' — uniquely in chunk 2; the fees text that opens chunk 2 also closes chunk 1, and the termination text that closes chunk 2 also opens chunk 3, so both were avoided. Avoided (BG equivalents of): liability, exceed, amount, twelve, months, claim, damages, loss, profits, indemnify, warranties",
+      "expected_content_sha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+      "expected_excerpt": "In no event shall the Company's total liability exceed the amount paid by you, if any, to the Company during the twelve (12) months preceding the event giving rise to the claim.",
+      "rank": null,
+      "top1": 0.441677922879596,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 501,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.441677922879596,
+          "chunkIndex": 37,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9f3cb87750c47e0cd4278ba169ec98db0260c9c3a73a048a82b621a7778b54ab",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ е допуснал съществено отклонение от Условията за изпълнение на поръчката, Техническата спецификация и Техническото предложение. (3) ВЪЗЛОЖИТЕЛЯТ м…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.431525304562807,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.431383112114111,
+          "chunkIndex": 32,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VI. ПРЕДАВАНЕ И ПРИЕМАНЕ НА ИЗПЪЛНЕНИЕТО",
+          "contentSha256": "48a8738e407baaf9b0e1effe5587ecc52b314993f18b3061770f66063c771e2b",
+          "excerpt": "В случай, че към този момент бъдат констатирани недостатъци в изпълнението, те се описват в окончателния Приемо-предавателен протокол и се определя подходящ ср…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.427140345579284,
+          "chunkIndex": 36,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "b8e945a8bb59ccda1fbad947ee67a6b12922178801bfa6ef07b29034bedffbe4",
+          "excerpt": "Разваляне на Договора не се допуска, когато неизпълнената част от задължението е незначителна с оглед на интереса на изправната Страна. (2) За целите на този Д…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.419872281016105,
+          "chunkIndex": 35,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9111731ff8462ee9315725d5a7ae80d3e48665ba02b5237e4d07587d8b46adfd",
+          "excerpt": "(2) Договорът може да бъде прекратен: 1. по взаимно съгласие на Страните, изразено в писмена форма; 2. когато за ИЗПЪЛНИТЕЛЯ бъде открито производство по несъс…"
+        }
+      ]
+    },
+    {
+      "id": "xbg-04",
+      "question": "ако смените условията, как ще разбера, че са нови?",
+      "note": "chunk 3, section '14. Changes to the Terms' — uniquely in chunk 3. Note the near-miss: chunk 0 says the Company may modify the SERVICE at any time, which is a different subject from modifying the TERMS; the question says условията to separate them. Avoided (BG equivalents of): modify, posted, revised, Last Updated, date, continued use, effective, constitutes, acceptance",
+      "expected_content_sha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+      "expected_excerpt": "Updated Terms will be posted on the Service with a revised \"Last Updated\" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.",
+      "rank": null,
+      "top1": 0.377578739814345,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 317,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.377578739814345,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.373360533898212,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.365233350538334,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.364158785640212,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.344551356435767,
+          "chunkIndex": 37,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9f3cb87750c47e0cd4278ba169ec98db0260c9c3a73a048a82b621a7778b54ab",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ е допуснал съществено отклонение от Условията за изпълнение на поръчката, Техническата спецификация и Техническото предложение. (3) ВЪЗЛОЖИТЕЛЯТ м…"
+        }
+      ]
+    }
+  ]
+}
