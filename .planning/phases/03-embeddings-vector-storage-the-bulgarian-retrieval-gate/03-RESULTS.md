@@ -478,3 +478,98 @@ document contains a second, equally correct answer that the fixture scores as a 
 disagreement shows up at any scale, it is real evidence and it changes what Phase 3 concludes.
 
 **No SUMMARY has been written and neither EMB-07 nor LANG-03 has been given a final verdict.**
+
+---
+
+## 8. THE EXIT GATE — decided 2026-08-20: `gate: fail — accept`
+
+**The verdict stays FAIL.** Phase 3 closes on a recorded failure. The gate was not weakened.
+
+### The user's reply, verbatim
+
+> `gate: fail — accept`
+> Пробвах /search с естествени въпроси (напр. „какъв е срокът на договора?", филтрирано по
+> prilojenie-6, top-k=1) — правилният параграф излиза #1 с близост **0.6341**. Реалното търсене на
+> естествени въпроси е силно; 0.500 е артефакт на нарочно трудните eval въпроси. Продължавам към
+> Phase 4.
+
+*(Translation: "Tried /search with natural questions (e.g. 'what is the term of the contract?', filtered
+to prilojenie-6, top-k=1) — the correct paragraph comes out #1 with similarity 0.6341. Real search with
+natural questions is strong; 0.500 is an artifact of the deliberately hard eval questions. Moving on to
+Phase 4.")*
+
+**This is the first time a human has opened `/search` in a browser.** The observation is real data and
+is recorded as such. The conclusion above is the user's own and is preserved unedited.
+
+### The corrected reading of that observation
+
+The reading below was put to the user before they confirmed the decision; they are proceeding with it
+in hand. It is recorded separately from their words, and it is not attributed to them.
+
+Three facts about the test as run:
+
+1. **The question reuses the corpus's own vocabulary.** „какъв е срокът на договора?" reuses **„срок"**
+   and **„договор"** verbatim from the document. It is the same lexical shape as plan 03-03's
+   „Какъв е срокът за плащане по договора?", which scored **~0.5988**. This test scored **0.6341**. The
+   two agree closely because **they measure the same thing: lexical overlap.**
+2. **The search was document-scoped** to `prilojenie-6` and run at **top-k = 1**. Scoping removes
+   cross-document competition — and the cross-lingual fixtures were deliberately unscoped precisely so
+   that competition would be present.
+3. **0.6341 is higher than every top-1 in the entire evaluation run.** The highest top-1 any of the 20
+   paraphrased Bulgarian questions achieved is **0.4758**; the median is **0.3413**. The user's
+   lexically-overlapping question beat all twenty of them.
+
+**So the honest statement of what the browser test establishes is NOT "0.500 is an artifact of hard eval
+questions". It is:**
+
+> **Retrieval is strong when the user's wording overlaps the document's wording, and weak when it does
+> not.**
+
+The eval questions are not artificially hard. They are **paraphrased** — the anti-leakage rule exists
+precisely to stop a fixture from measuring string matching instead of retrieval. The browser test and
+the eval measure opposite ends of the same axis, and both results are correct.
+
+Fact 3 is worth stating on its own: **the cleanest separation of any two populations found anywhere in
+this phase is not answerable-vs-unanswerable, and not one language pair against another. It is
+lexically-overlapping questions (0.5988, 0.6341) against paraphrased ones (max 0.4758, median 0.3413).**
+Whether a question reuses the document's words is the strongest single predictor of retrieval success
+measured here — stronger than the choice of embedding model, and stronger than whether the question has
+an answer at all.
+
+### The consequence for Phase 4 — the founding premise is retired
+
+The roadmap premise was: *"Phase 3 owns the Bulgarian retrieval question as a hard exit gate with no LLM
+in the loop, so a bad answer in Phase 4 is unambiguously a generation problem."*
+
+**That premise no longer holds and is explicitly retired.** The gate was not passed. Concretely:
+
+> **If a real user paraphrases, retrieval will hand the generation step the wrong context, and the model
+> will produce a confident, fluent, well-cited answer built on it.** A wrong answer in Phase 4 may be a
+> retrieval failure wearing a generation failure's clothes.
+
+Phase 4 must be designed against that failure mode, not on the assumption it was eliminated here. The
+three inputs from §3 and §5 stand unchanged, and the first is the sharpest: **the Bulgarian
+answerable/unanswerable populations are inverted on both models, so `CHAT-04`'s refusal gate cannot be
+built on a similarity threshold for Bulgarian at any value.**
+
+### What remains genuinely unknown
+
+**Nobody has measured whether real accountants phrase questions lexically or semantically.** The user's
+test is one lexical question by the person who has read the document. The fixtures are 20 paraphrases by
+a process instructed to avoid its vocabulary. **Real users are somewhere between, and where they sit is
+the single most decision-relevant unknown left in the project** — it determines whether the observed
+0.500 or the observed 0.6341 is the number that describes production.
+
+The niche accounting document remains the cheapest way to start answering it: one upload plus
+`npm run embed:backfill`, then re-run the gate fixture. See `deferred-items.md` item 5.
+
+### Scope decision recorded
+
+The remaining levers — smaller/more coherent chunks, hybrid BM25 + vector search, query rewriting/HyDE,
+a reranker — are **deferred to Milestone 2 as a deliberate scope decision, not an oversight.** Hybrid
+search is the one most directly indicated by the evidence: the §1 misses are overwhelmingly cases where
+the target chunk contains the exact term the question circles.
+
+**`MIN_SIMILARITY` stays 0.16.** The user did not overturn the §7.2 judgement call, so it stands with
+its flag intact: the strict letter of D-15 would be 0.19, and 0.16 was chosen because 0.19 would refuse
+`xen2-04`'s demonstrably correct rank-3 retrieval.

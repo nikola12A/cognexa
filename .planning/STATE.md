@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 03-05-PLAN.md (49 questions across 5 fixtures; bg-niche blocked; nothing scored yet)
-last_updated: "2026-08-20T15:51:24.459Z"
+stopped_at: "Completed 03-06-PLAN.md — EXIT GATE: gate: fail — accept. recall@5 = 0.500 vs 0.8. Phase 3 closes on a recorded failure."
+last_updated: "2026-08-20T17:21:25.518Z"
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 15
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 
 ## Current Position
 
-Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — EXECUTING
-Plan: 03-05 complete (5 of 6 summaries); next is 03-06 (the exit gate — run the fixtures, calibrate MIN_SIMILARITY)
+Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — ALL 6 PLANS EXECUTED, awaiting phase verification
+Plan: 03-06 complete (6 of 6 summaries). **The exit gate was decided `gate: fail — accept` — Phase 3 closes on a RECORDED FAILURE, not a pass.** recall@5 = 0.500 against a gate of 0.8; the D-21 swap was executed and reverted; `MIN_SIMILARITY = 0.16`. EMB-07 NOT met; LANG-03 Complete on its literal measurement wording only. Next: Phase 4 (chat) — read 03-RESULTS.md §5 and §8 first; its founding premise has been retired.
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Plan: 03-05 complete (5 of 6 summaries); next is 03-06 (the exit gate — run th
 | Phase 03 P02 | 28min | 3 tasks | 8 files |
 | Phase 03 P04 | 41min | 2 tasks | 2 files |
 | Phase 03 P05 | 45min | 3 tasks | 12 files |
+| Phase 03 P06 | 95min | 2 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -69,7 +70,7 @@ Recent decisions affecting current work:
 
 - [Roadmap]: The **full** `0001_init.sql` lands in Phase 1 — `documents`, `chunks` (nullable `embedding`), the HNSW index and `match_chunks`. HNSW builds on an empty table (unlike ivfflat), which is precisely what makes Phase 2 shippable with no embedding provider.
 - [Roadmap]: Browser-direct signed-URL upload is a Phase 1 *structural* decision, not an optimisation — Vercel's 4.5 MB body cap is not configurable, and proxying works on a test PDF and fails mid-demo.
-- [Roadmap]: Phase 3 owns the Bulgarian retrieval question as a hard exit gate (recall@5 >= 0.8) with no LLM in the loop, so a bad answer in Phase 4 is unambiguously a generation problem.
+- [Roadmap]: Phase 3 owns the Bulgarian retrieval question as a hard exit gate (recall@5 >= 0.8) with no LLM in the loop, so a bad answer in Phase 4 is unambiguously a generation problem. — **⚠️ SECOND CLAUSE RETIRED 2026-08-20.** The gate ran and was NOT passed (0.500 vs 0.8), so the diagnostic guarantee never came into force: a wrong answer in Phase 4 may be a retrieval failure wearing a generation failure's clothes. The first clause held — the no-LLM boundary is intact, `grep -rni "anthropic|@ai-sdk|claude-sonnet" lib/ app/ components/` still returns nothing. See Blockers/Concerns and 03-RESULTS.md §8.
 - [Roadmap]: Page attribution and heading path are captured in Phase 2 — retrofitting them means re-extracting and re-embedding every document.
 - [Phase 01]: Kept the deprecated middleware.ts convention over Next 16's proxy.ts — the gate is verified working and plan acceptance criteria name the file; rename deferred to the Milestone 2 auth rewrite
 - [Phase 01]: Password gate uses Web Crypto (crypto.subtle) not node:crypto, so one sessionToken() helper serves both the middleware runtime and the Node route handler
@@ -133,6 +134,13 @@ Recent decisions affecting current work:
 - [Phase 03]: D-19b is DEAD for Phase 3 — the niche Bulgarian accounting document was deferred a SECOND time (отлагам засега). Phase 3 will close with its recall number measured on one genre in one language (parliamentary legal prose) plus a 5-chunk English template. Whether the number holds across genres, which is what D-19 existed to learn, stays unknown
 - [Phase 03]: A paraphrased BG question scored top-1 similarity 0.2754 in a runner smoke test, against the ~0.60 plan 03-03 measured — but 03-03's question reused срок/плащане/договор verbatim from the corpus and every fixture question deliberately does not. If the anti-leakage rule is what drove 0.60 -> 0.28 the exit gate is far harder than 03-03 implied, and that is the rule working, not a defect. One data point; no fixture was scored
 - [Phase 03]: EMB-07 left PENDING on purpose after 03-05 — its first clause (a ~20-question Bulgarian eval set exists) is satisfied and committed, but its second clause (retrieval measurably passes it) is untouched because nothing has been scored. LANG-03 likewise has fixtures in both directions and a verdict in neither. Plan 03-06 owns both
+- [Phase 03]: EXIT GATE 03-06: gate: fail — accept. recall@5 = 0.500 vs a gate of 0.8 on 20 reviewed Bulgarian questions. Phase 3 closes on a RECORDED FAILURE; the gate was NOT weakened to 0.7. Levers (smaller chunks, hybrid BM25+vector, query rewriting, reranker) deferred to Milestone 2 as a deliberate scope decision
+- [Phase 03]: The D-21 swap was EXECUTED, not recommended, then REVERTED: -large scored 0.500 on the BG gate vs -small's 0.600 while winning EN->BG 0.600->0.900. At n=20/n=10 both differences are noise, and when differences are noise the cheaper model wins (-large costs 6.5x). Round trip -small -> -large -> -small cost ZERO migrations, proving the dimensions:1536 escape hatch in both directions
+- [Phase 03]: Bulgarian answerable/unanswerable similarity populations are INVERTED on BOTH models (unanswerable median 0.3862 vs answerable 0.3413 on -small) — CHAT-04's refusal gate cannot be a similarity threshold for Bulgarian at ANY value. Hard input to Phase 4's design
+- [Phase 03]: MIN_SIMILARITY = 0.16, recalibrated on -small after the revert. All four separators OVERLAPPED so the D-15 midpoint branch was unreachable; the strict D-14 rule gives 0.1921 but was NOT used because a correct chunk was retrieved at 0.1665 and 0.1921 would refuse it. Flagged as a judgement call, not applied silently
+- [Phase 03]: BG->EN retrieval is 0.000 on both models — zero English chunks across 95 unscoped top-5 slots from Bulgarian questions. Not a sample-size artifact. LANG-03 marked Complete on its LITERAL wording ('is measured, and the result is documented'), with an inline REQUIREMENTS.md warning that this does NOT mean cross-lingual retrieval works. EMB-07 left NOT MET
+- [Phase 03]: The premise 'a bad answer in Phase 4 is unambiguously a generation problem' is RETIRED — it depended on passing a gate that was not passed. If a real user paraphrases, retrieval hands generation the wrong context and the model answers confidently from it
+- [Phase 03]: Lexical overlap is the strongest measured predictor of retrieval success — stronger than the embedding model and stronger than whether the question has an answer. Lexically-overlapping questions score 0.5988/0.6341; the 20 paraphrased fixture questions max at 0.4758, median 0.3413. Whether real accountants phrase lexically or semantically is unmeasured and decides whether 0.500 or 0.6341 describes production
 
 ### Pending Todos
 
@@ -144,14 +152,18 @@ None yet.
 
 - **⚠️ MEASURED 2026-08-20 — Bulgarian retrieval quality: the central unknown now has a number, and the number FAILS the gate. Full evidence: `phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/03-RESULTS.md`.**
   **recall@5 = 0.500** on 20 reviewed Bulgarian questions against a Bulgarian document, versus a gate of **0.8**. The D-21 escape hatch was **executed for real** — `EMBEDDING_MODEL` swapped to `text-embedding-3-large` at `dimensions: 1536`, all 60 chunks re-embedded by `npm run embed:backfill` in one pass with no migration — and the gate **still fails**; on this fixture `-large` scored slightly *worse* than `-small` (0.600 → 0.500, a two-question difference on n=20). 8 of the 10 misses are genuine retrieval failures, not unfair questions; fixing both defensible fixture problems would reach at best 0.600.
-  **Three findings matter more than the headline number, and all three are Phase 4's problem:**
-  **(a) The similarity score carries no usable signal for Bulgarian.** The 15 unanswerable BG questions have a HIGHER median top-1 (0.3887) than the 20 answerable ones (0.3845) — the populations are inverted. **A threshold-based refusal gate cannot work for Bulgarian at any value.** For English the separation is real and correctly signed (0.2771/0.2732 answerable vs 0.1820 unanswerable). `MIN_SIMILARITY = 0.16` is set from the lowest of four measured separators (D-14), all four of which overlapped.
-  **(b) A Bulgarian query never retrieves an English chunk.** Zero English chunks across 95 unscoped top-5 slots from Bulgarian questions. BG→EN recall is 0.000 on BOTH models; EN→BG is 0.900. **LANG-03 is NOT MET** — it requires both directions.
-  **(c) Hub chunks dominate ranking.** Chunk 37 of `prilojenie-6` (493 tokens of mixed legal boilerplate) took rank 1 for 11 of 68 questions and appeared in a top-5 for 20 of 68. Only 34 of 60 chunks ever reached rank 1. This is a chunking/ranking weakness that a model swap does not touch.
-  **Remaining levers are Milestone 2 and are a deliberate scope decision, not a patch:** smaller/more coherent chunks (Phase 2 change), hybrid BM25 + vector search (the misses are overwhelmingly cases where lexical matching would find the term), query rewriting/HyDE, a reranker. The gate was NOT weakened to 0.7 to close the phase.
-  **Still unknown, and D-19b was supposed to answer it:** whether 0.500 is a fact about Bulgarian, about `text-embedding-3-*`, about 500-token chunks, or about this one parliamentary contract. The niche accounting document — the actual target market — was deferred twice and never measured. Legal boilerplate is close to a worst case for embedding retrieval, so the target corpus may well score better; there is no evidence either way.
+  **GATE DECIDED 2026-08-20: `gate: fail — accept`.** Phase 3 closes on a recorded failure. The `-large` swap was **REVERTED** — at n=20/n=10 every model difference is noise, and when differences are noise the cheaper model wins (`-large` costs 6.5x and lost on the primary language). **The live model is `text-embedding-3-small` @ 1536, verified in Postgres: 60/60 embedded, dims min=max=1536, one `embedding_model` group, staleness predicate returns 0.** The gate was NOT weakened to 0.7.
+  **Four findings matter more than the headline number, and all four are Phase 4's problem:**
+  **(a) ⚠️ THE BULGARIAN SIMILARITY SCORE CARRIES NO USABLE SIGNAL — A HARD INPUT TO PHASE 4's DESIGN, NOT A FOOTNOTE.** The 15 unanswerable BG questions have a HIGHER median top-1 than the 20 answerable ones — **0.3862 vs 0.3413 on `-small`, and 0.3887 vs 0.3845 on `-large`. The populations are INVERTED on BOTH models.** Questions about VAT registration and Excel training beat questions the contract actually answers. **`CHAT-04`'s refusal gate CANNOT be built on a similarity threshold for Bulgarian at any value** — no constant separates the populations, because they are the wrong way round. For English the separation is real and correctly signed. `MIN_SIMILARITY = 0.16`: all four measured separators overlapped, so the D-15 midpoint branch was never reachable; the strict D-14 rule gives 0.1921 on `-small` and was NOT used because the lowest similarity at which a *correct* chunk was actually retrieved is 0.1665 and 0.1921 would refuse it (flagged as a judgement call in 03-RESULTS.md §7.2). Similarity is also **not comparable across question languages** — BG queries score 0.30–0.49 against anything, EN queries 0.11–0.33 — so one global constant means two different effective strictnesses.
+  **(b) A Bulgarian query never retrieves an English chunk.** Zero English chunks across 95 unscoped top-5 slots from Bulgarian questions, on both models. BG→EN recall 0.000; EN→BG 0.900 (`-large`) / 0.600 (`-small`). Mixed-language tenants get silently monolingual answers to Bulgarian questions. **LANG-03 was marked Complete on its LITERAL wording — "is measured, and the result is documented" — NOT because cross-lingual retrieval works. It does not, in one direction.** See the annotation on the requirement line itself.
+  **(c) Hub chunks dominate ranking.** Chunk 37 of `prilojenie-6` (493 tokens of mixed legal boilerplate) took rank 1 for 11 of 68 questions and a top-5 slot for 20 of 68. Only 34 of 60 chunks ever reached rank 1. A chunking/ranking weakness the model swap did not touch.
+  **(d) Lexical overlap, not the model, is the strongest predictor of retrieval success.** The user's browser test („какъв е срокът на договора?", document-scoped, top-k=1) hit #1 at **0.6341** — but that question reuses „срок" and „договор" verbatim, the same lexical shape as 03-03's 0.5988. The 20 *paraphrased* fixture questions max out at 0.4758, median 0.3413. **This is the cleanest population separation found anywhere in the phase.** The honest statement is not "0.500 is an artifact of hard questions" — it is **retrieval is strong when the user's wording overlaps the document's wording and weak when it does not.** The fixtures are paraphrased, not artificially hard; the anti-leakage rule exists to stop a fixture measuring string matching.
+  **Remaining levers are Milestone 2 and are a deliberate scope decision, not a patch:** smaller/more coherent chunks (a Phase 2 change), hybrid BM25 + vector search (most directly indicated — the misses are overwhelmingly cases where lexical matching would find the term), query rewriting/HyDE, a reranker.
+  **Still unknown, and it is now the most decision-relevant open question in the project: do real accountants phrase questions lexically (like the user's test) or semantically (like the fixtures)?** Nobody has measured it, and it decides whether 0.500 or 0.6341 describes production. Related and still unanswered: whether 0.500 is a fact about Bulgarian, about `text-embedding-3-*`, about 500-token chunks, or about this one parliamentary contract — **D-19b was supposed to answer that and never happened.** The niche accounting document was deferred twice and never measured; legal boilerplate is close to a worst case for embedding retrieval, so the target corpus may well score better. One upload plus `npm run embed:backfill` starts answering both.
+
+- **⚠️ RETIRED 2026-08-20 — the premise "a bad answer in Phase 4 is unambiguously a generation problem" NO LONGER HOLDS.** The roadmap decision that Phase 3 owns Bulgarian retrieval as a hard exit gate "so a bad answer in Phase 4 is unambiguously a generation problem" depended on **passing** that gate. It was not passed (recall@5 = 0.500 vs 0.8). Concretely: **if a real user paraphrases, retrieval will hand the generation step the wrong context and the model will produce a confident, fluent, well-cited answer built on it.** A wrong answer in Phase 4 may be a retrieval failure wearing a generation failure's clothes. Phase 4 must be designed against that failure mode rather than on the assumption it was eliminated upstream. The clean Phase 3/Phase 4 *code* boundary still holds — no LLM identifier exists anywhere under `lib/`, `app/` or `components/` — but the diagnostic guarantee it was meant to buy does not.
 - ~~**Phase 2's failure modes are silent and one is environment-specific.**~~ **CLOSED 2026-08-10.** The human read correct Bulgarian Cyrillic on preview `dpl_D4XxyN1LR9RU2y9ieoe73MbjErx6` and reported "0 broken characters"; the deployed numbers (15 pages / 43444 chars / 55 chunks / language bg) match the local smoke run exactly. All five Phase 2 success criteria PASS — see phases/02-text-extraction-chunking/02-HUMAN-UAT.md.
-- **The similarity threshold for the refusal gate cannot be researched** — it must be calibrated on real data, separately for BG and EN, during Phase 3. Expect ~0.25–0.40 and expect the two languages to differ.
+- ~~**The similarity threshold for the refusal gate cannot be researched** — it must be calibrated on real data, separately for BG and EN, during Phase 3. Expect ~0.25–0.40 and expect the two languages to differ.~~ **CLOSED 2026-08-20 by measurement, and the prediction was wrong in an instructive way.** `MIN_SIMILARITY = 0.16`, *below* the predicted band. The languages did differ — but not in the way "calibrate separately for BG and EN" anticipated. **D-14 rejects per-language thresholds** because the correct floor depends on the language PAIR, not the question's language, and the cross-lingual pairs score lowest. More importantly, calibrating separately for Bulgarian is not possible at any value: its answerable and unanswerable populations are inverted. See the central-unknown blocker above and 03-RESULTS.md §3.
 - 0001_init.sql has never been replayed from zero — Docker Desktop is not installed, so supabase db reset / npm run db:verify never ran. The assertions DO pass against the hosted project (npm run db:verify:remote), so the live schema is proven correct, but from-zero replay and dashboard-drift detection (supabase db diff) remain unverified. Run npm run db:verify the first time Docker is available.
 - Phase 1's human gate covered four items in a real browser (login, upload, delete, wrong-type rejection). Four verification gaps remain — all machine-verified server-side but never eyeballed: a >4.5 MB browser upload, the >20 MB and duplicate rejection messages as rendered in the UI, and a Supabase Dashboard look after delete. Logged in phases/01-foundation-upload-full-schema/deferred-items.md.
 - Phase 2's gate passed with three *evidence* gaps (no defects): the `[PROCESS]` log's own `emptyPages` value was never quoted off the deployed function so "log and page agree" is inferred rather than observed; the Node 22.x build-log line was never read (the `engines` pin is committed and the deployment worked); and English chunk boundaries were never eyeballed because `sample-en.md` yields exactly one chunk. Logged in phases/02-text-extraction-chunking/deferred-items.md.
@@ -166,8 +178,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-20T15:50:47.739Z
-Stopped at: Completed 03-05-PLAN.md (49 questions across 5 fixtures; bg-niche blocked; nothing scored yet)
+Last session: 2026-08-20T17:20:59.127Z
+Stopped at: Completed 03-06-PLAN.md — EXIT GATE: gate: fail — accept. recall@5 = 0.500 vs 0.8. Phase 3 closes on a recorded failure.
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:

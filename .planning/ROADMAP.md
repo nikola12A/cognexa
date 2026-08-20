@@ -76,7 +76,8 @@ Plans:
 - [x] 03-03-PLAN.md — lib/rag/retrieve/ (the only match_chunks call site), POST /api/search, the /search debug page with live controls, and the D-13 embedding status on /documents/[id]
 - [x] 03-04-PLAN.md — npm run retrieval:verify: ef_search from pg_proc.proconfig, the HNSW index proof, tenant isolation with cleanup, the tenant-less 42883 assertion, + the D-24 human plan read
 - [x] 03-05-PLAN.md — npm run eval:retrieval / eval:dump, six committed fixtures keyed on content_hash, drafted under the anti-leakage rule, then reviewed and rewritten by the user
-- [ ] 03-06-PLAN.md — EXIT GATE: run every fixture, write 03-RESULTS.md (recall + four language pairs + threshold derivation), set MIN_SIMILARITY, and pass or execute the model swap
+- [x] 03-06-PLAN.md — EXIT GATE: run every fixture, write 03-RESULTS.md (recall + four language pairs + threshold derivation), set MIN_SIMILARITY, and pass or execute the model swap
+  - **⚠️ EXECUTED, BUT THE GATE FAILED. `[x]` HERE MEANS "THE PLAN RAN", NOT "THE GATE PASSED".** Verdict `gate: fail — accept` (2026-08-20): **recall@5 = 0.500 against the 0.8 gate.** The D-21 model swap was executed for real and then reverted (`-large` scored 0.500 vs `-small`'s 0.600 on the Bulgarian fixture). `MIN_SIMILARITY = 0.16`. **EMB-07 NOT met; LANG-03 Complete only on its literal "is measured and documented" wording — BG→EN retrieval is 0.000.** The gate was not weakened; the levers (smaller chunks, hybrid BM25+vector, query rewriting, a reranker) are deferred to Milestone 2. **Phase 4 must read `03-RESULTS.md` §5 and §8 before it starts** — the premise "a bad answer in Phase 4 is unambiguously a generation problem" is retired.
 
 ### Phase 4: RAG Chat, Citations & the Refusal Gate
 **Goal**: A user asks a question in chat and gets a streamed, cited answer grounded in their documents — in the language they asked — or an honest refusal when the documents do not contain the answer

@@ -51,6 +51,7 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 - [x] **EMB-05**: Similarity search returns the top-k chunks for a given `tenant_id`, filtered by a relevance threshold
 - [x] **EMB-06**: A retrieval-only debug page shows the retrieved chunks and their similarity scores with no LLM in the loop
 - [ ] **EMB-07**: A Bulgarian evaluation set of ~20 questions exists, and retrieval measurably passes it before the phase is considered done
+  - **NOT MET — Phase 3 closed on a recorded failure (2026-08-20).** Clause 1 is satisfied: 20 reviewed Bulgarian questions exist and are committed. Clause 2 is not: **recall@5 = 0.500 against a gate of 0.8**, on both `text-embedding-3-small` and `text-embedding-3-large` (the D-21 swap was executed and reverted). 8 of 10 misses are genuine retrieval failures, not unfair questions. Evidence: `phases/03-…-gate/03-RESULTS.md` §1.
 
 ### Chat
 
@@ -66,7 +67,8 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 
 - [ ] **LANG-01**: A Bulgarian question against Bulgarian documents returns a correct, cited answer
 - [ ] **LANG-02**: An English question against English documents returns a correct, cited answer
-- [ ] **LANG-03**: Cross-lingual retrieval (Bulgarian question against English documents, and the reverse) is measured, and the result is documented
+- [x] **LANG-03**: Cross-lingual retrieval (Bulgarian question against English documents, and the reverse) is measured, and the result is documented
+  - **⚠️ "Complete" HERE MEANS *MEASURED AND WRITTEN DOWN*. IT DOES NOT MEAN CROSS-LINGUAL RETRIEVAL WORKS. IT DOES NOT WORK IN ONE DIRECTION.** This requirement is worded as a measurement obligation ("is measured, and the result is documented"), unlike LANG-01/LANG-02 next to it ("returns a correct, cited answer") and unlike EMB-07 ("retrieval measurably passes it"). That contrast is deliberate, so the literal reading was applied. **Measured result: EN→BG recall@5 = 0.900. BG→EN recall@5 = 0.000 — across 95 unscoped top-5 slots retrieved by Bulgarian questions, not one English chunk was ever returned, on either embedding model.** A tenant with a mixed-language corpus will silently receive monolingual answers to Bulgarian questions. Evidence: `phases/03-…-gate/03-RESULTS.md` §2.
 - [ ] **LANG-04**: The answer is written in the language the question was asked in, regardless of the source document's language
 
 ## v2 Requirements
@@ -160,7 +162,7 @@ Which phases cover which requirements. Every v1 requirement maps to exactly one 
 | CHAT-07 | Phase 4 | Pending |
 | LANG-01 | Phase 4 | Pending |
 | LANG-02 | Phase 4 | Pending |
-| LANG-03 | Phase 3 | Pending |
+| LANG-03 | Phase 3 | Complete |
 | LANG-04 | Phase 4 | Pending |
 
 **Coverage:**
