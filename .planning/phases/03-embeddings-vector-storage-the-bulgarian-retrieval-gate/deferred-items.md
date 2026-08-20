@@ -98,3 +98,45 @@ it from a summary.
 **Net effect on the phase:** `LANG-03` can close in **one of its two required directions**. D-19b's
 second gate run **cannot happen at all**. Both remain OPEN until a document arrives; supplying either
 one costs a single upload plus `npm run embed:backfill`.
+
+---
+
+## FROM 03-06, THE EXIT GATE — 2026-08-20
+
+Discoveries made while measuring. None are in scope for plan 03-06, which measures and locks a
+constant; all are recorded so nobody has to rediscover them. Full evidence in `03-RESULTS.md`.
+
+**1. Hub chunks dominate ranking — a Phase 2 (chunking) issue, not a Phase 3 one.**
+Chunk 37 of `prilojenie-6` took **rank 1 for 11 of the 68 questions run** and appeared in a top-5 for
+20 of 68 — for questions about deadlines, cancellation, automatic termination, dispute forum, and even
+for Bulgarian questions aimed at the *English* document. It is 493 tokens of dense mixed legal
+boilerplate (breach, termination, notice, delay, compensation, protocol, dispute resolution in one
+paragraph), so its embedding sits near the corpus centroid and is "somewhat similar" to everything.
+Only **34 of 60 chunks ever reached rank 1**; only 53 of 60 ever appeared in a top-5. Swapping the
+embedding model did not dislodge it. Smaller, more topically coherent chunks are the most directly
+indicated fix, and `CHUNK_TARGET_TOKENS` is already a single constant in `lib/rag/config.ts`.
+
+**2. Similarity is not comparable across question languages.**
+Bulgarian queries score 0.30–0.49 against essentially any Bulgarian chunk; English queries score
+0.11–0.33. The similarity level tracks the language of the QUESTION, not relevance and not whether the
+pair crosses languages. One global `MIN_SIMILARITY` therefore means two different effective
+strictnesses. Anything in Phase 4 that compares or thresholds these numbers across languages needs to
+know this.
+
+**3. A Bulgarian query never retrieves an English chunk.**
+Zero, across 95 unscoped top-5 slots. A tenant with a mixed-language corpus will silently receive
+monolingual answers to Bulgarian questions, with no error and no signal that half the corpus was
+unreachable. Not fixable by threshold; needs either per-language corpora, translated queries, or hybrid
+retrieval.
+
+**4. `eval-en-english-doc.json` was authored AFTER the D-18 review gate closed and is unreviewed.**
+It is the EN→EN control column the 03-05 fixture set lacks (4 pairs, same four targets as the BG→EN
+fixture so only question language varies). Every other recall fixture in `eval/` was read by a human.
+This one was not. If it is ever quoted for anything load-bearing, review it first.
+
+**5. D-19b is now permanently unanswered for Phase 3.**
+The niche Bulgarian accounting document was deferred a second time and the gate has now closed without
+it. The recall number is a fact about one 15-page parliamentary translation-services contract. Whether
+it holds for the target market is the single cheapest open question in the project: one upload plus
+`npm run embed:backfill`, then re-run the gate fixture. If the target corpus scores materially better,
+the Phase 3 verdict deserves revisiting before any Milestone 2 retrieval work is scoped.
