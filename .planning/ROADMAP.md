@@ -75,7 +75,7 @@ Plans:
 - [x] 03-02-PLAN.md — chunk-store read/write/count/heading functions, the inline embedding step in processDocument, and npm run embed:backfill (also the D-21 model-swap path)
 - [x] 03-03-PLAN.md — lib/rag/retrieve/ (the only match_chunks call site), POST /api/search, the /search debug page with live controls, and the D-13 embedding status on /documents/[id]
 - [x] 03-04-PLAN.md — npm run retrieval:verify: ef_search from pg_proc.proconfig, the HNSW index proof, tenant isolation with cleanup, the tenant-less 42883 assertion, + the D-24 human plan read
-- [ ] 03-05-PLAN.md — npm run eval:retrieval / eval:dump, six committed fixtures keyed on content_hash, drafted under the anti-leakage rule, then reviewed and rewritten by the user
+- [x] 03-05-PLAN.md — npm run eval:retrieval / eval:dump, six committed fixtures keyed on content_hash, drafted under the anti-leakage rule, then reviewed and rewritten by the user
 - [ ] 03-06-PLAN.md — EXIT GATE: run every fixture, write 03-RESULTS.md (recall + four language pairs + threshold derivation), set MIN_SIMILARITY, and pass or execute the model swap
 
 ### Phase 4: RAG Chat, Citations & the Refusal Gate

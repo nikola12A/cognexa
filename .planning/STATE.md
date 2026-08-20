@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: "Completed 03-04-PLAN.md (retrieval:verify 4/4; D-24 closed by human audit)"
-last_updated: "2026-08-19T19:36:40.994Z"
+stopped_at: Completed 03-05-PLAN.md (49 questions across 5 fixtures; bg-niche blocked; nothing scored yet)
+last_updated: "2026-08-20T15:51:24.459Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 15
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — EXECUTING
-Plan: 03-04 complete (4 of 6 summaries); next is 03-05 (eval fixtures)
+Plan: 03-05 complete (5 of 6 summaries); next is 03-06 (the exit gate — run the fixtures, calibrate MIN_SIMILARITY)
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ Plan: 03-04 complete (4 of 6 summaries); next is 03-05 (eval fixtures)
 | Phase 03 P01 | 14min | 3 tasks | 13 files |
 | Phase 03 P02 | 28min | 3 tasks | 8 files |
 | Phase 03 P04 | 41min | 2 tasks | 2 files |
+| Phase 03 P05 | 45min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -123,6 +124,15 @@ Recent decisions affecting current work:
 - [Phase 03]: Plan 03-03's executor died silently after writing its SUMMARY and before its documentation commit — the orchestrator closed it out via the GSD spot-check fallback (SUMMARY present with Self-Check PASSED, all three task commits in git log)
 - [Phase 03]: The backfill was tested by deliberately reconstructing the Phase-2 state (embedding=NULL with model/dims left at their misleading defaults) because Task 2's inline embedding meant a fresh seed already had vectors — and the D-21 model swap was then actually executed, not just documented: 3 rows relabelled to ada-002, predicate found exactly 3, backfill re-embedded and restored the label
 - [Phase 03]: EMB-04 marked COMPLETE — hnsw.ef_search=100 is read as an exact entry of pg_proc.proconfig on the live project, which is table-size independent and independent of any query plan, so it cannot be satisfied by accident the way a plan-shaped assertion can. The companion search_path assertion is what keeps it usable: setting search_path='' (the Supabase advisor's suggested fix) would break the <=> operator outright
+- [Phase 03]: D-18 gate: the user approved all 20 Bulgarian questions with ZERO rewrites, but gave a specific retrieval-robustness defence of p6-19 (kept colloquial because a client may write ungrammatically). Both facts must travel to 03-06 — zero rewrites is a materially weaker gate than a human rewording drafts, AND a specific technical defence of one question is not what a rubber stamp produces
+- [Phase 03]: Only ONE cross-lingual direction was ever blocked, not both as the plan assumed — EN->BG needs an English QUESTION and a Bulgarian DOCUMENT, and the Bulgarian document existed, so those 10 pairs were written before the English document ever arrived. Same reasoning made eval-unanswerable-en.json writable: it asserts nothing is returned, which needs a haystack, not an English corpus to hit
+- [Phase 03]: eval-crosslingual-bg-en.json carries 4 pairs, not the plan's 10 — the supplied English document is a 6-page Jotform template yielding 5 chunks, chunk 4 is an advert the user excluded, and the D-09 overlap duplicates each chunk's tail into the next so 'acceptable use', 'fees' and 'termination' each span two chunks and cannot be uniquely targeted. Padding to 5 would have added an ambiguous question, which is noise not a data point
+- [Phase 03]: document_title was removed from BOTH cross-lingual fixtures — scoping a cross-lingual fixture to a document pre-answers the question it is asking. Unscoped, a target must outrank all 59 other chunks across both languages, which is what separates this from the rejected sample-en.md case where a single candidate made rank 1 arithmetic. What is weak about BG->EN is the SAMPLE SIZE, not the mechanism
+- [Phase 03]: eval-retrieval.mjs refusals throw and set process.exitCode instead of calling process.exit() — on Node 24/Windows, exiting while a Supabase keep-alive socket is mid-close aborts libuv and the shell saw 127, not 1. Plan 03-06 reads that exit code, and an unrecognised 127 could be misread as a recall failure and trigger a needless D-21 model swap. Measured 127 -> 1
+- [Phase 03]: Added --preflight-only to eval:retrieval so a fixture can be validated without scoring it — D-18 says a run before the user's review does not count, and the runner had no way to honour that except self-restraint. An eval fixture is keyed on content_hash and never on chunks.id, because replaceChunks re-inserts fresh uuids on every reprocess and the D-21 swap triggers exactly that
+- [Phase 03]: D-19b is DEAD for Phase 3 — the niche Bulgarian accounting document was deferred a SECOND time (отлагам засега). Phase 3 will close with its recall number measured on one genre in one language (parliamentary legal prose) plus a 5-chunk English template. Whether the number holds across genres, which is what D-19 existed to learn, stays unknown
+- [Phase 03]: A paraphrased BG question scored top-1 similarity 0.2754 in a runner smoke test, against the ~0.60 plan 03-03 measured — but 03-03's question reused срок/плащане/договор verbatim from the corpus and every fixture question deliberately does not. If the anti-leakage rule is what drove 0.60 -> 0.28 the exit gate is far harder than 03-03 implied, and that is the rule working, not a defect. One data point; no fixture was scored
+- [Phase 03]: EMB-07 left PENDING on purpose after 03-05 — its first clause (a ~20-question Bulgarian eval set exists) is satisfied and committed, but its second clause (retrieval measurably passes it) is untouched because nothing has been scored. LANG-03 likewise has fixtures in both directions and a verdict in neither. Plan 03-06 owns both
 
 ### Pending Todos
 
@@ -149,11 +159,12 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-19T20:05:00Z
-Stopped at: Plan 03-05 task 3 — the D-18 human gate. Tasks 1 and 2 committed (e47ffa3, 7e6ec78, f34ff5c); nothing running, tree clean.
-Resume file: .planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/.continue-here.md
+Last session: 2026-08-20T15:50:47.739Z
+Stopped at: Completed 03-05-PLAN.md (49 questions across 5 fixtures; bg-niche blocked; nothing scored yet)
+Resume file: None
 
 Two independent answers are awaited, either can come without the other:
+
 1. Review of the 20 Bulgarian eval questions (and the 10 EN→BG + 2×15 unanswerable) — a gate run before the review does not count.
 2. The two deferred documents (real-size English, niche Bulgarian accounting) — their deadline was plan 03-05 and it has now passed. Upload via /documents, then `npm run embed:backfill`.
 
