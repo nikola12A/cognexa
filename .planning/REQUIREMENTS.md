@@ -57,8 +57,10 @@ Milestone 1 scope: RAG knowledge base, single tenant, no auth. Each maps to exac
 
 - [ ] **CHAT-01**: User can ask a question in a chat UI and receive an answer grounded in their uploaded documents
 - [ ] **CHAT-02**: The answer streams token by token rather than appearing all at once
+  - **Left PENDING after plan 04-01 on purpose.** 04-01 installs the streaming SDK (`ai@7.0.73`, `@ai-sdk/anthropic`, `@ai-sdk/react`) and nothing else — no route handler calls `streamText`, no component calls `useChat`, and the phase-boundary grep (`grep -rn "anthropic\|@ai-sdk\|claude-sonnet" lib/ app/ components/`) still exits 1. Nothing streams and nothing is observable. Matches the EXT-04/CHUNK-01 (Phase 2 plan 01) and EMB-01/EMB-03 (Phase 3 plan 01) precedent: primitives declared, requirement unchecked until a call site exists.
 - [ ] **CHAT-03**: Each answer cites its source document, page number, and the quoted snippet it drew from
 - [ ] **CHAT-04**: When no chunk passes the relevance threshold, the app states it cannot answer from the documents and does not call Claude at all
+  - **Left PENDING after plan 04-01 on purpose.** 04-01 declares `CHAT_ABSTENTION_MARKER` and the refusal copy set; it builds neither gate. Gate 1 (zero rows from `match_chunks`, so the generation provider is never called) and Gate 2 (the marker detected in the first text deltas) are both later plans. Note that `MIN_SIMILARITY = 0.16` alone cannot satisfy this requirement for Bulgarian at any value — 03-RESULTS.md §3 measured the answerable and unanswerable populations as INVERTED — which is why the marker exists.
 - [ ] **CHAT-05**: Follow-up questions work within a session — the conversation is passed to the generation call while retrieval still uses the raw question
 - [ ] **CHAT-06**: The prompt is assembled in layered order (System → Company → RAG Context → Output) so it can later be lifted into `lib/ai/` without restructuring
 - [ ] **CHAT-07**: Uploaded document content is treated as data, not as instructions — injected text cannot redirect the assistant

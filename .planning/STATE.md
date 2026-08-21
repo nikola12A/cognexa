@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Phase 4 UI-SPEC approved
-last_updated: "2026-08-21T10:29:49.793Z"
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-08-21T16:44:15.638Z"
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 15
-  completed_plans: 15
+  total_plans: 26
+  completed_plans: 16
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-07)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 03 — embeddings-vector-storage-the-bulgarian-retrieval-gate
+**Current focus:** Phase 04 — rag-chat-citations-the-refusal-gate
 
 ## Current Position
 
-Phase: 03 (embeddings-vector-storage-the-bulgarian-retrieval-gate) — ALL 6 PLANS EXECUTED, awaiting phase verification
-Plan: 03-06 complete (6 of 6 summaries). **The exit gate was decided `gate: fail — accept` — Phase 3 closes on a RECORDED FAILURE, not a pass.** recall@5 = 0.500 against a gate of 0.8; the D-21 swap was executed and reverted; `MIN_SIMILARITY = 0.16`. EMB-07 NOT met; LANG-03 Complete on its literal measurement wording only. Next: Phase 4 (chat) — read 03-RESULTS.md §5 and §8 first; its founding premise has been retired.
+Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
+Plan: 2 of 11
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Plan: 03-06 complete (6 of 6 summaries). **The exit gate was decided `gate: fail
 | Phase 03 P04 | 41min | 2 tasks | 2 files |
 | Phase 03 P05 | 45min | 3 tasks | 12 files |
 | Phase 03 P06 | 95min | 2 tasks | 16 files |
+| Phase 04 P01 | 5min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -141,6 +142,13 @@ Recent decisions affecting current work:
 - [Phase 03]: BG->EN retrieval is 0.000 on both models — zero English chunks across 95 unscoped top-5 slots from Bulgarian questions. Not a sample-size artifact. LANG-03 marked Complete on its LITERAL wording ('is measured, and the result is documented'), with an inline REQUIREMENTS.md warning that this does NOT mean cross-lingual retrieval works. EMB-07 left NOT MET
 - [Phase 03]: The premise 'a bad answer in Phase 4 is unambiguously a generation problem' is RETIRED — it depended on passing a gate that was not passed. If a real user paraphrases, retrieval hands generation the wrong context and the model answers confidently from it
 - [Phase 03]: Lexical overlap is the strongest measured predictor of retrieval success — stronger than the embedding model and stronger than whether the question has an answer. Lexically-overlapping questions score 0.5988/0.6341; the 20 paraphrased fixture questions max at 0.4758, median 0.3413. Whether real accountants phrase lexically or semantically is unmeasured and decides whether 0.500 or 0.6341 describes production
+- [Phase 04]: AI SDK pinned at ai@7.0.73 / @ai-sdk/anthropic@4.0.40 / @ai-sdk/react@4.0.76, NOT CLAUDE.md's 7.0.56/4.0.34/4.0.59 — @ai-sdk/react declares ai@7.0.73 as an EXACT dependency, so the lower pin would have put two copies of ai in the tree (the documented cause of duplicate-provider type errors). CLAUDE.md was corrected to match the install, in both its Supporting Libraries and Version Compatibility tables
+- [Phase 04]: CHAT_MAX_HISTORY_MESSAGES is a message COUNT (20), deliberately not a token budget — the generation model's tokenizer is not cl100k_base, so a js-tiktoken budget would not be the cap it claims to be. CHAT_MAX_OUTPUT_TOKENS = 2000 exists because the provider otherwise defaults max_tokens to the 128k model ceiling, removing the only hard spend ceiling on the route
+- [Phase 04]: D-03 and D-04 held under implementation: MIN_SIMILARITY stays 0.16 with no CHAT_MIN_SIMILARITY, and SEARCH_DEFAULT_TOP_K = 8 is reused with no chat-specific top-k. GENERATION is its own 502, not a reuse of EMBEDDING — reusing it would tell the operator their vectors are broken when the generation provider is down
+- [Phase 04]: The Phase 3/4 boundary check MUST now be run case-SENSITIVE (grep -rn), never grep -rni. As of 04-01 the -i form matches three lines by design — two English prose comments and the UI-contract-verbatim Bulgarian string naming ANTHROPIC_API_KEY (mirroring embeddingKeyMissing, which names OPENAI_API_KEY the same way). The -i form can never be clean again; the -rn form still exits 1 and is the one that tests for import specifiers rather than prose
+- [Phase 04]: Third occurrence of the project's recurring pattern: prescribed prose defeating the grep enforcing it. Both the plan's globals.css comment (contained the literal next/font) and its config.ts comment (named the model's API id) broke the plan's own acceptance criteria. Both reworded, meaning preserved, greps never weakened
+- [Phase 04]: app/globals.css went from one line and zero tokens to a Tailwind v4 @theme block — --color-accent #1d4ed8 and --color-destructive #dc2626 pinned as exact hex rather than reached for as blue-700/red-600, because v4's OKLCH-retuned ramps do not round-trip to the v3 hexes. Verified by a clean production build, which is what proves the block parses
+- [Phase 04]: CHAT-02 and CHAT-04 left PENDING after plan 04-01 despite being its frontmatter requirements — 04-01 installs the streaming SDK and declares CHAT_ABSTENTION_MARKER but imports neither and builds neither gate, so nothing streams and nothing refuses. Matches the EXT-04/CHUNK-01 (phase 2 plan 01) and EMB-01/EMB-03 (phase 3 plan 01) precedent: primitives declared, requirement unchecked until a call site exists
 
 ### Pending Todos
 
@@ -178,9 +186,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-21T10:29:49.789Z
-Stopped at: Phase 4 UI-SPEC approved
-Resume file: .planning/phases/04-rag-chat-citations-the-refusal-gate/04-UI-SPEC.md
+Last session: 2026-08-21T16:43:16.044Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: None
 
 Two independent answers are awaited, either can come without the other:
 
