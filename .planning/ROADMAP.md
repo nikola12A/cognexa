@@ -98,8 +98,8 @@ Plans:
 - [x] 04-03-PLAN.md — AppHeader extraction, the `flex h-[100dvh]` dashboard shell, `/search?q=` pre-fill, `formatPages()` lifted to lib/ui
 - [x] 04-04-PLAN.md — The pure core: Citation/ChatMessage types, the ordinal map, and the abstention-marker state machine, all unit-tested with no key and no network
 - [x] 04-05-PLAN.md — Composer, StageIndicator, RefusalCard and both empty states
-- [ ] 04-06-PLAN.md — The layered prompt: System → Company → RAG Context → Output, with the JSON-encoded `<document_excerpts>` block and the language rule last
-- [ ] 04-07-PLAN.md — Citation rendering: the rehype `[n]` plugin, AnswerBody's element map, CitationChip and the „Източници (N)" panel
+- [x] 04-06-PLAN.md — The layered prompt: System → Company → RAG Context → Output, with the JSON-encoded `<document_excerpts>` block and the language rule last
+- [x] 04-07-PLAN.md — Citation rendering: the rehype `[n]` plugin, AnswerBody's element map, CitationChip and the „Източници (N)" panel
 - [ ] 04-08-PLAN.md — `POST /api/chat`: Gate 1 above the model call site, sources before tokens, the marker pump, thinking disabled, and the LLM-boundary test
 - [ ] 04-09-PLAN.md — MessageTurn, ChatPanel, the `/chat` page, the landing redirect, and a local browser check
 - [ ] 04-10-PLAN.md — The two committed instruments: `chat:refusal` (D-08) and `chat:ttft` (D-22, first text-delta)

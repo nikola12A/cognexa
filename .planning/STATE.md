@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-08-21T16:57:02.465Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-08-21T17:07:29.041Z"
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 26
-  completed_plans: 19
+  completed_plans: 21
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ Plan: 5 of 11
 | Phase 04 P03 | 7min | 2 tasks | 7 files |
 | Phase 04 P04 | 5min | 2 tasks tasks | 6 files files |
 | Phase 04 P05 | 8min | 3 tasks | 4 files |
+| Phase 04 P06 | 10min | 3 tasks tasks | 5 files files |
 
 ## Accumulated Context
 
@@ -168,6 +169,11 @@ Recent decisions affecting current work:
 - [Phase 04]: Sixth occurrence of prescribed-prose-defeats-its-own-grep, and the second where the plan warned in advance: StageIndicator (accent/blue), RefusalCard (destructive/red-/role=alert) and the exact message-key LINE COUNTS in RefusalCard (4) and ChatEmptyState (6) all forced rewording. Meaning preserved, no grep weakened
 - [Phase 04]: The composer's text value is LIFTED to ChatPanel, not held locally — @ai-sdk/react@4's useChat has no input/handleInputChange (a removed pre-v5 API) and the ChatEmptyState example chips must be able to fill the box
 - [Phase 04]: 'Centred in the transcript area' implemented as the transcript column being mx-auto with the empty-state content left-aligned — the UI contract's own chip container carries no justify-center/items-center, so visual centring was never specified. Flagged as a reversible judgement call
+- [Phase 04]: The model is handed ORDINALS ONLY and the test proves it with a uuid-shaped REGEX over render(), not a comparison against the two fixture uuids — chunks.id still travels to the client via Citation.chunkId, it just never enters the prompt
+- [Phase 04]: sanitize() strips the two CLOSING tokens and deliberately NOT the opening ones — only a closer can terminate a container, and the plan's suggested 'exactly one <document_excerpts> pair' assertion over-specified the contract its own <behavior> bullet states (exactly one closer). Implementation kept as prescribed; the test asserts the real property plus the structural fact that the opening tag is line 1 and unique
+- [Phase 04]: SEVENTH occurrence of prescribed-prose-defeats-its-own-grep: 04-06's rule-3 text ('Every sentence that states a fact...') broke the plan's own lowercase case-sensitive grep. Reworded to 'End every sentence that states a fact...', meaning identical, grep never weakened
+- [Phase 04]: CHAT-06/CHAT-07/LANG-01/LANG-04 left PENDING after 04-06 despite being its frontmatter requirements — nothing calls buildRagPrompt(), so no prompt is assembled, no document text reaches a model and no answer is written in any language. Sixth instance of the primitives-then-observability precedent
+- [Phase 04]: The deviation from Anthropic's tool-result guidance for untrusted content now lives in lib/rag/prompt/context.ts's docblock with the escalation path named, not only in the plan — so it survives independently of the planning documents
 
 ### Pending Todos
 
@@ -205,8 +211,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-21T16:57:02.461Z
-Stopped at: Completed 04-05-PLAN.md
+Last session: 2026-08-21T17:07:29.037Z
+Stopped at: Completed 04-06-PLAN.md
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
