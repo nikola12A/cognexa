@@ -20,6 +20,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { formatContextBlock } from '../lib/rag/prompt/context.ts';
+import { buildRagPrompt } from '../lib/rag/prompt/index.ts';
+import { buildCitations } from '../lib/rag/citations.ts';
+import { CHAT_ABSTENTION_MARKER } from '../lib/rag/config.ts';
 
 // --- Fixtures ----------------------------------------------------------------
 // Obviously-shaped uuids, so an assertion that they are absent from the rendered
@@ -43,6 +46,25 @@ function citation(over = {}) {
     pageFrom: 3,
     pageTo: 3,
     snippet: 'Срокът на настоящия договор е 12 (дванадесет) месеца.',
+    ...over,
+  };
+}
+
+/**
+ * @param {Partial<import('../lib/rag/retrieve/types.ts').RetrievedChunk>} [over]
+ * @returns {import('../lib/rag/retrieve/types.ts').RetrievedChunk}
+ */
+function chunk(over = {}) {
+  return {
+    chunkId: CHUNK_UUID,
+    documentId: DOC_UUID,
+    documentTitle: 'Приложение 6',
+    chunkIndex: 37,
+    content: 'Срокът на настоящия договор е 12 (дванадесет) месеца.',
+    headingPath: 'Раздел II > Срок на договора',
+    pageFrom: 3,
+    pageTo: 3,
+    similarity: 0.4812,
     ...over,
   };
 }
@@ -147,4 +169,78 @@ test('a null headingPath renders an empty section, never the word it is in the d
   ]);
   assert.equal(block.includes('section=""'), true);
   assert.equal(block.includes('null'), false);
+});
+
+// --- The envelope ------------------------------------------------------------
+
+const QUESTION = 'Какъв е срокът на договора?';
+
+test('segments arrive in canonical order, and Milestone 1 emits no tools segment', () => {
+  const envelope = buildRagPrompt(QUESTION, [chunk({ chunkIndex: 1 }), chunk({ chunkIndex: 2 })]);
+  assert.deepEqual(
+    envelope.segments.map((s) => s.id),
+    ['system', 'company', 'rag-context', 'output'],
+  );
+});
+
+test('citations are exactly what buildCitations produces from the same chunks', () => {
+  const chunks = [chunk({ chunkIndex: 1 }), chunk({ chunkIndex: 2 }), chunk({ chunkIndex: 3 })];
+  const envelope = buildRagPrompt(QUESTION, chunks);
+  assert.deepEqual(envelope.citations, buildCitations(chunks));
+  assert.deepEqual(
+    envelope.citations.map((c) => c.ordinal),
+    [1, 2, 3],
+  );
+  assert.equal(envelope.citations[0].chunkId, CHUNK_UUID);
+});
+
+test('render() is the segment texts joined by a blank line, in order', () => {
+  const envelope = buildRagPrompt(QUESTION, [chunk()]);
+  const rendered = envelope.render();
+  assert.equal(rendered, envelope.segments.map((s) => s.text).join('\n\n'));
+  // Order is observable in the output itself, not only in the segment ids.
+  const posCompany = rendered.indexOf('<company>');
+  const posExcerpts = rendered.indexOf('<document_excerpts>');
+  const posRules = rendered.indexOf('<answer_rules>');
+  assert.ok(posCompany > 0 && posCompany < posExcerpts);
+  assert.ok(posExcerpts < posRules);
+});
+
+test('render() names the abstention marker exactly once', () => {
+  const rendered = buildRagPrompt(QUESTION, [chunk()]).render();
+  assert.equal(count(rendered, CHAT_ABSTENTION_MARKER), 1);
+});
+
+test('render() hands the model no chunk uuid and no document uuid', () => {
+  const rendered = buildRagPrompt(QUESTION, [chunk(), chunk({ chunkIndex: 2 })]).render();
+  assert.equal(rendered.includes('11111111-1111-1111-1111-111111111111'), false);
+  assert.equal(rendered.includes(DOC_UUID), false);
+  assert.equal(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(rendered), false);
+  // What it DOES see: ordinals.
+  assert.equal(rendered.includes('<excerpt id="1"'), true);
+  assert.equal(rendered.includes('<excerpt id="2"'), true);
+});
+
+test('the unconditional language rule is read AFTER the excerpt block', () => {
+  const rendered = buildRagPrompt(QUESTION, [chunk()]).render();
+  assert.ok(rendered.indexOf('7. LANGUAGE') > rendered.indexOf('</document_excerpts>'));
+  // And it is the last rule, not merely a late one.
+  assert.ok(rendered.indexOf('7. LANGUAGE') > rendered.indexOf('6. LENGTH'));
+});
+
+test('messages is the single user turn the envelope was built for', () => {
+  const envelope = buildRagPrompt(QUESTION, [chunk()]);
+  assert.deepEqual(envelope.messages, [{ role: 'user', content: QUESTION }]);
+  // The question is NOT smuggled into the rendered system text.
+  assert.equal(envelope.render().includes(QUESTION), false);
+});
+
+test('an empty retrieval still yields a well-formed four-segment envelope', () => {
+  const envelope = buildRagPrompt(QUESTION, []);
+  assert.equal(envelope.segments.length, 4);
+  assert.deepEqual(envelope.citations, []);
+  const rendered = envelope.render();
+  assert.equal(count(rendered, '</excerpt>'), 0);
+  assert.equal(count(rendered, '</document_excerpts>'), 1);
+  assert.equal(count(rendered, CHAT_ABSTENTION_MARKER), 1);
 });
