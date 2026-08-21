@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-07-PLAN.md
-last_updated: "2026-08-21T17:08:02.186Z"
+stopped_at: Completed 04-08-PLAN.md
+last_updated: "2026-08-21T17:22:29.132Z"
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 26
-  completed_plans: 21
+  completed_plans: 22
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Plan: 7 of 11
 | Phase 04 P05 | 8min | 3 tasks | 4 files |
 | Phase 04 P06 | 10min | 3 tasks tasks | 5 files files |
 | Phase 04 P07 | 6min | 3 tasks | 6 files |
+| Phase 04 P08 | 13min | 3 tasks tasks | 5 files files |
 
 ## Accumulated Context
 
@@ -182,6 +183,11 @@ Recent decisions affecting current work:
 - [Phase 04]: CHAT-02 and CHAT-03 left PENDING after 04-07 despite being its frontmatter requirements — the six files render an answer and its evidence but nothing produces either: no /api/chat route handler, no useChat, no /chat route, no MessageTurn mounting them. Sixth instance of the primitives-then-observability precedent (EXT-04/CHUNK-01, EMB-01/EMB-03, CHAT-02/CHAT-04 after 04-01, CHAT-01 after 04-03, CHAT-03/CHAT-04 after 04-04, CHAT-01/CHAT-04 after 04-05)
 - [Phase 04]: Occurrences EIGHT through TWELVE of prescribed-prose-defeats-its-own-grep, all five in plan 04-07: the AnswerBody docblock's rehype-raw, aria-live and href; CitationChip's line-clamp; SourcesPanel's score word. Every one was a rule the plan mandated in prose AND forbade by grep in the same task. All reworded with meaning and measured numbers preserved; no grep weakened. The pattern is now the single most reliable defect in this project's plans
 - [Phase 04]: The plan's repo-wide verification 'grep -rn rehype-raw . returns nothing' is unsatisfiable by construction — the string lives in 04-07-PLAN.md and 04-UI-SPEC.md, both committed, plus node_modules. Verified as intended with git grep over lib app components package.json package-lock.json, which returns nothing: the dependency is not installed and no source file references it
+- [Phase 04]: The ANTHROPIC_API_KEY pre-flight sits BELOW Gate 1, not above it as plan 04-08 prescribed — a refusal that provably never contacts the generation provider must not require that provider's credential, and the plan's order made Success Criterion 4 untestable without a key. Proven live with no key in the environment: 200 + x-cognexa-generation: skipped, body start/data-refusal{no-match}/finish, server log [CHAT] gate=no-match lang=bg
+- [Phase 04]: POST /api/chat rejects role:'system' in the request body (the plan allowed it) — convertToModelMessages faithfully converts a client-supplied system message into a real one, so any caller past the password gate could install instructions alongside the grounding rules, handing D-02 and D-24 to the attacker. Verified: a system-role body returns 400
+- [Phase 04]: pumpWithAbstentionGate takes a structural { stream: AsyncIterable<TextStreamPart<TOOLS>> } parameter because StreamTextResult takes THREE type parameters in ai@7.0.73 and the runtime-context one is not re-exported from the package. Nothing was widened to any; the writer stays typed with ChatMessage. APICallError/LoadAPIKeyError likewise come from 'ai' rather than @ai-sdk/provider, which is a hoisted transitive install and not a declared dependency — identity-checked as the SAME class objects
+- [Phase 04]: Occurrences THIRTEEN to FIFTEEN of prescribed-text-defeats-its-own-grep, and #15 is the first where prescribed CODE does it: 'topK: SEARCH_DEFAULT_TOP_K' is required by one 04-08 criterion and forbidden by another (grep -qE temperature|topP|topK). The code was kept and the grep re-expressed at EQUAL strength — no temperature/topP anywhere, and exactly ONE topK occurrence, on the retrieval call 68 lines above streamText(). #13 and #14 were docblocks and were reworded with meaning preserved
+- [Phase 04]: CHAT-01/02/04/05 left PENDING after 04-08 despite being its frontmatter requirements — no /chat page, no client consumes the route, and everything downstream of streamText is untestable without ANTHROPIC_API_KEY. Gate 1's server half IS proven live; Gate 2's mechanism is proven offline but its TRIGGER (does claude-sonnet-5 emit the marker when it should) remains the single most important untested thing in the phase. Seventh instance of the primitives-then-observability precedent
 
 ### Pending Todos
 
@@ -216,11 +222,12 @@ None yet.
 - The `/search` page has never been opened by a human in a browser. Plan 03-03 verified it by fetching served HTML: status codes, the nav link and the full `<dt>/<dd>` row set were read off the response, but the panel's client interactivity (sliders re-rendering their labels, Ctrl+Enter) is unexercised. Low risk — ordinary controlled-input React — but it is inference, not observation. It is also the instrument plan 03-06 calibrates `MIN_SIMILARITY` with, so the first human to use it will be doing so under time pressure at the gate.
 - Whether the plan INSIDE `match_chunks` can be profiled is unknown. `match_chunks` carries two `SET` clauses, so `pg_proc.proconfig` is non-null and PostgreSQL can never inline it — `EXPLAIN ANALYZE select * from match_chunks(...)` returns a bare `Function Scan` with no inner plan. The only route in is `auto_explain` writing to the Postgres logs, and the user did not report whether that path worked or was blocked by a missing role-level grant. D-24 was closed on the equivalent inlined query instead (`Index Scan using chunks_embedding_hnsw_idx on chunks c`, read by the user in the SQL Editor), which proves the opclass matches `<=>`. What stays unproven is Phase 4's ability to profile the RPC from the inside when retrieval is slow.
 - The Phase 3 corpus is NOT durable — prilojenie-6 (55 chunks, fully embedded) exists only because plan 03-02 rebuilt it after finding the hosted database completely empty (0 documents, 0 chunks, 0 storage objects). Nothing guarantees it survives. If plans 03-03+ find no chunks, re-seed from tests/fixtures/prilojenie-6.pdf through createDocument -> createSignedUpload -> PUT -> processDocument, which now embeds inline.
+- ⚠️ OPEN — ANTHROPIC_API_KEY is set NOWHERE (verified 2026-08-21: absent from .env.local, which holds only Supabase / DEFAULT_TENANT_ID / APP_PASSWORD / OPENAI_API_KEY; and not in Vercel). Asked for at 04-02's checkpoint, not yet supplied. Plan 04-08 shipped POST /api/chat complete and type-checked and PROVED Gate 1 live without a key (200 + x-cognexa-generation: skipped, zero generation requests). SEVEN claims stay DEFERRED until the key exists, each listed with its closing command in 04-08-SUMMARY.md § DEFERRED PENDING ANTHROPIC_API_KEY. The load-bearing one: whether claude-sonnet-5 actually emits [[NO_ANSWER_IN_DOCS]] when the excerpts do not answer. Gate 2's MECHANISM is proven offline (04-04, 30 assertions); its TRIGGER is not — and with recall@5 = 0.500 and inverted Bulgarian score populations Gate 2 is the only net for Bulgarian, so an unfired Gate 2 means a confident, fluent, well-cited WRONG answer. Set it in .env.local AND Vercel Production AND Preview.
 
 ## Session Continuity
 
-Last session: 2026-08-21T17:08:02.181Z
-Stopped at: Completed 04-07-PLAN.md
+Last session: 2026-08-21T17:22:05.772Z
+Stopped at: Completed 04-08-PLAN.md
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
