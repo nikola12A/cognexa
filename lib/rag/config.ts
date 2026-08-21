@@ -161,3 +161,64 @@ export const SEARCH_SLIDER_SIMILARITY_STEP = 0.01;
 // --- The exit gate (D-21) ---------------------------------------------------
 export const EVAL_TOP_K = 5;
 export const EVAL_RECALL_AT_5_GATE = 0.8;
+
+// ============================================================================
+// Phase 4 — Chat, citations & the refusal gate
+// (project rule: no call site may inline any of these values)
+// ============================================================================
+
+// --- Gate 2, the prompt-level abstention (D-02) -----------------------------
+// The model is instructed to begin its reply with this EXACT string when the
+// excerpts do not answer the question; the route handler watches the first text
+// deltas for it, swaps in the refusal state and suppresses the citation chips.
+// Chosen so it cannot collide with the citation-marker regex /\[(\d{1,2})\]/ —
+// it contains no digits, so that pattern can never match any part of it.
+// For Bulgarian this is not a backstop: 03-RESULTS.md §3 measured the answerable
+// and unanswerable similarity populations as INVERTED, so the SQL floor (Gate 1)
+// essentially never fires on a Bulgarian question and this marker is the ONLY net.
+export const CHAT_ABSTENTION_MARKER = '[[NO_ANSWER_IN_DOCS]]';
+
+// --- Conversation (D-19, CHAT-05) -------------------------------------------
+// A COUNT, deliberately not a token budget. claude-sonnet-5 ships a tokenizer that
+// produces roughly 1.0-1.35x the tokens of the `cl100k_base` encoder this repo already
+// uses for chunking, so a token cap computed with js-tiktoken is not the cap it claims
+// to be. D-19 calls this "a safety rail, not a design feature"; a count is the honest
+// form of that. 20 messages is ~10 exchanges against a 1M-token context window.
+export const CHAT_MAX_HISTORY_MESSAGES = 20;
+
+// The provider defaults max_tokens to the MODEL CEILING (128,000) when this is
+// omitted, which removes the only hard spend ceiling on the route. Anthropic's own
+// wording: effort is soft guidance, max_tokens is a strict limit. 2000 is generous
+// for a cited RAG answer and leaves headroom for the Sonnet-5 tokenizer inflation.
+export const CHAT_MAX_OUTPUT_TOKENS = 2_000;
+
+// --- Citation rendering (D-15, 04-UI-SPEC §8) --------------------------------
+// A ~500-token Bulgarian chunk is roughly 1100 characters. 240 characters at
+// 12px/1.5 in a 448px chip is about four lines, so three chips stay shorter than
+// the answer they support — which is the stated reason this constant exists.
+// Truncation happens in JavaScript, in the component, never with CSS line-clamp,
+// and never on the server (the full chunk ships in the stream so the expansion
+// needs no second request).
+export const CITATION_SNIPPET_MAX_CHARS = 240;
+
+// --- Chat transcript behaviour (04-UI-SPEC §12) ------------------------------
+// The transcript pins to the bottom while streaming ONLY while the reader is
+// already within this distance of the bottom. Yanking the viewport away from
+// someone reading a citation is how streaming chat UIs become unusable.
+export const CHAT_AUTOSCROLL_THRESHOLD_PX = 64;
+
+// --- The empty state's example questions (04-UI-SPEC §3) ---------------------
+// Evidence-driven, not decoration. Phase 3's strongest measured finding is that
+// retrieval succeeds when the question's wording overlaps the document's and fails
+// when it does not (0.5988-0.6341 for lexically-overlapping questions against a
+// 0.3413 median for paraphrased ones — 03-RESULTS.md §8). The first question typed
+// decides how the demo reads, so these demonstrate the lexical shape that works.
+// The first string is verbatim the question that measured 0.6341, the best
+// similarity recorded anywhere in the project.
+// RECORDED HONESTLY: these are demo-corpus-specific for Milestone 1. Deriving them
+// per corpus is a Milestone 2 job, and this constant is where that change lands.
+export const CHAT_EXAMPLE_QUESTIONS: readonly string[] = [
+  'Какъв е срокът на договора?',
+  'Какви са условията за плащане?',
+  'Какви са задълженията на изпълнителя?',
+] as const;

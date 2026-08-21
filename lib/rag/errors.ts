@@ -14,7 +14,11 @@ export type RagErrorCode =
   // The embeddings provider failed or answered incoherently. 502 like STORAGE: a
   // failing UPSTREAM dependency, not a bad document — reusing EXTRACTION (422) would
   // tell the user their file is unreadable while the real problem is that OpenAI is down.
-  | 'EMBEDDING';
+  | 'EMBEDDING'
+  // The generation provider failed, rate-limited, or has no key. 502 like STORAGE and
+  // EMBEDDING: a failing UPSTREAM dependency, not a bad document. Reusing EMBEDDING
+  // would tell the operator their vectors are broken when Anthropic is the one down.
+  | 'GENERATION';
 
 const STATUS_BY_CODE: Record<RagErrorCode, number> = {
   CONFIG: 500,
@@ -27,6 +31,7 @@ const STATUS_BY_CODE: Record<RagErrorCode, number> = {
   EXTRACTION: 422,
   CONFLICT: 409,
   EMBEDDING: 502,
+  GENERATION: 502,
 };
 
 export function toHttpStatus(code: RagErrorCode): number {

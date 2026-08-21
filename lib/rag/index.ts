@@ -26,11 +26,21 @@ export {
   MIN_CHARS_PER_PAGE,
   PROCESSING_STALE_AFTER_MS,
   DOCUMENTS_POLL_INTERVAL_MS,
+  LANGUAGE_CYRILLIC_RATIO,
   MIN_SIMILARITY,
   SEARCH_DEFAULT_TOP_K,
   SEARCH_MIN_TOP_K,
   SEARCH_MAX_TOP_K,
   SEARCH_MAX_QUERY_CHARS,
+  // Phase 4 — chat, citations, refusal. Route handlers import these from the
+  // barrel; client components keep importing @/lib/rag/config directly, because
+  // the barrel re-exports `server-only` modules.
+  CHAT_ABSTENTION_MARKER,
+  CHAT_MAX_HISTORY_MESSAGES,
+  CHAT_MAX_OUTPUT_TOKENS,
+  CITATION_SNIPPET_MAX_CHARS,
+  CHAT_AUTOSCROLL_THRESHOLD_PX,
+  CHAT_EXAMPLE_QUESTIONS,
 } from './config';
 export type { AllowedMimeType } from './config';
 
