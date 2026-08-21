@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-06-PLAN.md
-last_updated: "2026-08-21T17:07:29.041Z"
+stopped_at: Completed 04-07-PLAN.md
+last_updated: "2026-08-21T17:08:02.186Z"
 progress:
   total_phases: 4
   completed_phases: 3
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11
 
 ## Performance Metrics
 
@@ -65,6 +65,7 @@ Plan: 6 of 11
 | Phase 04 P04 | 5min | 2 tasks tasks | 6 files files |
 | Phase 04 P05 | 8min | 3 tasks | 4 files |
 | Phase 04 P06 | 10min | 3 tasks tasks | 5 files files |
+| Phase 04 P07 | 6min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -174,6 +175,13 @@ Recent decisions affecting current work:
 - [Phase 04]: SEVENTH occurrence of prescribed-prose-defeats-its-own-grep: 04-06's rule-3 text ('Every sentence that states a fact...') broke the plan's own lowercase case-sensitive grep. Reworded to 'End every sentence that states a fact...', meaning identical, grep never weakened
 - [Phase 04]: CHAT-06/CHAT-07/LANG-01/LANG-04 left PENDING after 04-06 despite being its frontmatter requirements — nothing calls buildRagPrompt(), so no prompt is assembled, no document text reaches a model and no answer is written in any language. Sixth instance of the primitives-then-observability precedent
 - [Phase 04]: The deviation from Anthropic's tool-result guidance for untrusted content now lives in lib/rag/prompt/context.ts's docblock with the escalation path named, not only in the plan — so it survives independently of the planning documents
+- [Phase 04]: The rehype marker test drives the REAL unified pipeline (unified + remark-parse + remark-gfm + remark-rehype) rather than the plan's hand-built-hast fallback — those four resolve as transitive deps of react-markdown@10 while rehype-stringify does NOT, so the markdown is genuinely parsed and the pre>code / inline-code nestings under test are the exact ones react-markdown hands the plugin at runtime; assertions are on node structure instead of a serialised HTML string
+- [Phase 04]: AnswerBody imports detectLanguage from @/lib/rag/text/language directly — a THIRD module added to the client-direct-import convention alongside config and messages. Safe by the same test: language.ts imports only ../config and neither carries a server-only guard. The clean production build is what proves it, since a server-only module in a client bundle is a hard build error
+- [Phase 04]: The citation chip is a container div holding TWO SIBLING buttons, not the contract's literal shape — a clickable chip body containing an expansion button is a nested button (invalid HTML), and the alternative container-with-onClick is banned outright by the phase accessibility contract. Body button carries rows 1-2 and onToggleActive; toggle button carries row 3 and onToggleExpanded
+- [Phase 04]: The unmatched-ordinal hallucination guard lives in the rehype plugin, never in a branch inside CitationMarker — the component is only ever mounted for an ordinal that HAS a matching citation, so the guard cannot be defeated by styling. Proven by execution: validOrdinals [1,2] against 'Няма клауза за [9] предсрочно прекратяване [17].' yields zero marker elements and a byte-identical paragraph
+- [Phase 04]: CHAT-02 and CHAT-03 left PENDING after 04-07 despite being its frontmatter requirements — the six files render an answer and its evidence but nothing produces either: no /api/chat route handler, no useChat, no /chat route, no MessageTurn mounting them. Sixth instance of the primitives-then-observability precedent (EXT-04/CHUNK-01, EMB-01/EMB-03, CHAT-02/CHAT-04 after 04-01, CHAT-01 after 04-03, CHAT-03/CHAT-04 after 04-04, CHAT-01/CHAT-04 after 04-05)
+- [Phase 04]: Occurrences EIGHT through TWELVE of prescribed-prose-defeats-its-own-grep, all five in plan 04-07: the AnswerBody docblock's rehype-raw, aria-live and href; CitationChip's line-clamp; SourcesPanel's score word. Every one was a rule the plan mandated in prose AND forbade by grep in the same task. All reworded with meaning and measured numbers preserved; no grep weakened. The pattern is now the single most reliable defect in this project's plans
+- [Phase 04]: The plan's repo-wide verification 'grep -rn rehype-raw . returns nothing' is unsatisfiable by construction — the string lives in 04-07-PLAN.md and 04-UI-SPEC.md, both committed, plus node_modules. Verified as intended with git grep over lib app components package.json package-lock.json, which returns nothing: the dependency is not installed and no source file references it
 
 ### Pending Todos
 
@@ -211,8 +219,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-21T17:07:29.037Z
-Stopped at: Completed 04-06-PLAN.md
+Last session: 2026-08-21T17:08:02.181Z
+Stopped at: Completed 04-07-PLAN.md
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
