@@ -47,7 +47,7 @@ export const MESSAGES = {
     'Качените документи не съдържат отговор на този въпрос, затова няма да отговоря по памет.',
   chatRefusalRephraseHint:
     'Опитайте да преформулирате въпроса с думите, които се използват в самия документ — например точния термин или заглавието на раздела.',
-  chatRefusalSearchLink: 'Провери в Търсене',
+  chatRefusalSearchLink: 'Потърси сам в документите',
   chatSourceUncited: 'не е цитиран',
   chatCitationExpand: 'Покажи цялата',
   chatCitationCollapse: 'Скрий',

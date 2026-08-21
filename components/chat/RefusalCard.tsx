@@ -30,10 +30,23 @@ import { MESSAGES } from '@/lib/rag/messages';
  * fails when it does not, so the hint turns that finding into a behaviour that
  * measurably helps the next attempt.
  *
- * The „Провери в Търсене" escape hatch is neutral, not the brand colour — it is
- * an escape hatch, not the primary action, and the brand-colour list stays at
- * three uses. It is a live destination: the search page reads `q` and pre-fills
- * the panel with the same question.
+ * The escape hatch is an OUTLINE control — a border and padding, no rule under
+ * the text. That form is load-bearing, not decoration. Shipped first as a bare
+ * text link with a rule beneath it, it sat on screen beside a header nav entry
+ * whose label shared its keyword and wore that same rule; a human tester and
+ * an automated selector independently followed the wrong one. Bordered reads as
+ * "an action about this message", bare text reads as navigation, and that
+ * distinction survives any future wording. It stays neutral rather than taking
+ * the brand colour: it is an escape hatch, not the primary action, and the
+ * brand-colour list stays at three uses.
+ *
+ * Its copy invites the reader to look for themselves rather than promising to
+ * reveal what was retrieved, because rule 4 above forbids the two gates from
+ * reading differently and the floor gate has zero rows to show. A label offering
+ * to display the findings would be false in exactly that half of the cases.
+ *
+ * It is a live destination: the search page reads `q` and pre-fills the panel
+ * with the same question.
  *
  * Copy is imported from `@/lib/rag/messages` directly; the package barrel above
  * it re-exports server-only code and cannot enter a client bundle.
@@ -72,7 +85,7 @@ export default function RefusalCard({ question }: { question: string }) {
 
       <Link
         href={`/search?q=${encodeURIComponent(question)}`}
-        className="mt-4 inline-block rounded text-sm text-neutral-700 underline underline-offset-4 transition-colors hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        className="mt-4 inline-block rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
         {MESSAGES.chatRefusalSearchLink}
       </Link>
