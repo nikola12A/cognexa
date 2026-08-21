@@ -46,19 +46,21 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 | **Supabase (Postgres + pgvector + Storage)** | Platform | 🔒 LOCKED | DB, vector search, blobs | Locked. |
 | **`@supabase/supabase-js`** | `2.112.2` | ✅ CHOSEN | DB + Storage client | Stay on the `2.x` `latest` tag. **Do not use `3.0.0-next.x`** — it is a `next` prerelease, not GA. |
 | **pgvector** | `0.8.x` on Supabase (upstream latest `0.8.6`) | 🔒 LOCKED (ext) | Vector type + HNSW | Verify on your project: `select extversion from pg_extension where extname = 'vector';`. Need ≥ 0.7.0 for HNSW+`halfvec`; 0.8.0 adds iterative index scans (matters once you filter by `tenant_id`). **Confidence MEDIUM on the exact minor Supabase ships.** |
-| **Claude `claude-sonnet-5`** | API ID `claude-sonnet-5` | 🔒 LOCKED | Answer generation | Verified live in the model catalog: 1M context, 128k max output, $3/$15 per MTok (**introductory $2/$10 through 2026-08-31**). Adaptive thinking supported; `effort` defaults to **`high`** on the Claude API. |
+| **Claude `claude-sonnet-5`** | API ID `claude-sonnet-5` | 🔒 LOCKED | Answer generation | Verified live in the model catalog: 1M context, 128k max output, $2/$10 per MTok (listed price, verified 2026-08-21). Adaptive thinking supported; `effort` defaults to **`high`** on the Claude API. |
 | **OpenAI `text-embedding-3-small`** | 1536 dims | 🔒 LOCKED | Embeddings | Locked. Verified limits: **8192 input tokens per item, up to 2048 items per request, 300,000 tokens total per request.** |
 | **`openai`** | `7.4.0` | ✅ CHOSEN | Embeddings client | Official SDK. `engines: node >=22` — set Vercel Node runtime to 22.x. Only used for `embeddings.create`. |
 ### Supporting Libraries
 | Library | Version | Status | Purpose | Notes |
 |---|---|---|---|---|
 | **`unpdf`** | `1.8.0` | ✅ CHOSEN | PDF → text | 2.1 MB unpacked, **zero runtime dependencies**. Bundles a Rolldown-built serverless PDF.js (v5.6.205) with `Promise.withResolvers`/`FinalizationRegistry` polyfills. Works on Node, Vercel Functions, Cloudflare Workers. |
-| **`ai`** | `7.0.56` | ✅ CHOSEN | Streaming orchestration | `streamText`, `createUIMessageStream`, `createUIMessageStreamResponse`. |
-| **`@ai-sdk/anthropic`** | `4.0.34` | ✅ CHOSEN | Claude provider for AI SDK | Provider docs explicitly list `claude-sonnet-5`. `effort`/`thinking` go through `providerOptions.anthropic`. |
-| **`@ai-sdk/react`** | `4.0.59` | ✅ CHOSEN | `useChat` hook | Peer: react `^19.2.1`. |
+| **`ai`** | `7.0.73` | ✅ CHOSEN | Streaming orchestration | `streamText`, `createUIMessageStream`, `createUIMessageStreamResponse`. |
+| **`@ai-sdk/anthropic`** | `4.0.40` | ✅ CHOSEN | Claude provider for AI SDK | Provider docs explicitly list `claude-sonnet-5`. `effort`/`thinking` go through `providerOptions.anthropic`. |
+| **`@ai-sdk/react`** | `4.0.76` | ✅ CHOSEN | `useChat` hook | Peer: react `^19.2.1`. Depends on ai@7.0.73 EXACTLY — do not pin ai lower or the tree duplicates it. |
 | **`js-tiktoken`** | `1.0.21` | ✅ CHOSEN | Token counting for chunking | Pure JS (no WASM/native) → safe in serverless. `cl100k_base` is the tokenizer for `text-embedding-3-*`. **This is the single most important non-obvious dependency for a Bulgarian corpus** — see "Bulgarian tokenization" below. |
 | **`zod`** | `4.4.3` | ✅ CHOSEN | Input validation on route handlers | AI SDK v7 peer-accepts `^3.25.76 \|\| ^4.1.8`. Use v4. |
 | **`react-markdown`** | `10.1.0` | ✅ CHOSEN | Render Claude's markdown answer | Peer: react `>=18`. Only needed for the chat bubble. |
+| **remark-gfm** | 4.0.1 | ✅ CHOSEN | Markdown tables in the streamed answer | Without it a model-emitted table renders as literal pipe lines. Verified with react-markdown@10. |
+| **unist-util-visit** | 5.1.0 | ✅ CHOSEN | The [n] citation-marker rehype plugin | Splits text nodes after parsing; a raw-string regex corrupts code fences. |
 ### Development Tools
 | Tool | Version | Purpose | Notes |
 |---|---|---|---|
@@ -134,8 +136,8 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 | Package | Compatible with | Notes |
 |---|---|---|
 | `next@16.3.0` | `react@^19.0.0`, `node >=20.9.0` | Use **Node 22.x** on Vercel — `openai@7` requires `>=22`. |
-| `@ai-sdk/react@4.0.59` | `react ^18 \|\| ~19.0.1 \|\| ~19.1.2 \|\| ^19.2.1` | **React must be ≥ 19.2.1.** `19.2.8` satisfies. |
-| `ai@7.0.56` / `@ai-sdk/anthropic@4.0.34` | `zod ^3.25.76 \|\| ^4.1.8` | Both share `@ai-sdk/provider@4.0.6` / `provider-utils@5.0.23` — keep `ai` and the provider version-aligned or you get duplicate-provider type errors. |
+| `@ai-sdk/react@4.0.76` | `react ^18 \|\| ~19.0.1 \|\| ~19.1.2 \|\| ^19.2.1` | **React must be ≥ 19.2.1.** `19.2.8` satisfies. |
+| `ai@7.0.73` / `@ai-sdk/anthropic@4.0.40` | `zod ^3.25.76 \|\| ^4.1.8` | Both share `@ai-sdk/provider@4.0.6` / `provider-utils@5.0.23` — keep `ai` and the provider version-aligned or you get duplicate-provider type errors. |
 | `openai@7.4.0` | `node >=22.0.0` | Set the Vercel Node.js version explicitly. |
 | `pdfjs-dist@6` | `node >=22.13` | Irrelevant if you use `unpdf` — noted so nobody adds it "just to be safe." |
 | `pgvector 0.7+` | `vector` ≤ 2000 dims for HNSW | 1536 fits with margin. |
