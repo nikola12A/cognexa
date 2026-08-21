@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { safeNextPath } from '@/lib/auth/redirect';
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
@@ -18,8 +19,8 @@ export default function LoginPage() {
         body: JSON.stringify({ password }),
       });
       if (res.ok) {
-        window.location.href =
-          new URLSearchParams(window.location.search).get('next') ?? '/documents';
+        const requested = new URLSearchParams(window.location.search).get('next');
+        window.location.href = safeNextPath(requested);
         return;
       }
       const data = (await res.json().catch(() => null)) as { error?: string } | null;

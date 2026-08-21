@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE, sessionToken, timingSafeEqual } from '@/lib/auth/gate';
+import { buildNextParam } from '@/lib/auth/redirect';
 
 const PUBLIC_PATHS = new Set(['/login', '/api/auth/login']);
 
 export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
   if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
 
   const password = process.env.APP_PASSWORD;
@@ -21,7 +22,7 @@ export async function middleware(req: NextRequest) {
   }
   const url = req.nextUrl.clone();
   url.pathname = '/login';
-  url.search = `?next=${encodeURIComponent(pathname)}`;
+  url.search = `?next=${encodeURIComponent(buildNextParam(pathname, search))}`;
   return NextResponse.redirect(url);
 }
 
