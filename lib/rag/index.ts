@@ -126,6 +126,10 @@ export type { PromptEnvelope, PromptSegment, PromptSegmentId } from './prompt';
 // formatContextBlock is exported so the lib/ai/ lift has a named seam to grab.
 export { formatContextBlock } from './prompt/context';
 
+// --- Generation (Phase 4). The pump is server-only; the marker machine is pure. ---
+export { pumpWithAbstentionGate, classifyGenerationError } from './chat/pump';
+export { createAbstentionState, pushDelta, finishStream } from './chat/marker';
+
 export type {
   DocumentRow,
   DocumentInsert,
