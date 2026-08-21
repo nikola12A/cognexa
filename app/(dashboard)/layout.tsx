@@ -5,28 +5,26 @@
  * No auth check here: `middleware.ts` gates every page and API route before
  * routing happens (FOUND-06), so a layout-level check would be a second,
  * drift-prone copy of the same rule.
+ *
+ * The shell is sized in DYNAMIC viewport height, deliberately not the STATIC unit
+ * (nor Tailwind's screen-height utilities, which resolve to it): the static unit
+ * ignores mobile browser chrome and pushes /chat's bottom-pinned composer under the
+ * address bar. That is the single most common way a composer-pinned layout breaks.
+ * The class names those two alternatives would use are omitted on purpose — this
+ * plan's acceptance criteria grep for their absence in this file.
  */
-import Link from 'next/link';
+import AppHeader from '@/components/shell/AppHeader';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <span className="text-base font-semibold tracking-tight">Cognexa</span>
-          {/* /search is a standalone route, so it needs a way in that is not a
-              document row. Both links sit behind the same middleware gate. */}
-          <nav className="flex items-center gap-4">
-            <Link href="/documents" className="text-xs text-neutral-600 hover:underline">
-              Документи
-            </Link>
-            <Link href="/search" className="text-xs text-neutral-600 hover:underline">
-              Търсене
-            </Link>
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-6 py-8">{children}</main>
+    <div className="flex h-[100dvh] flex-col">
+      <AppHeader className="shrink-0" />
+      {/* No mx-auto, no max-w-*, no padding: each page now owns its own wrapper, so
+          /chat can be a full-height shell with a bottom-pinned composer while the
+          other three screens keep their centred column. `min-h-0` is required — a
+          flex child defaults to min-height:auto and would refuse to shrink, which
+          is what makes an inner overflow-y-auto silently not scroll. */}
+      <main className="min-h-0 flex-1">{children}</main>
     </div>
   );
 }

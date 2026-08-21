@@ -23,16 +23,23 @@ export const metadata = { title: 'Търсене · Cognexa' };
 export default async function SearchPage() {
   const documents = await listDocuments();
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Търсене в базата знания</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Само извличане — без AI отговор. Резултатите показват близостта на всяка част.
-        </p>
+    // The centred column moved OUT of app/(dashboard)/layout.tsx and down into each
+    // page, so /chat can be a full-height shell. The consequence, stated so nobody
+    // "fixes" it later: this screen scrolls an inner container, not the document body.
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-4xl px-6 py-8">
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Търсене в базата знания</h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              Само извличане — без AI отговор. Резултатите показват близостта на всяка част.
+            </p>
+          </div>
+          <SearchPanel
+            documents={documents.map((d) => ({ id: d.id, title: d.title, status: d.status }))}
+          />
+        </div>
       </div>
-      <SearchPanel
-        documents={documents.map((d) => ({ id: d.id, title: d.title, status: d.status }))}
-      />
     </div>
   );
 }
