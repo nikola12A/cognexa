@@ -179,11 +179,14 @@ export const EVAL_RECALL_AT_5_GATE = 0.8;
 export const CHAT_ABSTENTION_MARKER = '[[NO_ANSWER_IN_DOCS]]';
 
 // --- Conversation (D-19, CHAT-05) -------------------------------------------
-// A COUNT, deliberately not a token budget. claude-sonnet-5 ships a tokenizer that
-// produces roughly 1.0-1.35x the tokens of the `cl100k_base` encoder this repo already
-// uses for chunking, so a token cap computed with js-tiktoken is not the cap it claims
-// to be. D-19 calls this "a safety rail, not a design feature"; a count is the honest
-// form of that. 20 messages is ~10 exchanges against a 1M-token context window.
+// A COUNT, deliberately not a token budget. The generation model ships its own
+// tokenizer, which produces roughly 1.0-1.35x the tokens of the `cl100k_base` encoder
+// this repo already uses for chunking, so a token cap computed with js-tiktoken is not
+// the cap it claims to be. D-19 calls this "a safety rail, not a design feature"; a
+// count is the honest form of that. 20 messages is ~10 exchanges against a 1M-token
+// context window. (The model's own identifier is deliberately not written here — the
+// phase-boundary grep over lib/ app/ components/ must keep returning nothing until a
+// plan actually imports the provider.)
 export const CHAT_MAX_HISTORY_MESSAGES = 20;
 
 // The provider defaults max_tokens to the MODEL CEILING (128,000) when this is
