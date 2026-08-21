@@ -21,9 +21,19 @@ export const dynamic = 'force-dynamic';
 /**
  * POST /api/search — EMB-05 / EMB-06.
  *
- * RETRIEVAL ONLY. The generation model does not enter this project until Phase 4,
- * and that boundary is the point: a bad answer in Phase 4 is then unambiguously a
- * GENERATION problem, not a retrieval one. Do not add a generation call to this file.
+ * RETRIEVAL ONLY, PERMANENTLY. Do not add a generation call to this file, and do not
+ * merge chat into it.
+ *
+ * The original justification — "a bad answer in Phase 4 is then unambiguously a
+ * generation problem" — is RETIRED: it depended on passing the Phase 3 exit gate, and
+ * the gate failed (recall@5 = 0.500 against 0.8) and was accepted as a recorded failure.
+ * The rule survives its justification, and the replacement one is stronger: with
+ * retrieval finding the right chunk about half the time, this route is the project's
+ * ONLY clean instrument for telling a retrieval failure apart from a generation failure.
+ * The moment it can generate, that instrument is gone.
+ *
+ * /chat lives at app/api/chat/route.ts. This file stays free of the generation provider,
+ * and tests/llm-boundary.test.mjs asserts it.
  */
 const BodySchema = z.object({
   query: z.string().trim().min(1).max(SEARCH_MAX_QUERY_CHARS),
