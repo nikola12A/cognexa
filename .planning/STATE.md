@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-08-21T16:45:44.377Z"
+stopped_at: Completed 04-05-PLAN.md
+last_updated: "2026-08-21T16:57:02.465Z"
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 26
-  completed_plans: 17
+  completed_plans: 19
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 3 of 11
+Plan: 5 of 11
 
 ## Performance Metrics
 
@@ -62,6 +62,8 @@ Plan: 3 of 11
 | Phase 03 P06 | 95min | 2 tasks | 16 files |
 | Phase 04 P01 | 5min | 3 tasks | 9 files |
 | Phase 04 P03 | 7min | 2 tasks | 7 files |
+| Phase 04 P04 | 5min | 2 tasks tasks | 6 files files |
+| Phase 04 P05 | 8min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -155,6 +157,17 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-03 hit the prescribed-docblock-defeats-its-own-grep trap TWICE more (layout.tsx spelling out h-screen/100vh, format-pages.ts spelling out the rag barrel path) — instances three and four in this project. Both reworded, meaning preserved. This is now a planning-time smell, not an execution surprise
 - [Phase 04]: CHAT-01 left Pending after 04-03 despite being in the plan's requirements frontmatter — the plan ships no chat UI and /chat returns 404 (observed). Same precedent as EXT-04/CHUNK-01 in phase 2 and EMB-01/EMB-03 in phase 3: primitives land in one plan, the requirement closes where it becomes observable
 - [Phase 04]: /search?q= verified END TO END against a running dev server through the real middleware password gate, not inferred from source: q=тест renders тест in the textarea with counter 4 / 1000, and a 1500-char q is clamped to exactly 1000 by the SEARCH_MAX_QUERY_CHARS slice (maxLength does not clamp an initial value)
+- [Phase 04]: Citation carries NO retrieval-score field, enforced by the TYPE not by discipline — and the test asserts `'similarity' in c === false` rather than `=== undefined`, because a `{ ...chunk }` spread would pass the weaker check. REQUIREMENTS bans numeric confidence, and the scores are not comparable across question languages (BG 0.30-0.49, EN 0.11-0.33), so one displayed number would mean two things
+- [Phase 04]: extractCitedOrdinals deliberately does NOT skip code fences — that is the render-time rehype plugin's job after markdown parsing, and applying it here would mislabel an ordinal that is legitimately cited elsewhere in the same answer as „не е цитиран"
+- [Phase 04]: lib/rag/chat/marker.ts imports NOTHING at all — not the streaming SDK, not config. The marker arrives as a parameter, which keeps config.ts its single owner and lets the test drive a short synthetic marker to prove the machine rather than a tuned constant
+- [Phase 04]: SIXTH occurrence of the prescribed-docblock-defeats-its-own-grep trap — 04-04's marker.ts docblock carried the word its own `grep -rn "similarity" lib/rag/chat/` verification forbids; types.ts had the same defect and was pre-empted at authoring time. Both reworded to "score populations"/"retrieval-score field", measured numbers and reasoning preserved, greps never weakened. This is now a planning-time smell: when a plan prescribes BOTH a docblock and a grep forbidding a word, the docblock is what gets it wrong
+- [Phase 04]: CHAT-03/CHAT-04 left PENDING after 04-04 despite being its frontmatter requirements — the plan builds Gate 2's decision logic and the ordinal map, but no answer exists, nothing renders a citation, and the "does not call Claude at all" clause belongs to Gate 1 in a different plan. Fifth instance of the precedent (EXT-04/CHUNK-01, EMB-01/EMB-03, CHAT-02/CHAT-04 after 04-01, CHAT-01 after 04-03)
+- [Phase 04]: Gate 2's MECHANISM is now proven offline (30 assertions, no key, no network) but whether claude-sonnet-5 actually emits the marker when it should is untested and untestable until a plan calls the provider. That measurement is the most important thing left in phase 4: at recall@5 0.500 with inverted BG score populations, a model that answers from the wrong chunk instead of abstaining produces a confident, fluent, well-cited WRONG answer
+- [Phase 04]: The four dependency-free chat components ship UNWIRED — /chat still 404s, so CHAT-01 and CHAT-04 stay Pending after 04-05. Fourth instance of the project's primitives-then-observability precedent (EXT-04/CHUNK-01, EMB-01/EMB-03, CHAT-02/CHAT-04 after 04-01)
+- [Phase 04]: StageIndicator.tsx contains the string 'accent' ZERO times — it has no interactive element, so no focus ring, and the neutrality rule is enforced by absence rather than by a comment a later edit could ignore. The plan's own prescribed sentence ('never accent and never blue') would have broken the plan's own grep
+- [Phase 04]: Sixth occurrence of prescribed-prose-defeats-its-own-grep, and the second where the plan warned in advance: StageIndicator (accent/blue), RefusalCard (destructive/red-/role=alert) and the exact message-key LINE COUNTS in RefusalCard (4) and ChatEmptyState (6) all forced rewording. Meaning preserved, no grep weakened
+- [Phase 04]: The composer's text value is LIFTED to ChatPanel, not held locally — @ai-sdk/react@4's useChat has no input/handleInputChange (a removed pre-v5 API) and the ChatEmptyState example chips must be able to fill the box
+- [Phase 04]: 'Centred in the transcript area' implemented as the transcript column being mx-auto with the empty-state content left-aligned — the UI contract's own chip container carries no justify-center/items-center, so visual centring was never specified. Flagged as a reversible judgement call
 
 ### Pending Todos
 
@@ -192,8 +205,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-21T16:45:44.373Z
-Stopped at: Completed 04-03-PLAN.md
+Last session: 2026-08-21T16:57:02.461Z
+Stopped at: Completed 04-05-PLAN.md
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
