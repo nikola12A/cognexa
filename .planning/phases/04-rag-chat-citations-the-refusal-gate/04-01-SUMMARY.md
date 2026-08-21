@@ -90,6 +90,8 @@ Each task was committed atomically:
 3. **Task 3: The Bulgarian Phase 4 copy set and the Tailwind v4 design tokens** — `6a8a102` (feat)
 4. **Follow-up: keep the phase-boundary grep clean** — `6955630` (fix, see Deviation 2)
 
+**Plan metadata:** `33b3054` (docs: complete plan)
+
 ## Files Created/Modified
 
 - `package.json` — six exact-pinned dependencies; the three chat script aliases after `eval:retrieval`
