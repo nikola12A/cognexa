@@ -1,7 +1,7 @@
 ---
 phase: 4
 slug: rag-chat-citations-the-refusal-gate
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-08-21
@@ -81,7 +81,7 @@ No other icon may be added in this phase. The send control is a **text button**,
 
 ## Spacing Scale
 
-Declared values — **multiples of 4 only**:
+Declared values — **the rule is "multiples of 4"**, not a fixed seven-value list. The eight named tokens below are the working set for this phase:
 
 | Token | Value | Tailwind | Usage in this phase |
 |-------|-------|----------|---------------------|
@@ -97,7 +97,7 @@ Declared values — **multiples of 4 only**:
 **Exceptions: none.** Every spacing value in Phase 4 components must come from this table.
 
 Notes that keep the table honest:
-- **44px minimum touch target** on the send button and on any tappable control that is not inline prose — `min-h-11` (44 = 4×11, already on the scale, so this is not an exception).
+- **44px minimum touch target** on the send button and on any tappable control that is not inline prose — `min-h-11` (44 is a valid multiple of 4, though it is not one of the eight named tokens above; it is a minimum constraint, not a spacing value, so it is not an exception to the scale).
 - **Border widths and focus-ring widths are line weights, not spacing**, and are excluded: `border` (1px), `border-l-4` (4px), `ring-2` (2px).
 - **Border radii are excluded**: `rounded-lg` (8px) for controls, `rounded-xl` (12px) for cards, `rounded-2xl` (16px) for the user turn, `rounded-full` for the pulse dot.
 - **Shipped Phase 1–3 code violates this scale** in places (`px-2.5` = 10px, `py-1.5` = 6px, `py-0.5` = 2px, `gap-1.5` = 6px in `StatusPill.tsx` / `DocumentList.tsx` / `SearchPanel.tsx`). This contract **deliberately supersedes those values for new Phase 4 components** and does not require retrofitting Phases 1–3. Any Phase 4 component that reaches for a `.5` step is a contract violation.
@@ -543,11 +543,13 @@ Every component in this phase is hand-written from the Tailwind utilities declar
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS (FLAG — non-blocking, recorded below)
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-08-21 — `gsd-ui-checker`, 6/6 dimensions, 1 non-blocking FLAG.
+
+**The FLAG, recorded rather than dropped:** the checker's literal reference set for the spacing dimension is `(4, 8, 16, 24, 32, 48, 64)`, which does not contain `12` — the value this contract declares as the `base` token. It is a multiple of 4 and the checker's own worked example for that dimension recommends 12px as a valid value, so it was not treated as a violation. Both of the checker's cosmetic recommendations were applied to this file after approval: the scale is now stated as "multiples of 4" rather than a fixed list, and the 44px touch-target note no longer claims 44 is one of the named tokens.
