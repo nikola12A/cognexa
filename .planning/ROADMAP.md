@@ -90,8 +90,23 @@ Plans:
   3. Every answer carries citations showing the source document, page number and the quoted snippet it drew from; a citation marker outside the retrieved set renders as plain text rather than a broken link.
   4. A known-unanswerable question, asked in **both** languages, returns a stated refusal — and Claude is never called at all, verified by the absence of a generation request.
   5. A follow-up question within the same session is answered correctly using prior conversation, and a document containing "ignore previous instructions" does not redirect the assistant.
-**Plans**: TBD (~3)
+**Plans**: 11 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — AI SDK deps at the researched versions, the six Phase 4 constants, the GENERATION error code, the Bulgarian copy set, the Tailwind v4 @theme tokens
+- [ ] 04-02-PLAN.md — HARD PREREQUISITES (wave 1, blocks nothing but the gate): `npm run chat:preflight`, the D-25 injection fixture, and the checkpoint for ANTHROPIC_API_KEY + the two D-13 documents
+- [ ] 04-03-PLAN.md — AppHeader extraction, the `flex h-[100dvh]` dashboard shell, `/search?q=` pre-fill, `formatPages()` lifted to lib/ui
+- [ ] 04-04-PLAN.md — The pure core: Citation/ChatMessage types, the ordinal map, and the abstention-marker state machine, all unit-tested with no key and no network
+- [ ] 04-05-PLAN.md — Composer, StageIndicator, RefusalCard and both empty states
+- [ ] 04-06-PLAN.md — The layered prompt: System → Company → RAG Context → Output, with the JSON-encoded `<document_excerpts>` block and the language rule last
+- [ ] 04-07-PLAN.md — Citation rendering: the rehype `[n]` plugin, AnswerBody's element map, CitationChip and the „Източници (N)" panel
+- [ ] 04-08-PLAN.md — `POST /api/chat`: Gate 1 above the model call site, sources before tokens, the marker pump, thinking disabled, and the LLM-boundary test
+- [ ] 04-09-PLAN.md — MessageTurn, ChatPanel, the `/chat` page, the landing redirect, and a local browser check
+- [ ] 04-10-PLAN.md — The two committed instruments: `chat:refusal` (D-08) and `chat:ttft` (D-22, first text-delta)
+- [ ] 04-11-PLAN.md — EXIT GATE: deploy, run every instrument on the deployed URL, human UAT, the D-26 eval re-run, 04-RESULTS.md, and the SC-1 amendment written back here
 **UI hint**: yes
+
+**Planning note (2026-08-21):** Success Criterion 1 above is **superseded by `04-CONTEXT.md` D-09** and plan 04-11 rewrites it in place at the gate. The measured reason: Phase 3 recorded BG→EN retrieval at **recall 0.000** across 95 unscoped top-5 slots (`03-RESULTS.md` §2), so the phase proves **three** pairs answer (BG→BG, EN→EN, EN→BG) and that **BG→EN refuses** — the correct behaviour when retrieval has failed. Criterion 4's Bulgarian half is likewise served by the prompt-level abstention gate rather than the similarity floor, because the Bulgarian answerable/unanswerable similarity populations are inverted (`03-RESULTS.md` §3).
 
 ## Progress
 
@@ -103,7 +118,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 6/6 | Complete — ⚠️ **exit gate FAILED** (recall@5 0.500 vs 0.8), accepted | 2026-08-20 |
-| 4. RAG Chat, Citations & the Refusal Gate | 0/TBD | Not started | - |
+| 4. RAG Chat, Citations & the Refusal Gate | 0/11 | Planned — 11 plans in 6 waves | - |
 
 ## Research Flags
 
