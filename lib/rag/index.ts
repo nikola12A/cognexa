@@ -114,6 +114,12 @@ export { embedQuery } from './embed/query';
 export { searchChunks } from './retrieve';
 export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/types';
 
+// --- Citations (Phase 4) -----------------------------------------------------
+// Pure and I/O-free. Client components still import '@/lib/rag/citations'
+// directly rather than through this barrel, for the reason stated above: the
+// barrel re-exports modules that are guarded to the server.
+export { buildCitations, extractCitedOrdinals } from './citations';
+
 export type {
   DocumentRow,
   DocumentInsert,
@@ -123,3 +129,8 @@ export type {
   MatchChunksArgs,
   MatchChunksResult,
 } from './store/client';
+
+// The chat contract shared by the route handler and the client. `export type` only,
+// so it is erased at compile time and re-exporting it here pulls nothing new into
+// any bundle.
+export type { Citation, ChatMessage } from './chat/types';
