@@ -1,4 +1,4 @@
-import { listDocuments } from '@/lib/rag';
+import { listDocuments, SEARCH_MAX_QUERY_CHARS } from '@/lib/rag';
 import SearchPanel from '@/components/search/SearchPanel';
 
 // The document filter's options must reflect uploads made seconds ago.
@@ -20,7 +20,16 @@ export const metadata = { title: 'Търсене · Cognexa' };
  *
  * middleware.ts already gates this path — its matcher covers everything.
  */
-export default async function SearchPage() {
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  // Next.js 16: searchParams is a Promise and must be awaited, exactly like `params`
+  // in documents/[id]/page.tsx. D-06 — the chat refusal links here with the same
+  // question, so the operator can see the raw retrieval in one click. Without this
+  // parameter that link is a dead end.
+  const { q } = await searchParams;
   const documents = await listDocuments();
   return (
     // The centred column moved OUT of app/(dashboard)/layout.tsx and down into each
@@ -37,6 +46,9 @@ export default async function SearchPage() {
           </div>
           <SearchPanel
             documents={documents.map((d) => ({ id: d.id, title: d.title, status: d.status }))}
+            // The slice is deliberate: `?q=` is attacker-controllable in principle and
+            // the textarea's maxLength does not clamp an INITIAL value, only typing.
+            initialQuery={typeof q === 'string' ? q.slice(0, SEARCH_MAX_QUERY_CHARS) : ''}
           />
         </div>
       </div>

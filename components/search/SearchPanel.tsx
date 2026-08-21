@@ -10,6 +10,7 @@ import {
   SEARCH_SLIDER_MAX_SIMILARITY,
   SEARCH_SLIDER_SIMILARITY_STEP,
 } from '@/lib/rag/config';
+import { formatPages } from '@/lib/ui/format-pages';
 import type { RetrievedChunk } from '@/lib/rag';
 
 /**
@@ -26,16 +27,21 @@ import type { RetrievedChunk } from '@/lib/rag';
 
 type DocumentOption = { id: string; title: string; status: string };
 
-/** D-10. `—` when the format has no pages at all (DOCX/TXT/MD), a single page when
- *  the chunk sits inside one, and a range when it spans several. */
-function formatPages(pageFrom: number | null, pageTo: number | null): string {
-  if (pageFrom === null) return '—';
-  if (pageTo === null || pageFrom === pageTo) return `стр. ${pageFrom}`;
-  return `стр. ${pageFrom}–${pageTo}`;
-}
+// D-10's page formatting was LIFTED to @/lib/ui/format-pages (imported above), not
+// copied: the chat citation chip needs the identical `—` / single-page / range
+// behaviour, and two copies drift.
 
-export default function SearchPanel({ documents }: { documents: DocumentOption[] }) {
-  const [query, setQuery] = useState('');
+export default function SearchPanel({
+  documents,
+  // D-06: the chat refusal links here with the question already typed, so the
+  // operator can see the raw retrieval in one click. The page is a server component,
+  // so a new `?q=` produces a fresh mount — no useEffect syncing this prop.
+  initialQuery = '',
+}: {
+  documents: DocumentOption[];
+  initialQuery?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
   const [topK, setTopK] = useState(SEARCH_DEFAULT_TOP_K);
   const [minSimilarity, setMinSimilarity] = useState(0);
   // '' means the whole corpus — the cross-lingual criterion needs that to be the default.
