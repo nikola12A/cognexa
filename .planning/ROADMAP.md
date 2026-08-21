@@ -95,7 +95,7 @@ Plans:
 Plans:
 - [x] 04-01-PLAN.md — AI SDK deps at the researched versions, the six Phase 4 constants, the GENERATION error code, the Bulgarian copy set, the Tailwind v4 @theme tokens
 - [ ] 04-02-PLAN.md — HARD PREREQUISITES (wave 1, blocks nothing but the gate): `npm run chat:preflight`, the D-25 injection fixture, and the checkpoint for ANTHROPIC_API_KEY + the two D-13 documents
-- [ ] 04-03-PLAN.md — AppHeader extraction, the `flex h-[100dvh]` dashboard shell, `/search?q=` pre-fill, `formatPages()` lifted to lib/ui
+- [x] 04-03-PLAN.md — AppHeader extraction, the `flex h-[100dvh]` dashboard shell, `/search?q=` pre-fill, `formatPages()` lifted to lib/ui
 - [ ] 04-04-PLAN.md — The pure core: Citation/ChatMessage types, the ordinal map, and the abstention-marker state machine, all unit-tested with no key and no network
 - [ ] 04-05-PLAN.md — Composer, StageIndicator, RefusalCard and both empty states
 - [ ] 04-06-PLAN.md — The layered prompt: System → Company → RAG Context → Output, with the JSON-encoded `<document_excerpts>` block and the language rule last
@@ -118,7 +118,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 6/6 | Complete — ⚠️ **exit gate FAILED** (recall@5 0.500 vs 0.8), accepted | 2026-08-20 |
-| 4. RAG Chat, Citations & the Refusal Gate | 0/11 | Planned — 11 plans in 6 waves | - |
+| 4. RAG Chat, Citations & the Refusal Gate | 2/11 | In Progress|  |
 
 ## Research Flags
 

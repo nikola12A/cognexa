@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-08-21T16:44:15.638Z"
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-08-21T16:45:44.377Z"
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 26
-  completed_plans: 16
+  completed_plans: 17
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Plan: 2 of 11
 | Phase 03 P05 | 45min | 3 tasks | 12 files |
 | Phase 03 P06 | 95min | 2 tasks | 16 files |
 | Phase 04 P01 | 5min | 3 tasks | 9 files |
+| Phase 04 P03 | 7min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -149,6 +150,11 @@ Recent decisions affecting current work:
 - [Phase 04]: Third occurrence of the project's recurring pattern: prescribed prose defeating the grep enforcing it. Both the plan's globals.css comment (contained the literal next/font) and its config.ts comment (named the model's API id) broke the plan's own acceptance criteria. Both reworded, meaning preserved, greps never weakened
 - [Phase 04]: app/globals.css went from one line and zero tokens to a Tailwind v4 @theme block — --color-accent #1d4ed8 and --color-destructive #dc2626 pinned as exact hex rather than reached for as blue-700/red-600, because v4's OKLCH-retuned ramps do not round-trip to the v3 hexes. Verified by a clean production build, which is what proves the block parses
 - [Phase 04]: CHAT-02 and CHAT-04 left PENDING after plan 04-01 despite being its frontmatter requirements — 04-01 installs the streaming SDK and declares CHAT_ABSTENTION_MARKER but imports neither and builds neither gate, so nothing streams and nothing refuses. Matches the EXT-04/CHUNK-01 (phase 2 plan 01) and EMB-01/EMB-03 (phase 3 plan 01) precedent: primitives declared, requirement unchecked until a call site exists
+- [Phase 04]: The dashboard layout now owns HEIGHT only — h-[100dvh] flex-col with an unpadded, unconstrained main. Width, padding and scrolling moved DOWN into each page (h-full overflow-y-auto + mx-auto max-w-4xl px-6 py-8). Any new (dashboard) page that omits its own wrapper renders full-bleed; /chat omits it deliberately (max-w-3xl per the UI contract)
+- [Phase 04]: The header lives in exactly one file, components/shell/AppHeader.tsx (server component) — the UI contract's fallback of a sibling route group with a duplicated header and a magic h-[calc(100dvh-57px)] was NOT taken; grep for 57px returns nothing repository-wide
+- [Phase 04]: Plan 04-03 hit the prescribed-docblock-defeats-its-own-grep trap TWICE more (layout.tsx spelling out h-screen/100vh, format-pages.ts spelling out the rag barrel path) — instances three and four in this project. Both reworded, meaning preserved. This is now a planning-time smell, not an execution surprise
+- [Phase 04]: CHAT-01 left Pending after 04-03 despite being in the plan's requirements frontmatter — the plan ships no chat UI and /chat returns 404 (observed). Same precedent as EXT-04/CHUNK-01 in phase 2 and EMB-01/EMB-03 in phase 3: primitives land in one plan, the requirement closes where it becomes observable
+- [Phase 04]: /search?q= verified END TO END against a running dev server through the real middleware password gate, not inferred from source: q=тест renders тест in the textarea with counter 4 / 1000, and a 1500-char q is clamped to exactly 1000 by the SEARCH_MAX_QUERY_CHARS slice (maxLength does not clamp an initial value)
 
 ### Pending Todos
 
@@ -186,8 +192,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-21T16:43:16.044Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-08-21T16:45:44.373Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
