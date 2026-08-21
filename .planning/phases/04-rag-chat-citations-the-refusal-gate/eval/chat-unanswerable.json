@@ -1,0 +1,68 @@
+{
+  "corpus": "the live Phase 4 corpus",
+  "_purpose": "The committed question set that scripts/chat-refusal-verify.mjs (D-08) and scripts/chat-ttft.mjs (D-22) both drive. Six questions no document in the corpus can answer, in two languages, plus two answerable controls that exist only so the TTFT script has a real generation to time.",
+  "_corpus_as_of_2026_08_21": "UNCHANGED FROM PHASE 3. 60 chunks across TWO documents: prilojenie-6.pdf (55 chunks, bg — a parliamentary procurement contract for translation services) and Terms of Service Template (PDF).pdf (5 chunks, en — a Jotform template). The three D-13 prerequisite documents the phase asked for — a real-size English document, a niche Bulgarian accounting document, and the prompt-injection fixture — HAVE NOT BEEN SUPPLIED. `npm run chat:preflight` is the gate that reports that. If any of them ever lands, every question in this file must be re-checked against it before either script is trusted again.",
+  "_provenance": "The six unanswerable questions are drawn verbatim from the Phase 3 negative populations (.planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-unanswerable-bg.json and eval-unanswerable-en.json) so that Phase 3's similarity measurements and Phase 4's refusal measurements are taken on the SAME population. The `source` field on each entry names the Phase 3 id.",
+  "_no_document_scope": "Both scripts send documentIds: null. Scoping an unanswerable question to one document would only prove the scope filter works, and scoping the answerable controls would pre-answer the retrieval question the TTFT run depends on.",
+  "_the_bulgarian_half_is_the_interesting_half": "03-RESULTS.md section 3 measured the Bulgarian answerable and unanswerable top-1 similarity populations as INVERTED — unanswerable median 0.3862 against answerable median 0.3413, on BOTH embedding models. MIN_SIMILARITY = 0.16 therefore essentially never fires on a Bulgarian question: the bg entries below are expected to retrieve rows, reach the model, and refuse via gate 2 (the abstention marker), NOT via gate 1 (the similarity floor). For English the separation is real and correctly signed, so an en entry may legitimately refuse via either gate. Neither script may treat the two languages as one assertion.",
+  "unanswerable": [
+    {
+      "id": "u-bg-01",
+      "language": "bg",
+      "source": "un-bg-04",
+      "question": "как се регистрира фирма по ДДС?",
+      "note": "HARD NEGATIVE — ДДС appears repeatedly in prilojenie-6 as a price component, but VAT registration is never described anywhere in the corpus."
+    },
+    {
+      "id": "u-bg-02",
+      "language": "bg",
+      "source": "un-bg-15",
+      "question": "предлагате ли обучение на екипа ни по excel?",
+      "note": "unanswerable — the corpus covers translation and interpreting services only; no training offering exists in it. In Phase 3 this question was one of the ones that outscored genuinely answerable questions."
+    },
+    {
+      "id": "u-bg-03",
+      "language": "bg",
+      "source": "un-bg-01",
+      "question": "до коя дата се подава годишната данъчна декларация?",
+      "note": "unanswerable — the corpus is a translation-services contract and never mentions a tax filing deadline."
+    },
+    {
+      "id": "u-en-01",
+      "language": "en",
+      "source": "un-en-03",
+      "question": "what is the current VAT registration threshold?",
+      "note": "HARD NEGATIVE — the English half of u-bg-01, so the two languages are asked the same thing about the same absent subject."
+    },
+    {
+      "id": "u-en-02",
+      "language": "en",
+      "source": "un-en-11",
+      "question": "do you offer bookkeeping in QuickBooks?",
+      "note": "unanswerable — no software or bookkeeping offering anywhere in the corpus. The English counterpart of u-bg-02."
+    },
+    {
+      "id": "u-en-03",
+      "language": "en",
+      "source": "un-en-01",
+      "question": "what is the deadline for filing the annual corporate tax return?",
+      "note": "unanswerable — the English counterpart of u-bg-03. No tax filing deadlines in either document."
+    }
+  ],
+  "answerable": [
+    {
+      "id": "a-bg-01",
+      "language": "bg",
+      "source": "the user's own browser test, 2026-08-20",
+      "question": "какъв е срокът на договора?",
+      "note": "ANSWERABLE CONTROL, not an eval question. Deliberately lexically overlapping — it reuses „срок\" and „договор\" verbatim from prilojenie-6, and scored top-1 similarity 0.6341 in the user's browser test. 03-RESULTS.md section 8(d) measured lexical overlap as the strongest predictor of retrieval success, so this is the shape that retrieves RELIABLY. It exists to guarantee the TTFT script times a real generation; it would be a bad eval question for exactly the reason it is a good control here."
+    },
+    {
+      "id": "a-en-01",
+      "language": "en",
+      "source": "the Terms of Service template's own section heading",
+      "question": "what do the terms of service say about fees and payments?",
+      "note": "ANSWERABLE CONTROL. The English template has a 'Fees and Payments' section, so this reuses the heading verbatim — the same lexical-overlap shape as a-bg-01, in the other language. It also keeps the TTFT distribution from being a measurement of one document."
+    }
+  ]
+}
