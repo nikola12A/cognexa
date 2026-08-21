@@ -120,6 +120,12 @@ export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/typ
 // barrel re-exports modules that are guarded to the server.
 export { buildCitations, extractCitedOrdinals } from './citations';
 
+// --- Prompt assembly (Phase 4, CHAT-06) --------------------------------------
+export { buildRagPrompt } from './prompt';
+export type { PromptEnvelope, PromptSegment, PromptSegmentId } from './prompt';
+// formatContextBlock is exported so the lib/ai/ lift has a named seam to grab.
+export { formatContextBlock } from './prompt/context';
+
 export type {
   DocumentRow,
   DocumentInsert,
