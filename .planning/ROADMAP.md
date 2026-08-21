@@ -102,7 +102,7 @@ Plans:
 - [x] 04-07-PLAN.md — Citation rendering: the rehype `[n]` plugin, AnswerBody's element map, CitationChip and the „Източници (N)" panel
 - [x] 04-08-PLAN.md — `POST /api/chat`: Gate 1 above the model call site, sources before tokens, the marker pump, thinking disabled, and the LLM-boundary test
 - [ ] 04-09-PLAN.md — MessageTurn, ChatPanel, the `/chat` page, the landing redirect, and a local browser check
-- [ ] 04-10-PLAN.md — The two committed instruments: `chat:refusal` (D-08) and `chat:ttft` (D-22, first text-delta)
+- [x] 04-10-PLAN.md — The two committed instruments: `chat:refusal` (D-08) and `chat:ttft` (D-22, first text-delta)
 - [ ] 04-11-PLAN.md — EXIT GATE: deploy, run every instrument on the deployed URL, human UAT, the D-26 eval re-run, 04-RESULTS.md, and the SC-1 amendment written back here
 **UI hint**: yes
 

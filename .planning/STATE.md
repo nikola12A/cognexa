@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-08-PLAN.md
-last_updated: "2026-08-21T17:22:29.132Z"
+stopped_at: Completed 04-10-PLAN.md
+last_updated: "2026-08-21T17:36:24.275Z"
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 26
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Plan: 8 of 11
 | Phase 04 P06 | 10min | 3 tasks tasks | 5 files files |
 | Phase 04 P07 | 6min | 3 tasks | 6 files |
 | Phase 04 P08 | 13min | 3 tasks tasks | 5 files files |
+| Phase 04 P10 | 16min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -188,6 +189,10 @@ Recent decisions affecting current work:
 - [Phase 04]: pumpWithAbstentionGate takes a structural { stream: AsyncIterable<TextStreamPart<TOOLS>> } parameter because StreamTextResult takes THREE type parameters in ai@7.0.73 and the runtime-context one is not re-exported from the package. Nothing was widened to any; the writer stays typed with ChatMessage. APICallError/LoadAPIKeyError likewise come from 'ai' rather than @ai-sdk/provider, which is a hoisted transitive install and not a declared dependency — identity-checked as the SAME class objects
 - [Phase 04]: Occurrences THIRTEEN to FIFTEEN of prescribed-text-defeats-its-own-grep, and #15 is the first where prescribed CODE does it: 'topK: SEARCH_DEFAULT_TOP_K' is required by one 04-08 criterion and forbidden by another (grep -qE temperature|topP|topK). The code was kept and the grep re-expressed at EQUAL strength — no temperature/topP anywhere, and exactly ONE topK occurrence, on the retrieval call 68 lines above streamText(). #13 and #14 were docblocks and were reworded with meaning preserved
 - [Phase 04]: CHAT-01/02/04/05 left PENDING after 04-08 despite being its frontmatter requirements — no /chat page, no client consumes the route, and everything downstream of streamText is untestable without ANTHROPIC_API_KEY. Gate 1's server half IS proven live; Gate 2's mechanism is proven offline but its TRIGGER (does claude-sonnet-5 emit the marker when it should) remains the single most important untested thing in the phase. Seventh instance of the primitives-then-observability precedent
+- [Phase 04]: MEASURED AND NEW: gate 1 fires 0/6 on REAL unanswerable questions in BOTH languages, not only Bulgarian — all three EN questions also cleared MIN_SIMILARITY = 0.16 and reached the model. Phase 3 predicted this only for bg (inverted populations); English was expected to separate. So gate 2 is the only refusal net for the ENTIRE corpus, and Success Criterion 4's 'Claude is never called at all' describes a branch that provably works but that no real question currently takes. Do NOT fix this by raising MIN_SIMILARITY: 0.16 was already chosen below the strict D-14 value (0.1921) because a correct chunk was retrieved at 0.1665
+- [Phase 04]: chat:refusal carries a GATE-1 CONTROL PROBE (one question re-sent scoped to a document id in no corpus) because the 'skipped' header assertion is conditional on gate 1 firing and gate 1 fires 0/6 — without the control the script would report a clean sheet while the mechanism carrying Success Criterion 4 was dead. It passed live and keyless: 200 + x-cognexa-generation: skipped. Same non-vacuity discipline as 04-08's llm-boundary test
+- [Phase 04]: Both 04-10 scripts carry a permanent --self-test that drives the REAL classifier/parser over recorded SSE frames, replacing the plan's prescribed negative control (temporarily swap in an answerable question), which needs a live generation and therefore a key that does not exist. Proven offline with no model: ttftMs=307 vs firstByteMs=1 on the same stream, a text-delta split across two network chunks is still caught and timed at the SECOND chunk, and a token-less stream yields null rather than a substitute number. NO real TTFT has been measured
+- [Phase 04]: CHAT-02/CHAT-04 left PENDING after 04-10 despite being its frontmatter requirements — the plan builds the two measuring instruments and proves them correct offline, but zero tokens have ever been produced and 0/6 real unanswerable questions reach a gate that can fire without the model. EIGHTH instance of the primitives-then-observability precedent
 
 ### Pending Todos
 
@@ -226,8 +231,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-21T17:22:05.772Z
-Stopped at: Completed 04-08-PLAN.md
+Last session: 2026-08-21T17:35:56.967Z
+Stopped at: Completed 04-10-PLAN.md
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
