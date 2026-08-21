@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { CHAT_AUTOSCROLL_THRESHOLD_PX } from '@/lib/rag/config';
+import { MESSAGES } from '@/lib/rag/messages';
 import ChatEmptyState from './ChatEmptyState';
 import Composer from './Composer';
 import MessageTurn from './MessageTurn';
@@ -57,6 +58,39 @@ function textOf(message: ChatMessage | undefined): string {
     .filter((p) => p.type === 'text')
     .map((p) => p.text)
     .join('');
+}
+
+/**
+ * The failure string as a reader can actually read it.
+ *
+ * Two different failures reach the same place. A failure INSIDE an open stream
+ * arrives as the route's classified Bulgarian sentence verbatim and passes through
+ * untouched. A failure BEFORE the stream opens is an HTTP status, and the transport
+ * throws with the raw response body as the message — which for this route is a JSON
+ * envelope, not a sentence. Rendering that envelope would put braces and an English
+ * field name in front of the operator on the product's most visible screen, so the
+ * sentence is unwrapped here. The envelope's shape is this project's own.
+ */
+function readableFailure(err: Error | undefined): string | null {
+  if (!err) return null;
+  const raw = err.message.trim();
+  if (raw.startsWith('{')) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        parsed !== null &&
+        typeof parsed === 'object' &&
+        'error' in parsed &&
+        typeof parsed.error === 'string' &&
+        parsed.error.length > 0
+      ) {
+        return parsed.error;
+      }
+    } catch {
+      // Not JSON after all — fall through and show what we were given.
+    }
+  }
+  return raw.length > 0 ? raw : MESSAGES.generationInterrupted;
 }
 
 export default function ChatPanel({ documents }: { documents: DocumentOption[] }) {
@@ -126,7 +160,7 @@ export default function ChatPanel({ documents }: { documents: DocumentOption[] }
     setStage('idle');
   }
 
-  const failureText = error?.message ?? null;
+  const failureText = readableFailure(error);
 
   // The index of the last assistant turn — the only one that can carry a failure.
   let lastAssistantIndex = -1;
