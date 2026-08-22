@@ -1,8 +1,76 @@
 # Phase 4: RAG Chat, Citations & the Refusal Gate - Research
 
 **Researched:** 2026-08-21
-**Domain:** Vercel AI SDK v7 streaming + Anthropic `claude-sonnet-5` + react-markdown citation rendering, on Next.js 16
+**Domain:** Vercel AI SDK v7 streaming + Anthropic `claude-sonnet-5` + react-markdown citation rendering, on Next.js 16 — generation vendor amended 2026-08-22, see § Amendments A-02
 **Confidence:** HIGH (every AI SDK and react-markdown claim below was verified by installing the real packages, type-checking real code against them, and executing it — see `## Sources`)
+
+---
+
+## Amendments after research
+
+Changes made to this document AFTER it was written. The dated statements above are the record of
+what was known on 2026-08-21 and are NOT edited; each amendment states what replaced what, and when.
+
+### A-02 — the generation vendor (2026-08-22)
+
+**Was:** Anthropic `claude-sonnet-5` through `@ai-sdk/anthropic@4.0.40`, with adaptive thinking
+switched off (`thinking: { type: 'disabled' }`) and `effort: 'low'`.
+
+**Now:** OpenAI `gpt-5.4-mini` through `@ai-sdk/openai@4.0.45`, reached as `openai.chat('gpt-5.4-mini')`
+with `providerOptions.openai.reasoningEffort = 'minimal'`.
+
+**Why — the user asked for complete removal of the previous vendor, not a switch and not a feature
+flag, after being shown the risks. The model was then chosen on measurement rather than preference.**
+
+Measured 2026-08-22 BEFORE the change, with a throwaway probe (deleted, never committed) driving the
+REAL `buildRagPrompt` over REAL retrieved chunks and the committed fixture
+`eval/chat-unanswerable.json`. Three runs per model:
+
+| Model | abstention marker at position 0 | false refusals | TTFT median | TTFT max |
+|---|---|---|---|---|
+| **gpt-5.4-mini** (chosen) | 18/18 (bg 9/9, en 9/9) | 0/14 | **688 ms** | 868 ms |
+| gpt-5.6-terra | 18/18 | 0/14 | 924 ms | 2803 ms |
+| gpt-5.6-luna | 18/18 | 1/14 | 821 ms | 1708 ms |
+
+**688 ms was measured from a LOCAL machine, not from the deployed URL.** Success Criterion 2 is about
+the deployed URL and remains UNMEASURED. The answerable population behind the false-refusal column was
+only 2 control questions. Neither caveat may be dropped when this table is quoted.
+
+**`gpt-4o` was withdrawn.** The user originally asked for it. It lost on evidence: `gpt-5` is both
+newer AND cheaper ($0.0113 vs $0.0175 per question), so `gpt-4o` lost on every axis. Do not
+reintroduce it.
+
+**F-1 — install `@ai-sdk/openai@4.0.45`, NOT the `latest` 4.0.46.** 4.0.46 pins
+`@ai-sdk/provider-utils@5.0.29` while the installed `ai@7.0.73` pins exactly `5.0.28`. Both are EXACT
+pins, not ranges, so 4.0.46 forces a second nested copy of `provider-utils` into the tree — the same
+trap 04-01 recorded when `@ai-sdk/react` was found to pin `ai` exactly. Confirmed on the real install:
+`npm ls @ai-sdk/provider-utils @ai-sdk/provider` shows ONE version of each (`5.0.28` / `4.0.7`) with
+every nested entry reading `deduped`.
+
+**F-2 — use `openai.chat('gpt-5.4-mini')`, not the bare `openai('gpt-5.4-mini')` callable.** Three
+reasons, in order of weight:
+1. The bare callable resolves to the **Responses API**, whose options schema types `reasoningEffort`
+   as `string | null`. A typo in the one setting holding the latency budget would compile and silently
+   restore the default effort level. The chat surface types it as a literal union containing
+   `'minimal'`, so the same typo is a build error. Confirmed against the installed `.d.ts`: the chat
+   surface reads `"none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"`, the responses
+   surface reads `string | null`.
+2. `.chat()` returns a plain `LanguageModelV4`; the callable returns
+   `Experimental_BatchLanguageModelV4`. Both typecheck, but one is marked experimental.
+3. The Responses API stores responses server-side by default. This product's prompts contain customer
+   document excerpts. Chat Completions does not.
+
+**One vendor now does both jobs.** Generation and embeddings share `OPENAI_API_KEY`. That unblocks the
+seven measurements 04-08 deferred for want of a credential, and it destroys the accidental separation
+`tests/llm-boundary.test.mjs` was leaning on — which is why that test was re-specified the same day to
+track two patterns that share a vendor and must never share a directory.
+
+**Not changed:** the AI SDK streaming patterns (`streamText`, `createUIMessageStream`, typed data
+parts, the D-21 sources-before-tokens ordering), the citation-rendering research, Pattern 9's
+placement analysis of untrusted content, and Open Questions 1 — whose escalation ladder is now
+expressed in `reasoningEffort` steps (`'low'`, then `'medium'`) rather than in the previous vendor's
+equivalent control. Gate 1 (the similarity floor) fired on 0 of 8 questions during the probe, so
+Gate 2 remains the ONLY refusal net, exactly as measured on 2026-08-21.
 
 ---
 

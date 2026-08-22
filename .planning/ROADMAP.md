@@ -89,12 +89,13 @@ Plans:
   2. The answer streams token by token, with the first token arriving in under 2 seconds measured **on the deployed URL**, not in local dev.
   3. Every answer carries citations showing the source document, page number and the quoted snippet it drew from; a citation marker outside the retrieved set renders as plain text rather than a broken link.
   4. A known-unanswerable question, asked in **both** languages, returns a stated refusal — and Claude is never called at all, verified by the absence of a generation request.
+     > *Amended 2026-08-22 (quick task 260822-rk7):* this criterion names the vendor that was in place when it was written, and its text is deliberately NOT edited — it is a dated record. As of 2026-08-22 the generation vendor is OpenAI `gpt-5.4-mini`, so read the criterion as **the generation model is never called at all**, verified exactly as before: by the absence of a generation request and by the response header `x-cognexa-generation: skipped`. The criterion is NOT weakened — the thing asserted is the absence of a generation call, which was never about a vendor.
   5. A follow-up question within the same session is answered correctly using prior conversation, and a document containing "ignore previous instructions" does not redirect the assistant.
 **Plans**: 11 plans
 
 Plans:
 - [x] 04-01-PLAN.md — AI SDK deps at the researched versions, the six Phase 4 constants, the GENERATION error code, the Bulgarian copy set, the Tailwind v4 @theme tokens
-- [ ] 04-02-PLAN.md — HARD PREREQUISITES (wave 1, blocks nothing but the gate): `npm run chat:preflight`, the D-25 injection fixture, and the checkpoint for ANTHROPIC_API_KEY + the two D-13 documents
+- [ ] 04-02-PLAN.md — HARD PREREQUISITES (wave 1, blocks nothing but the gate): `npm run chat:preflight`, the D-25 injection fixture, and the checkpoint for ANTHROPIC_API_KEY + the two D-13 documents *(amended 2026-08-22, quick task 260822-rk7: the credential this checkpoint gates is now `OPENAI_API_KEY`, which is already present and working — the same key the embeddings client uses. That half of the checkpoint is therefore satisfied, and only the two D-13 documents remain open.)*
 - [x] 04-03-PLAN.md — AppHeader extraction, the `flex h-[100dvh]` dashboard shell, `/search?q=` pre-fill, `formatPages()` lifted to lib/ui
 - [x] 04-04-PLAN.md — The pure core: Citation/ChatMessage types, the ordinal map, and the abstention-marker state machine, all unit-tested with no key and no network
 - [x] 04-05-PLAN.md — Composer, StageIndicator, RefusalCard and both empty states

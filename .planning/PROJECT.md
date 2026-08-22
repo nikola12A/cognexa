@@ -43,7 +43,7 @@ Validated in Phase 2: Text Extraction & Chunking
 - [ ] When nothing relevant is retrieved, the AI says so instead of answering from general knowledge
 - [ ] Citations show the retrieved snippet, not just the filename
 - [ ] User can delete a document, and its chunks are removed with it — row + Storage object deletion shipped and verified in Phase 1; the chunk cascade is declared in `0001_init.sql` but unobservable until Phase 3 writes chunks
-- [ ] Follow-up questions work within a session (conversation passed to Claude; retrieval still uses the raw question)
+- [ ] Follow-up questions work within a session (conversation passed to the generation model; retrieval still uses the raw question)
 - [ ] Bulgarian questions against Bulgarian documents return correct answers
 - [ ] English questions against English documents return correct answers
 - [ ] Cross-lingual retrieval is measured: Bulgarian questions against English documents, and the reverse
@@ -57,7 +57,7 @@ Validated in Phase 2: Text Extraction & Chunking
 - **`lib/ai/` central AI layer** — the layered prompt (System → Company → RAG Context → Tools → Output) is reserved as a directory and honored in shape, but not built as a general abstraction until there is a second consumer.
 - **Scanned PDFs / OCR** — significant cost and complexity; demo documents are digital.
 - ~~**DOCX and other Office formats**~~ — **pulled into scope and shipped in Phase 2.** `mammoth` added DOCX at negligible cost and it is a format small Bulgarian businesses actually hold. Other Office formats (XLSX, PPTX) remain out of scope.
-- **Persisted conversation history** — the demo is single-session and operator-driven; saving threads to Postgres adds schema and UI for no demo value. In-session history (held client-side, passed to Claude) IS in scope — research flagged that question two in a live demo is almost always a follow-up.
+- **Persisted conversation history** — the demo is single-session and operator-driven; saving threads to Postgres adds schema and UI for no demo value. In-session history (held client-side, passed to the generation model) IS in scope — research flagged that question two in a live demo is almost always a follow-up.
 - **Multi-turn query rewriting** — rewriting the follow-up into a standalone retrieval query is a genuine quality upgrade but not a prerequisite; passing conversation to the generation call covers most follow-ups at a fraction of the cost.
 - **Background job queue / worker** — demo documents are under 30 pages, so extraction and embedding run inline within the request. The `status` column exists so swapping in a worker later is an implementation change, not a migration.
 - **AI chat/email/phone agents** — Milestone 3+.
@@ -88,7 +88,7 @@ Open items: four human-UAT items from Phase 1 (`01-HUMAN-UAT.md`) — the one th
 
 - **Tech stack — Frontend + API**: Next.js (App Router, TypeScript, Tailwind) on Vercel — locked. Single deployment target, API routes co-located with UI.
 - **Tech stack — Data**: Supabase (Postgres + pgvector + Storage, and Auth later) — locked. One provider covers database, vector search, file storage, and future auth.
-- **Tech stack — LLM**: Claude API, `claude-sonnet-5` — locked. Answer generation quality is the product.
+- **Tech stack — LLM**: OpenAI `gpt-5.4-mini` via `@ai-sdk/openai` — locked 2026-08-22, replacing the vendor chosen on 2026-08-07. Answer generation quality is the product; the replacement was chosen on measurement (see `04-RESEARCH.md` § Amendment A-02), not preference.
 - **Tech stack — Embeddings**: OpenAI `text-embedding-3-small`, 1536 dims — locked. Multilingual (BG + EN) and under the pgvector HNSW dimension limit.
 - **Architecture — Multi-tenancy**: every table holding customer data has `tenant_id uuid not null`, populated from `DEFAULT_TENANT_ID` until auth exists — Why: retrofitting tenancy into a live schema is the single most expensive refactor this project could face.
 - **Architecture — Modularity**: all RAG logic lives under `lib/rag/`; `lib/ai/` is reserved and left empty — Why: keeps the future central AI layer a clean addition rather than an extraction.
@@ -110,6 +110,7 @@ Open items: four human-UAT items from Phase 1 (`01-HUMAN-UAT.md`) — the one th
 | Inline extraction + embedding, no job queue | Demo documents are <30 pages, well inside Vercel's request budget; a `status` column preserves the upgrade path | — Pending |
 | Citations and streaming in scope; persisted chat and multi-turn rewriting out | Citations create trust in a sales demo and streaming makes it feel alive; history and follow-ups add scope without changing whether the demo lands | — Pending |
 | PDF + TXT/MD only; no OCR, no DOCX | Covers realistic demo documents; OCR is a cost and complexity cliff, DOCX is mechanical and deferrable | — Pending |
+| Replace the generation vendor with OpenAI `gpt-5.4-mini` (2026-08-22) | Complete removal, not a switch or a flag — user decision after being shown the risks. Chosen on a measured probe over three candidates: 18/18 abstention markers at position 0, 0/14 false refusals, 688 ms median TTFT locally. One vendor now serves embeddings and generation on one credential. | ✅ Shipped |
 
 ## Evolution
 
@@ -129,4 +130,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-10 after Phase 2 completion*
+*Last updated: 2026-08-22 after the generation vendor swap (quick task 260822-rk7)*

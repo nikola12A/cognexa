@@ -13,7 +13,7 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 
 - **Tech stack — Frontend + API**: Next.js (App Router, TypeScript, Tailwind) on Vercel — locked. Single deployment target, API routes co-located with UI.
 - **Tech stack — Data**: Supabase (Postgres + pgvector + Storage, and Auth later) — locked. One provider covers database, vector search, file storage, and future auth.
-- **Tech stack — LLM**: Claude API, `claude-sonnet-5` — locked. Answer generation quality is the product.
+- **Tech stack — LLM**: OpenAI `gpt-5.4-mini` via `@ai-sdk/openai` — locked 2026-08-22, replacing the vendor chosen on 2026-08-07. Answer generation quality is the product; the replacement was chosen on measurement (see `04-RESEARCH.md` § Amendment A-02), not preference.
 - **Tech stack — Embeddings**: OpenAI `text-embedding-3-small`, 1536 dims — locked. Multilingual (BG + EN) and under the pgvector HNSW dimension limit.
 - **Architecture — Multi-tenancy**: every table holding customer data has `tenant_id uuid not null`, populated from `DEFAULT_TENANT_ID` until auth exists — Why: retrofitting tenancy into a live schema is the single most expensive refactor this project could face.
 - **Architecture — Modularity**: all RAG logic lives under `lib/rag/`; `lib/ai/` is reserved and left empty — Why: keeps the future central AI layer a clean addition rather than an extraction.
@@ -30,7 +30,7 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 |---|---|---|
 | PDF extraction | **`unpdf`** — zero native deps, 2.1 MB unpacked, serverless-first build of PDF.js | HIGH |
 | Chunking | **Hand-rolled recursive splitter in `lib/rag/chunk.ts`, sized in *tokens* via `js-tiktoken`** — no LangChain | HIGH |
-| Streaming | **Vercel AI SDK v7** (`ai` + `@ai-sdk/anthropic` + `@ai-sdk/react`), not raw `@anthropic-ai/sdk` | HIGH |
+| Streaming | **Vercel AI SDK v7** (`ai` + `@ai-sdk/openai` + `@ai-sdk/react`) over a provider's own SDK | HIGH |
 | Supabase client | **Plain `@supabase/supabase-js` with service-role key in route handlers. Do NOT add `@supabase/ssr` in Milestone 1** — add it in Milestone 2 with auth | HIGH |
 | File upload | **Signed upload URL, browser → Supabase Storage directly.** Never proxy the file through a Next.js route handler | HIGH |
 | HNSW params | `m = 16, ef_construction = 64` (defaults), `hnsw.ef_search = 100` pinned on the search function, `vector_cosine_ops` | HIGH |
@@ -46,7 +46,7 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 | **Supabase (Postgres + pgvector + Storage)** | Platform | 🔒 LOCKED | DB, vector search, blobs | Locked. |
 | **`@supabase/supabase-js`** | `2.112.2` | ✅ CHOSEN | DB + Storage client | Stay on the `2.x` `latest` tag. **Do not use `3.0.0-next.x`** — it is a `next` prerelease, not GA. |
 | **pgvector** | `0.8.x` on Supabase (upstream latest `0.8.6`) | 🔒 LOCKED (ext) | Vector type + HNSW | Verify on your project: `select extversion from pg_extension where extname = 'vector';`. Need ≥ 0.7.0 for HNSW+`halfvec`; 0.8.0 adds iterative index scans (matters once you filter by `tenant_id`). **Confidence MEDIUM on the exact minor Supabase ships.** |
-| **Claude `claude-sonnet-5`** | API ID `claude-sonnet-5` | 🔒 LOCKED | Answer generation | Verified live in the model catalog: 1M context, 128k max output, $2/$10 per MTok (listed price, verified 2026-08-21). Adaptive thinking supported; `effort` defaults to **`high`** on the Claude API. |
+| **OpenAI `gpt-5.4-mini`** | API ID `gpt-5.4-mini` | 🔒 LOCKED (2026-08-22) | Answer generation | Reasoning model; `reasoningEffort` defaults ABOVE minimal, so the route pins `'minimal'` explicitly. Reached through `openai.chat()`, NOT the bare callable — the callable is the Responses API and types `reasoningEffort` as a loose string. |
 | **OpenAI `text-embedding-3-small`** | 1536 dims | 🔒 LOCKED | Embeddings | Locked. Verified limits: **8192 input tokens per item, up to 2048 items per request, 300,000 tokens total per request.** |
 | **`openai`** | `7.4.0` | ✅ CHOSEN | Embeddings client | Official SDK. `engines: node >=22` — set Vercel Node runtime to 22.x. Only used for `embeddings.create`. |
 ### Supporting Libraries
@@ -54,11 +54,11 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 |---|---|---|---|---|
 | **`unpdf`** | `1.8.0` | ✅ CHOSEN | PDF → text | 2.1 MB unpacked, **zero runtime dependencies**. Bundles a Rolldown-built serverless PDF.js (v5.6.205) with `Promise.withResolvers`/`FinalizationRegistry` polyfills. Works on Node, Vercel Functions, Cloudflare Workers. |
 | **`ai`** | `7.0.73` | ✅ CHOSEN | Streaming orchestration | `streamText`, `createUIMessageStream`, `createUIMessageStreamResponse`. |
-| **`@ai-sdk/anthropic`** | `4.0.40` | ✅ CHOSEN | Claude provider for AI SDK | Provider docs explicitly list `claude-sonnet-5`. `effort`/`thinking` go through `providerOptions.anthropic`. |
+| **`@ai-sdk/openai`** | `4.0.45` | ✅ CHOSEN | Generation provider for AI SDK | **Pin 4.0.45, not the `latest` 4.0.46.** 4.0.46 pins `@ai-sdk/provider-utils@5.0.29` while `ai@7.0.73` pins `5.0.28` — both EXACT, so 4.0.46 forces a second nested copy. 4.0.45 dedupes. Same trap 04-01 hit with `@ai-sdk/react`. |
 | **`@ai-sdk/react`** | `4.0.76` | ✅ CHOSEN | `useChat` hook | Peer: react `^19.2.1`. Depends on ai@7.0.73 EXACTLY — do not pin ai lower or the tree duplicates it. |
 | **`js-tiktoken`** | `1.0.21` | ✅ CHOSEN | Token counting for chunking | Pure JS (no WASM/native) → safe in serverless. `cl100k_base` is the tokenizer for `text-embedding-3-*`. **This is the single most important non-obvious dependency for a Bulgarian corpus** — see "Bulgarian tokenization" below. |
 | **`zod`** | `4.4.3` | ✅ CHOSEN | Input validation on route handlers | AI SDK v7 peer-accepts `^3.25.76 \|\| ^4.1.8`. Use v4. |
-| **`react-markdown`** | `10.1.0` | ✅ CHOSEN | Render Claude's markdown answer | Peer: react `>=18`. Only needed for the chat bubble. |
+| **`react-markdown`** | `10.1.0` | ✅ CHOSEN | Render the model's markdown answer | Peer: react `>=18`. Only needed for the chat bubble. |
 | **remark-gfm** | 4.0.1 | ✅ CHOSEN | Markdown tables in the streamed answer | Without it a model-emitted table renders as literal pipe lines. Verified with react-markdown@10. |
 | **unist-util-visit** | 5.1.0 | ✅ CHOSEN | The [n] citation-marker rehype plugin | Splits text nodes after parsing; a raw-string regex corrupts code fences. |
 ### Development Tools
@@ -89,7 +89,7 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 |---|---|---|---|
 | English | 153 | 27 | **5.67** |
 | Bulgarian | 136 | 62 | **2.19** |
-### 3. Streaming → Vercel AI SDK v7, not raw `@anthropic-ai/sdk` (HIGH confidence)
+### 3. Streaming → Vercel AI SDK v7 over a provider's own SDK (HIGH confidence)
 ### 4. Supabase clients → plain `supabase-js`, service role, server-only (HIGH confidence)
 - Install `server-only` (`npm i server-only`) and import it at the top of `admin.ts`. This turns a catastrophic key leak into a build error.
 - The service-role key **must not** live under a `NEXT_PUBLIC_` name. Ever.
@@ -108,7 +108,7 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 | `unpdf` | `pdf-parse@2` | Never for this project. Only if you need its table-extraction features and are on a long-running server, not serverless. |
 | Hand-rolled splitter | `@langchain/textsplitters` | You adopt LangChain wholesale for agents/retrievers later. Even then, port the splitter — it's the cheapest piece to own. |
 | Hand-rolled splitter | Semantic / late chunking | Corpus grows past ~50 documents and retrieval quality plateaus. A Milestone-3 quality upgrade, not an MVP concern. |
-| Vercel AI SDK | Raw `@anthropic-ai/sdk` | You need a Claude feature the provider hasn't surfaced yet (rare), or you're deliberately minimizing dependencies on a non-streaming endpoint. Fine to use raw for any *non-streaming* Claude call. |
+| Vercel AI SDK | The `openai` package's own streaming client | You need a provider feature the AI SDK has not surfaced yet (rare), or you are deliberately minimizing dependencies on a non-streaming endpoint. The package is already installed for embeddings, so this is a genuine option — but `tests/llm-boundary.test.mjs` forbids it outside `lib/rag/embed/`, deliberately. |
 | `supabase-js` + service role | `@supabase/ssr` | Milestone 2, the moment auth exists. Then both coexist. |
 | Signed upload URL | Route-handler proxy | Only if you must inspect/transform bytes before they land — and even then, do it in the processing step after upload. |
 | HNSW | IVFFlat | Never here. IVFFlat needs data present at build time and degrades as rows are added — wrong for a corpus that grows one upload at a time. |
@@ -131,21 +131,21 @@ Cognexa is an AI SaaS platform for small businesses — a digital assistant that
 - Move step 3 (process) behind a queue. The `status` column already exists, so this is a handler swap, not a migration.
 - Candidates: Vercel Workflows (no duration limit, same platform), or Supabase Edge Functions triggered by a Storage webhook. Prefer Workflows — one less runtime.
 - The HNSW index is functionally decorative; a sequential scan is exact and fast. Create it anyway (it's a stated requirement and costs nothing), but do not spend time tuning it.
-- Bump `maxDuration` past 300 s only if you actually observe timeouts. Active-CPU billing means waiting on OpenAI/Claude I/O is nearly free; a generous ceiling is cheap insurance.
+- Bump `maxDuration` past 300 s only if you actually observe timeouts. Active-CPU billing means waiting on OpenAI I/O is nearly free; a generous ceiling is cheap insurance.
 ## Version Compatibility
 | Package | Compatible with | Notes |
 |---|---|---|
 | `next@16.3.0` | `react@^19.0.0`, `node >=20.9.0` | Use **Node 22.x** on Vercel — `openai@7` requires `>=22`. |
 | `@ai-sdk/react@4.0.76` | `react ^18 \|\| ~19.0.1 \|\| ~19.1.2 \|\| ^19.2.1` | **React must be ≥ 19.2.1.** `19.2.8` satisfies. |
-| `ai@7.0.73` / `@ai-sdk/anthropic@4.0.40` | `zod ^3.25.76 \|\| ^4.1.8` | Both share `@ai-sdk/provider@4.0.6` / `provider-utils@5.0.23` — keep `ai` and the provider version-aligned or you get duplicate-provider type errors. |
+| `ai@7.0.73` / `@ai-sdk/openai@4.0.45` | `zod ^3.25.76 \|\| ^4.1.8` | Both resolve `@ai-sdk/provider@4.0.7` / `provider-utils@5.0.28` — verify with `npm ls @ai-sdk/provider-utils`, which must show ONE version and `deduped` everywhere. |
 | `openai@7.4.0` | `node >=22.0.0` | Set the Vercel Node.js version explicitly. |
 | `pdfjs-dist@6` | `node >=22.13` | Irrelevant if you use `unpdf` — noted so nobody adds it "just to be safe." |
 | `pgvector 0.7+` | `vector` ≤ 2000 dims for HNSW | 1536 fits with margin. |
 | `@langchain/textsplitters@1.0.1` | peer `@langchain/core@^1.0.0` (7.6 MB) | The reason it's rejected. |
 ## Open Questions / Verify in Phase 1
 ## Sources
-- [platform.claude.com — Models overview](https://platform.claude.com/docs/en/about-claude/models/overview) — verified `claude-sonnet-5` API ID, 1M context, 128k output, pricing, `effort` default = `high`. **HIGH**
-- [ai-sdk.dev — Anthropic provider](https://ai-sdk.dev/providers/ai-sdk-providers/anthropic) — v7 current; `claude-sonnet-5` listed; `providerOptions.anthropic.effort`. **HIGH**
+- [ai-sdk.dev — OpenAI provider](https://ai-sdk.dev/providers/ai-sdk-providers/openai) — `gpt-5.4-mini` on both the chat and responses surfaces; `providerOptions.openai.reasoningEffort`. **HIGH**
+- Local measurement 2026-08-22 (quick task 260822-rk7, Gate 0) — three candidate models over the real prompt and real retrieved chunks: marker at position 0, false-refusal rate, TTFT distribution. **HIGH** (directly reproducible; local machine, NOT the deployed URL).
 - [ai-sdk.dev — Next.js App Router getting started](https://ai-sdk.dev/docs/getting-started/nextjs-app-router) — route handler + `useChat` pattern. **HIGH**
 - [Vercel — Functions Limits](https://vercel.com/docs/functions/limitations) (last updated 2026-07-01) — 300 s default duration under Fluid Compute, 2 GB Hobby memory, **4.5 MB body cap**, 250 MB bundle cap. **HIGH**
 - [pgvector GitHub](https://github.com/pgvector/pgvector) — v0.8.6; `m`=16 / `ef_construction`=64 defaults, `hnsw.ef_search`, 2000-dim index cap, iterative scans. **HIGH**

@@ -3,6 +3,36 @@
 **Gathered:** 2026-08-20
 **Status:** Ready for planning
 
+## Amendments after gathering
+
+Changes affecting this document AFTER it was gathered. Nothing dated below is edited — this file is
+the record of what the phase looked like on 2026-08-20, and rewriting it would destroy the record.
+
+### A-02 — the generation vendor (2026-08-22)
+
+**Was:** the `<domain>` section's boundary sentence names the vendor that was about to enter the
+product, and backs the claim with `grep -rni "anthropic|@ai-sdk|claude-sonnet" lib/ app/ components/`
+returning nothing repository-wide. Both were true as gathered.
+
+**Now:** the generation vendor was replaced (OpenAI `gpt-5.4-mini` via `@ai-sdk/openai`; see
+`04-RESEARCH.md` § Amendments A-02 for the measurement and the reasoning). That boundary sentence and
+its command are LEFT EXACTLY AS WRITTEN, because they describe the phase as it was gathered.
+
+**Why the command is no longer the check.** Two independent reasons, both predating this amendment:
+the `-i` form of that grep has been unusable since 04-01, which STATE.md records — as of that plan it
+matches lines by design, so it can never be clean again; and as of 2026-08-22 generation and
+embeddings run on ONE vendor and ONE credential, so no single import-specifier string can stand in
+for "the generation dependency" at all. **The boundary is now enforced by
+`tests/llm-boundary.test.mjs`**, which tracks two patterns that share a vendor and must never share a
+directory, and which fails when the generation dependency is planted under `lib/rag/retrieve/` —
+demonstrated live rather than assumed. Enforcement moved from absence to assertion; it did not
+weaken.
+
+**Not changed:** every dated statement in this file, the scope lists, the locked decisions, and the
+Phase 3/Phase 4 boundary note further down, which is a record of the same fact at the same date.
+
+---
+
 <domain>
 ## Phase Boundary
 

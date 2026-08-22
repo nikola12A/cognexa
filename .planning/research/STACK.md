@@ -1,8 +1,19 @@
 # Stack Research
 
-**Domain:** Multilingual (BG + EN) document-RAG SaaS on Next.js + Supabase/pgvector + Claude
+**Domain:** Multilingual (BG + EN) document-RAG SaaS on Next.js + Supabase/pgvector + OpenAI
 **Researched:** 2026-08-07
 **Confidence:** HIGH on locked items and PDF/streaming/upload decisions; MEDIUM on exact Supabase-side pgvector version and PostgREST vector-parameter serialization (flagged inline).
+
+> **Amendment — 2026-08-22 (quick task 260822-rk7).** The generation vendor and model in this
+> document were replaced. The affected rows, the install command, § 3 Streaming and two Sources
+> bullets were corrected IN PLACE rather than annotated, because this file is the generation
+> source for the project instruction file's stack block — the region delimited by the marker
+> `<!-- GSD:stack-start source:research/STACK.md -->` — and a stale row here reappears as an
+> instruction. The prior text survives verbatim at
+> `git show d9ebf89:.planning/research/STACK.md`, and the decision and its evidence are recorded
+> in `.planning/phases/04-rag-chat-citations-the-refusal-gate/04-RESEARCH.md` § Amendment A-02,
+> which names what was replaced. Everything else in this document — PDF extraction, chunking,
+> Supabase, pgvector, embeddings, migrations — is unchanged and still current.
 
 > **Legend:** 🔒 **LOCKED** = decided by the user, not up for debate, researched only for correct usage. ✅ **CHOSEN** = recommendation made by this research.
 
@@ -14,7 +25,7 @@
 |---|---|---|
 | PDF extraction | **`unpdf`** — zero native deps, 2.1 MB unpacked, serverless-first build of PDF.js | HIGH |
 | Chunking | **Hand-rolled recursive splitter in `lib/rag/chunk.ts`, sized in *tokens* via `js-tiktoken`** — no LangChain | HIGH |
-| Streaming | **Vercel AI SDK v7** (`ai` + `@ai-sdk/anthropic` + `@ai-sdk/react`), not raw `@anthropic-ai/sdk` | HIGH |
+| Streaming | **Vercel AI SDK v7** (`ai` + `@ai-sdk/openai` + `@ai-sdk/react`) over a provider's own SDK | HIGH |
 | Supabase client | **Plain `@supabase/supabase-js` with service-role key in route handlers. Do NOT add `@supabase/ssr` in Milestone 1** — add it in Milestone 2 with auth | HIGH |
 | File upload | **Signed upload URL, browser → Supabase Storage directly.** Never proxy the file through a Next.js route handler | HIGH |
 | HNSW params | `m = 16, ef_construction = 64` (defaults), `hnsw.ef_search = 100` pinned on the search function, `vector_cosine_ops` | HIGH |
@@ -37,7 +48,7 @@
 | **Supabase (Postgres + pgvector + Storage)** | Platform | 🔒 LOCKED | DB, vector search, blobs | Locked. |
 | **`@supabase/supabase-js`** | `2.112.2` | ✅ CHOSEN | DB + Storage client | Stay on the `2.x` `latest` tag. **Do not use `3.0.0-next.x`** — it is a `next` prerelease, not GA. |
 | **pgvector** | `0.8.x` on Supabase (upstream latest `0.8.6`) | 🔒 LOCKED (ext) | Vector type + HNSW | Verify on your project: `select extversion from pg_extension where extname = 'vector';`. Need ≥ 0.7.0 for HNSW+`halfvec`; 0.8.0 adds iterative index scans (matters once you filter by `tenant_id`). **Confidence MEDIUM on the exact minor Supabase ships.** |
-| **Claude `claude-sonnet-5`** | API ID `claude-sonnet-5` | 🔒 LOCKED | Answer generation | Verified live in the model catalog: 1M context, 128k max output, $3/$15 per MTok (**introductory $2/$10 through 2026-08-31**). Adaptive thinking supported; `effort` defaults to **`high`** on the Claude API. |
+| **OpenAI `gpt-5.4-mini`** | API ID `gpt-5.4-mini` | 🔒 LOCKED (2026-08-22) | Answer generation | Reasoning model; `reasoningEffort` defaults ABOVE minimal, so the route pins `'minimal'` explicitly. Reached through `openai.chat()`, NOT the bare callable — the callable is the Responses API and types `reasoningEffort` as a loose string. |
 | **OpenAI `text-embedding-3-small`** | 1536 dims | 🔒 LOCKED | Embeddings | Locked. Verified limits: **8192 input tokens per item, up to 2048 items per request, 300,000 tokens total per request.** |
 | **`openai`** | `7.4.0` | ✅ CHOSEN | Embeddings client | Official SDK. `engines: node >=22` — set Vercel Node runtime to 22.x. Only used for `embeddings.create`. |
 
@@ -46,12 +57,12 @@
 | Library | Version | Status | Purpose | Notes |
 |---|---|---|---|---|
 | **`unpdf`** | `1.8.0` | ✅ CHOSEN | PDF → text | 2.1 MB unpacked, **zero runtime dependencies**. Bundles a Rolldown-built serverless PDF.js (v5.6.205) with `Promise.withResolvers`/`FinalizationRegistry` polyfills. Works on Node, Vercel Functions, Cloudflare Workers. |
-| **`ai`** | `7.0.56` | ✅ CHOSEN | Streaming orchestration | `streamText`, `createUIMessageStream`, `createUIMessageStreamResponse`. |
-| **`@ai-sdk/anthropic`** | `4.0.34` | ✅ CHOSEN | Claude provider for AI SDK | Provider docs explicitly list `claude-sonnet-5`. `effort`/`thinking` go through `providerOptions.anthropic`. |
-| **`@ai-sdk/react`** | `4.0.59` | ✅ CHOSEN | `useChat` hook | Peer: react `^19.2.1`. |
+| **`ai`** | `7.0.73` | ✅ CHOSEN | Streaming orchestration | `streamText`, `createUIMessageStream`, `createUIMessageStreamResponse`. |
+| **`@ai-sdk/openai`** | `4.0.45` | ✅ CHOSEN | Generation provider for AI SDK | **Pin 4.0.45, not the `latest` 4.0.46.** 4.0.46 pins `@ai-sdk/provider-utils@5.0.29` while `ai@7.0.73` pins `5.0.28` — both EXACT, so 4.0.46 forces a second nested copy. 4.0.45 dedupes. Same trap 04-01 hit with `@ai-sdk/react`. |
+| **`@ai-sdk/react`** | `4.0.76` | ✅ CHOSEN | `useChat` hook | Peer: react `^19.2.1`. Depends on ai@7.0.73 EXACTLY — do not pin ai lower or the tree duplicates it. |
 | **`js-tiktoken`** | `1.0.21` | ✅ CHOSEN | Token counting for chunking | Pure JS (no WASM/native) → safe in serverless. `cl100k_base` is the tokenizer for `text-embedding-3-*`. **This is the single most important non-obvious dependency for a Bulgarian corpus** — see "Bulgarian tokenization" below. |
 | **`zod`** | `4.4.3` | ✅ CHOSEN | Input validation on route handlers | AI SDK v7 peer-accepts `^3.25.76 \|\| ^4.1.8`. Use v4. |
-| **`react-markdown`** | `10.1.0` | ✅ CHOSEN | Render Claude's markdown answer | Peer: react `>=18`. Only needed for the chat bubble. |
+| **`react-markdown`** | `10.1.0` | ✅ CHOSEN | Render the model's markdown answer | Peer: react `>=18`. Only needed for the chat bubble. |
 
 ### Development Tools
 
@@ -69,10 +80,12 @@
 # Framework (locked)
 npx create-next-app@latest cognexa --typescript --tailwind --app --eslint
 
-# Data + AI
+# Data + AI — the three AI SDK packages are EXACT pins, not ranges. `@ai-sdk/openai@^4.0.45`
+# resolves to 4.0.46, which pins @ai-sdk/provider-utils@5.0.29 while ai@7.0.73 pins 5.0.28 —
+# both EXACT, so one caret quietly forces a second nested copy into the tree.
 npm install @supabase/supabase-js@^2.112.2 \
             openai@^7.4.0 \
-            ai@^7.0.56 @ai-sdk/anthropic@^4.0.34 @ai-sdk/react@^4.0.59
+            ai@7.0.73 @ai-sdk/openai@4.0.45 @ai-sdk/react@4.0.76
 
 # RAG pipeline
 npm install unpdf@^1.8.0 js-tiktoken@^1.0.21 zod@^4.4.3
@@ -84,7 +97,9 @@ npm install react-markdown@^10.1.0
 npm install -D supabase@^2.111.0 typescript@^7.0.2
 ```
 
-**Deliberately NOT installed:** `langchain`, `@langchain/core`, `@langchain/textsplitters`, `llamaindex`, `pdf-parse`, `pdfjs-dist`, `@supabase/ssr`, `@anthropic-ai/sdk`, any ORM (Drizzle/Prisma).
+**Deliberately NOT installed:** `langchain`, `@langchain/core`, `@langchain/textsplitters`, `llamaindex`, `pdf-parse`, `pdfjs-dist`, `@supabase/ssr`, any ORM (Drizzle/Prisma).
+
+**Deliberately NOT USED for generation:** the `openai` package's own streaming client. It IS installed — but only `embeddings.create` is called from it, from `lib/rag/embed/` alone. Generation goes through the AI SDK provider for the reasons in § 3. Since 2026-08-22 one vendor serves both jobs, so this separation is no longer enforced by the billing account and is enforced by `tests/llm-boundary.test.mjs` instead.
 
 ---
 
@@ -160,15 +175,15 @@ Recommended separator ladder (recursive, in order): `\n\n` → `\n` → `. ` / `
 
 **Also embed the parent document title into each chunk's embedded text** (e.g. `"[{filename} · p.{page}]\n{chunkText}"`). With a small corpus this measurably improves cross-lingual retrieval and costs almost nothing.
 
-### 3. Streaming → Vercel AI SDK v7, not raw `@anthropic-ai/sdk` (HIGH confidence)
+### 3. Streaming → Vercel AI SDK v7 over a provider's own SDK (HIGH confidence)
 
-`@anthropic-ai/sdk@0.115.0` is excellent and streams fine, but choosing it means you hand-write: the `ReadableStream` plumbing, SSE framing, the client-side incremental parser, abort/cancel handling, error propagation mid-stream, and a bespoke channel for citation metadata. That is real, fiddly, demo-breaking surface area for a solo builder.
+A provider's own SDK streams perfectly well — and since 2026-08-22 this project already has one installed for embeddings, so "one fewer dependency" is not even an argument for it any more. Choosing it for generation still means hand-writing: the `ReadableStream` plumbing, SSE framing, the client-side incremental parser, abort/cancel handling, error propagation mid-stream, and a bespoke channel for citation metadata. That is real, fiddly, demo-breaking surface area for a solo builder.
 
 AI SDK v7 gives you `useChat` on the client and `streamText` on the server with all of that solved, and — critically for this project — **typed data parts**, which is the clean way to ship citations alongside the token stream instead of inventing a delimiter hack.
 
 ```ts
 // app/api/chat/route.ts
-import { anthropic } from '@ai-sdk/anthropic';
+import { openai } from '@ai-sdk/openai';
 import { streamText, createUIMessageStream, createUIMessageStreamResponse } from 'ai';
 
 export const runtime = 'nodejs';
@@ -176,13 +191,13 @@ export const maxDuration = 300;
 
 const stream = createUIMessageStream({
   execute: async ({ writer }) => {
-    const sources = await retrieve(question);           // lib/rag/retrieve.ts
-    writer.write({ type: 'data-sources', data: sources }); // citations, before tokens
+    const sources = await retrieve(question);              // lib/rag/retrieve.ts
+    writer.write({ type: 'data-sources', data: sources });  // citations, before tokens
     const result = streamText({
-      model: anthropic('claude-sonnet-5'),
+      model: openai.chat('gpt-5.4-mini'),                   // .chat(), NOT the bare callable
       system: buildSystemPrompt(sources),
       messages,
-      providerOptions: { anthropic: { effort: 'low' } },
+      providerOptions: { openai: { reasoningEffort: 'minimal' } },
     });
     writer.merge(result.toUIMessageStream());
   },
@@ -190,9 +205,11 @@ const stream = createUIMessageStream({
 return createUIMessageStreamResponse({ stream });
 ```
 
-**Set `effort: 'low'` explicitly.** Per the Claude docs, `effort` defaults to **`high`** for `claude-sonnet-5` on the Claude API. For grounded extractive Q&A over retrieved chunks, high effort buys little accuracy and costs latency + tokens — and time-to-first-token is precisely what makes a live sales demo feel alive or feel broken.
+**Set `reasoningEffort: 'minimal'` explicitly, and reach the model through `openai.chat()` rather than the bare callable.** This model family reasons by default at an effort level above minimal, and the reasoning is billed and timed AHEAD of the first visible token with its summary omitted — so the latency is invisible in the stream and looks exactly like a network problem. For grounded extractive Q&A over retrieved chunks that reasoning buys little accuracy, and time-to-first-token is precisely what makes a live sales demo feel alive or feel broken. The bare callable resolves to the Responses API, whose provider-options schema types `reasoningEffort` as a loose string, so a typo there compiles and silently restores the default effort; the chat surface types it as a literal union containing `'minimal'`, making the same typo a build error. Measured 2026-08-22 on the real prompt over real retrieved chunks: median 688 ms to first token, 18/18 abstention markers at position 0, 0/14 false refusals — from a LOCAL machine, not the deployed URL.
 
 *Lock-in note, stated honestly:* the AI SDK is a Vercel-controlled abstraction that has shipped v5 → v6 → v7 in relatively quick succession. That churn is real. It is still the right call here because the streaming/citation surface you'd otherwise hand-roll is larger than the migration cost, and the provider is swappable behind one line.
+
+*Amended 2026-08-22:* the provider was in fact swapped, so that last clause is now a tested claim rather than a hopeful one — and it held only for the model call itself. The surrounding docblocks, the env-var name, the boundary test and three measuring instruments all carried assumptions about the previous vendor. Budget a day, not a line.
 
 ### 4. Supabase clients → plain `supabase-js`, service role, server-only (HIGH confidence)
 
@@ -323,7 +340,7 @@ Skip an ORM entirely (Drizzle/Prisma). `supabase gen types` + `createClient<Data
 | `unpdf` | `pdf-parse@2` | Never for this project. Only if you need its table-extraction features and are on a long-running server, not serverless. |
 | Hand-rolled splitter | `@langchain/textsplitters` | You adopt LangChain wholesale for agents/retrievers later. Even then, port the splitter — it's the cheapest piece to own. |
 | Hand-rolled splitter | Semantic / late chunking | Corpus grows past ~50 documents and retrieval quality plateaus. A Milestone-3 quality upgrade, not an MVP concern. |
-| Vercel AI SDK | Raw `@anthropic-ai/sdk` | You need a Claude feature the provider hasn't surfaced yet (rare), or you're deliberately minimizing dependencies on a non-streaming endpoint. Fine to use raw for any *non-streaming* Claude call. |
+| Vercel AI SDK | The `openai` package's own streaming client | You need a provider feature the AI SDK has not surfaced yet (rare), or you are deliberately minimizing dependencies on a non-streaming endpoint. The package is already installed for embeddings, so this is a genuine option — but `tests/llm-boundary.test.mjs` forbids it outside `lib/rag/embed/`, deliberately. |
 | `supabase-js` + service role | `@supabase/ssr` | Milestone 2, the moment auth exists. Then both coexist. |
 | Signed upload URL | Route-handler proxy | Only if you must inspect/transform bytes before they land — and even then, do it in the processing step after upload. |
 | HNSW | IVFFlat | Never here. IVFFlat needs data present at build time and degrades as rows are added — wrong for a corpus that grows one upload at a time. |
@@ -364,7 +381,7 @@ Skip an ORM entirely (Drizzle/Prisma). `supabase gen types` + `createClient<Data
 - The HNSW index is functionally decorative; a sequential scan is exact and fast. Create it anyway (it's a stated requirement and costs nothing), but do not spend time tuning it.
 
 **If you move to Vercel Pro:**
-- Bump `maxDuration` past 300 s only if you actually observe timeouts. Active-CPU billing means waiting on OpenAI/Claude I/O is nearly free; a generous ceiling is cheap insurance.
+- Bump `maxDuration` past 300 s only if you actually observe timeouts. Active-CPU billing means waiting on OpenAI I/O is nearly free; a generous ceiling is cheap insurance.
 
 ---
 
@@ -373,8 +390,8 @@ Skip an ORM entirely (Drizzle/Prisma). `supabase gen types` + `createClient<Data
 | Package | Compatible with | Notes |
 |---|---|---|
 | `next@16.3.0` | `react@^19.0.0`, `node >=20.9.0` | Use **Node 22.x** on Vercel — `openai@7` requires `>=22`. |
-| `@ai-sdk/react@4.0.59` | `react ^18 \|\| ~19.0.1 \|\| ~19.1.2 \|\| ^19.2.1` | **React must be ≥ 19.2.1.** `19.2.8` satisfies. |
-| `ai@7.0.56` / `@ai-sdk/anthropic@4.0.34` | `zod ^3.25.76 \|\| ^4.1.8` | Both share `@ai-sdk/provider@4.0.6` / `provider-utils@5.0.23` — keep `ai` and the provider version-aligned or you get duplicate-provider type errors. |
+| `@ai-sdk/react@4.0.76` | `react ^18 \|\| ~19.0.1 \|\| ~19.1.2 \|\| ^19.2.1` | **React must be ≥ 19.2.1.** `19.2.8` satisfies. |
+| `ai@7.0.73` / `@ai-sdk/openai@4.0.45` | `zod ^3.25.76 \|\| ^4.1.8` | Both resolve `@ai-sdk/provider@4.0.7` / `provider-utils@5.0.28` — verify with `npm ls @ai-sdk/provider-utils`, which must show ONE version and `deduped` everywhere. |
 | `openai@7.4.0` | `node >=22.0.0` | Set the Vercel Node.js version explicitly. |
 | `pdfjs-dist@6` | `node >=22.13` | Irrelevant if you use `unpdf` — noted so nobody adds it "just to be safe." |
 | `pgvector 0.7+` | `vector` ≤ 2000 dims for HNSW | 1536 fits with margin. |
@@ -387,15 +404,15 @@ Skip an ORM entirely (Drizzle/Prisma). `supabase gen types` + `createClient<Data
 1. **Exact pgvector minor on your Supabase project** — run `select extversion from pg_extension where extname='vector';`. Need ≥ 0.8.0 to have iterative scans available for Milestone 2's tenant filtering. (MEDIUM)
 2. **Embedding serialization across PostgREST** — confirm `JSON.stringify(number[])` round-trips into `vector(1536)` on both insert and RPC parameter. Five-minute check; prevents a confusing Phase 2. (MEDIUM)
 3. **TypeScript 7 vs. the lint toolchain** — TS 7 is `latest` but young. If `typescript-eslint` or `supabase gen types` output misbehaves, drop to the 5.9/6.x line with zero code changes. (MEDIUM)
-4. **`effort` tuning on `claude-sonnet-5`** — `'low'` is the right default for grounded extraction, but A/B it against `'medium'` on real Bulgarian documents during Phase 4; answer quality is the product.
-5. **Sonnet 5 introductory pricing ends 2026-08-31** — costs roughly double ($2/$10 → $3/$15 per MTok) right after. Relevant to unit economics at €5–20/mo pricing, not to Milestone 1.
+4. **`reasoningEffort` tuning on `gpt-5.4-mini`** — `'minimal'` is the right default for grounded extraction, and was measured on 2026-08-22 to hold the abstention behaviour that the refusal gate depends on (18/18 markers at position 0, 0/14 false refusals). If answer quality ever disappoints on real Bulgarian documents the ladder is `'low'`, then `'medium'`; `scripts/chat-ttft.mjs` prints it. Answer quality is the product. (Amended 2026-08-22 — the original entry asked this about the replaced vendor's equivalent control.)
+5. **Per-question generation cost** — measured 2026-08-22 on the real prompt over real retrieved chunks: **$0.0113 per question**. Relevant to unit economics at €5–20/mo pricing, not to Milestone 1. (Amended 2026-08-22 — this entry previously tracked an introductory-pricing expiry belonging to the replaced vendor, which no longer applies to this stack. The cost comparison that settled the model choice is in `04-RESEARCH.md` § Amendment A-02.)
 
 ---
 
 ## Sources
 
-- [platform.claude.com — Models overview](https://platform.claude.com/docs/en/about-claude/models/overview) — verified `claude-sonnet-5` API ID, 1M context, 128k output, pricing, `effort` default = `high`. **HIGH**
-- [ai-sdk.dev — Anthropic provider](https://ai-sdk.dev/providers/ai-sdk-providers/anthropic) — v7 current; `claude-sonnet-5` listed; `providerOptions.anthropic.effort`. **HIGH**
+- [ai-sdk.dev — OpenAI provider](https://ai-sdk.dev/providers/ai-sdk-providers/openai) — `gpt-5.4-mini` on both the chat and responses surfaces; `providerOptions.openai.reasoningEffort`. **HIGH**
+- Local measurement 2026-08-22 (quick task 260822-rk7, Gate 0) — three candidate models over the real prompt and real retrieved chunks: marker at position 0, false-refusal rate, TTFT distribution. **HIGH** (directly reproducible; local machine, NOT the deployed URL).
 - [ai-sdk.dev — Next.js App Router getting started](https://ai-sdk.dev/docs/getting-started/nextjs-app-router) — route handler + `useChat` pattern. **HIGH**
 - [Vercel — Functions Limits](https://vercel.com/docs/functions/limitations) (last updated 2026-07-01) — 300 s default duration under Fluid Compute, 2 GB Hobby memory, **4.5 MB body cap**, 250 MB bundle cap. **HIGH**
 - [pgvector GitHub](https://github.com/pgvector/pgvector) — v0.8.6; `m`=16 / `ef_construction`=64 defaults, `hnsw.ef_search`, 2000-dim index cap, iterative scans. **HIGH**
@@ -411,5 +428,5 @@ Skip an ORM entirely (Drizzle/Prisma). `supabase gen types` + `createClient<Data
 - [dev.to — Why unpdf beats pdf-parse on Vercel](https://dev.to/chudi_nnorukam/serverless-pdf-processing-why-unpdf-beats-pdf-parse-2jji) / [buildwithmatija — Process PDFs on Vercel (2026)](https://www.buildwithmatija.com/blog/process-pdfs-on-vercel-serverless-guide) — corroborating field reports. **LOW individually**, but consistent with the package metadata above.
 
 ---
-*Stack research for: multilingual document-RAG SaaS (Next.js + Supabase/pgvector + Claude)*
-*Researched: 2026-08-07*
+*Stack research for: multilingual document-RAG SaaS (Next.js + Supabase/pgvector + OpenAI)*
+*Researched: 2026-08-07 · generation vendor amended 2026-08-22 (quick task 260822-rk7)*
