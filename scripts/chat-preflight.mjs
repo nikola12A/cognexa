@@ -17,10 +17,17 @@
  * rather than quietly making it meaningless.
  *
  * The four checks:
- *   1. ANTHROPIC_API_KEY is set (and is NOT also exposed under a NEXT_PUBLIC_ name).
+ *   1. OPENAI_API_KEY is set (and is NOT also exposed under a NEXT_PUBLIC_ name).
  *   2. A real-size ENGLISH document is in the corpus, fully embedded   (D-13a).
  *   3. A second, non-prilojenie-6 BULGARIAN document is in the corpus  (D-13b).
  *   4. The prompt-injection fixture is in the corpus                   (D-25).
+ *
+ * CHECK 1 WAS WEAKENED ON PURPOSE, 2026-08-22 — SAY SO RATHER THAN PRETEND OTHERWISE.
+ * Generation and embeddings now run on ONE vendor credential, so this check passes for free
+ * on any machine that could already embed. It is kept for two reasons that survive: the
+ * NEXT_PUBLIC_ leak arm now guards a key that can read the corpus AND generate, which raises
+ * its stakes rather than lowering them; and a machine with no key at all still fails here
+ * instead of at the first question.
  *
  * THE VALUE OF THE KEY IS NEVER PRINTED. The env var name appears exactly once in this
  * file, as the `KEY_NAME` constant below; every message interpolates that constant, so
@@ -75,7 +82,7 @@ function flag(name) {
 const JSON_OUT = flag('--json');
 
 /** The ONLY occurrence of the generation key's name in this file. */
-const KEY_NAME = 'ANTHROPIC_API_KEY';
+const KEY_NAME = 'OPENAI_API_KEY';
 /** A generation key under this name is shipped to every browser that loads the app. */
 const PUBLIC_KEY_NAME = `NEXT_PUBLIC_${KEY_NAME}`;
 
@@ -113,12 +120,12 @@ async function main() {
   console.log('\nchat:preflight — can Phase 4 close its exit gate?\n');
 
   // --- check 1: the generation key ------------------------------------------
-  const anthropicKey = process.env[KEY_NAME];
-  const keyPresent = typeof anthropicKey === 'string' && anthropicKey.length > 0;
+  const generationKey = process.env[KEY_NAME];
+  const keyPresent = typeof generationKey === 'string' && generationKey.length > 0;
   const publicLeak = typeof process.env[PUBLIC_KEY_NAME] === 'string' && process.env[PUBLIC_KEY_NAME].length > 0;
 
   if (publicLeak) {
-    record('anthropic_key', false, `A generation key under a ${PUBLIC_KEY_NAME} name is shipped to every browser. Remove it.`, [
+    record('generation_key', false, `A generation key under a ${PUBLIC_KEY_NAME} name is shipped to every browser. Remove it.`, [
       `BLOCKS: everything, and it is a live secret leak — NEXT_PUBLIC_ variables are inlined`,
       `into the client bundle at build time.`,
       `FIX: delete ${PUBLIC_KEY_NAME} from .env.local and from Vercel, rotate the key, and`,
@@ -126,11 +133,15 @@ async function main() {
     ]);
   } else if (keyPresent) {
     // Length only. The value itself never reaches a log line — see the docblock.
-    record('anthropic_key', true, `${KEY_NAME} is set (${anthropicKey.length} characters; the value is never printed).`);
+    record('generation_key', true, `${KEY_NAME} is set (${generationKey.length} characters; the value is never printed).`, [
+      'NOTE: this is the same credential the embeddings client uses, so passing no longer proves',
+      'that anything was configured for generation specifically. Rotating it breaks retrieval and',
+      'generation together.',
+    ]);
   } else {
-    record('anthropic_key', false, `${KEY_NAME} is not set. Add it to .env.local AND to Vercel (Production AND Preview).`, [
+    record('generation_key', false, `${KEY_NAME} is not set. Add it to .env.local AND to Vercel (Production AND Preview).`, [
       'BLOCKS: every answer. Nothing after Gate 1 of this phase works without it.',
-      'FIX: create a key at https://console.anthropic.com/settings/keys with ~$5-10 of credit,',
+      'FIX: create a key at https://platform.openai.com/api-keys with ~$5-10 of credit,',
       'put it in .env.local, then add the SAME variable in Vercel for BOTH environments.',
       'A key that exists only in Production makes the preview deployment fail in a way that',
       'looks exactly like a code bug (the Phase 3 lesson).',

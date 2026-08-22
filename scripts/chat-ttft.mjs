@@ -24,8 +24,9 @@
  *
  * WHY THE ABSTENTION READOUT IS IN THIS SCRIPT AND NOT IN chat:refusal.
  * The two answer different questions. chat:refusal asserts a hard requirement. This reports
- * whether switching thinking OFF — the change that makes the sub-2 s number reachable at all —
- * cost abstention quality. Shipping thinking-off is a genuine tradeoff and 04-RESEARCH.md
+ * whether pinning the reasoning effort to its lowest setting — the change that makes the
+ * sub-2 s number reachable at all — cost abstention quality. Shipping the lowest effort
+ * setting is a genuine tradeoff and 04-RESEARCH.md
  * Open Questions 1 says to measure it rather than pick it blind, which means the latency
  * number and the abstention number have to come out of the SAME run or they are not about the
  * same configuration.
@@ -263,22 +264,25 @@ const SC2_NOTE =
   '  and proves nothing.';
 
 const TTFT_DIAGNOSIS = [
-  "      FIRST THING TO CHECK: providerOptions.anthropic in app/api/chat/route.ts must contain",
-  "      thinking: { type: 'disabled' } and effort: 'low'. Adaptive thinking is ON BY DEFAULT on",
-  "      claude-sonnet-5 and its blocks arrive AHEAD of the text response with display defaulting to",
-  '      "omitted" — so the latency is invisible in the stream and looks exactly like a network or',
-  '      cold-start problem. Effort also defaults to `high`.',
-  '      SECOND: compare against the retrieval time. If retrieval itself is over ~1s, the problem is',
+  '      FIRST THING TO CHECK: providerOptions.openai in app/api/chat/route.ts must contain',
+  "      reasoningEffort: 'minimal'. This model family reasons by default, and the reasoning is",
+  '      billed and timed AHEAD of the first visible token with its summary omitted — so the',
+  '      latency is invisible in the stream and looks exactly like a network or cold-start problem.',
+  '      SECOND: confirm the call site is openai.chat(...) and not the bare callable. The bare',
+  '      callable resolves to the Responses API, whose options schema accepts any string for',
+  '      reasoningEffort, so a typo there silently restores the default effort level.',
+  '      THIRD: compare against the retrieval time. If retrieval itself is over ~1s, the problem is',
   '      upstream of generation and /search will show it.',
 ].join('\n');
 
 const ESCALATION_LADDER = [
-  '  ESCALATION LADDER (04-RESEARCH.md, Open Questions 1) — thinking-off is a tradeoff, and this is',
-  '  the number that decides whether it was the right one:',
-  "    1. thinking ON at effort: 'low', plus Anthropic's own prompt steer — \"Thinking adds latency",
-  '       and should only be used when it will meaningfully improve answer quality... When in doubt,',
-  '       respond directly."',
-  "    2. thinking ON at effort: 'medium'.",
+  '  ESCALATION LADDER (04-RESEARCH.md, Open Questions 1) — minimal reasoning is a tradeoff, and',
+  '  this is the number that decides whether it was the right one:',
+  "    1. reasoningEffort: 'low'.",
+  "    2. reasoningEffort: 'medium'.",
+  '  Measured 2026-08-22 BEFORE the swap, on the real prompt against real retrieved chunks: at',
+  "  'minimal' the abstention marker landed at position 0 on 18/18 replies with 0/14 false",
+  '  refusals, so step 1 was not needed. Measured from a local machine, NOT the deployed URL.',
 ].join('\n');
 
 const MARKER_REMINDER =
@@ -312,11 +316,12 @@ const sse = (frame) => `data: ${JSON.stringify(frame)}\n\n`;
 /**
  * Offline proof that the measurement is a measurement.
  *
- * There is no ANTHROPIC_API_KEY, so no `text-delta` frame can be produced by the real route
- * and no real TTFT number exists yet. What CAN be proven today is that the parser stops at the
- * right frame, survives a frame split across network chunks, and reports `null` rather than a
- * convenient substitute when no token ever arrives. Those are the three ways a latency script
- * silently starts reporting a number that is not the thing it claims to measure.
+ * A credential now exists — generation and embeddings share one — so a real TTFT number is
+ * finally obtainable. It has still never been measured against the DEPLOYED URL, which is what
+ * Success Criterion 2 actually says. What this self-test proves is independent of either fact:
+ * the parser stops at the right frame, survives a frame split across network chunks, and
+ * reports `null` rather than a convenient substitute when no token ever arrives. Those are the
+ * three ways a latency script silently starts reporting a number that is not what it claims.
  */
 async function selfTest() {
   console.log('\nchat:ttft --self-test — SSE parsing, offline, with no model and no key\n');
@@ -491,7 +496,7 @@ async function main() {
   console.log(`  ${SC2_NOTE}\n`);
 
   // ------------------------------------------------------- abstention readout
-  console.log('  --- abstention quality with thinking disabled (04-RESEARCH.md Open Questions 1) ---\n');
+  console.log('  --- abstention quality at the lowest reasoning effort (04-RESEARCH.md Open Questions 1) ---\n');
   const replays = [];
   for (const q of unanswerable) {
     const r = await askTimed(cookie, q.question);
@@ -546,13 +551,15 @@ async function main() {
   if (!ttftStats) {
     // NOT MEASURED is not PASSED. An unmeasured criterion that exits 0 is the single easiest
     // way for a latency claim to become folklore.
-    const keyless = runs.some((r) => r.status === 502 && /ANTHROPIC_API_KEY/.test(r.detail ?? ''));
+    const keyless = runs.some((r) => r.status === 502 && /OPENAI_API_KEY/.test(r.detail ?? ''));
     fail(
       `NOT MEASURED — no text-delta frame was observed in any of the ${measured.length} measured runs, ` +
         'so there is no time-to-first-token number to compare against the criterion.\n' +
         (keyless
-          ? '        CAUSE: ANTHROPIC_API_KEY is not set, so the route returns 502 before any token can\n' +
-            '        exist. Set it in .env.local (local) or in the Vercel project (deployed) and re-run.\n'
+          ? '        CAUSE: OPENAI_API_KEY is not set or was refused, so the route returns 502 before\n' +
+            '        any token can exist. The same credential serves embeddings, so a missing variable\n' +
+            '        usually fails inside retrieval first. Set it in .env.local (local) or in the\n' +
+            '        Vercel project (deployed) and re-run.\n'
           : '        Check the run table above: a status other than 200, or an outcome of "refused",\n' +
             '        means the answerable controls stopped retrieving and the question set needs revisiting.\n'),
     );
