@@ -239,10 +239,20 @@ None yet.
   - **SUPERSEDED THE SAME DAY, 2026-08-22, by the 260822-rk7 gap closure — the paragraph above is left unedited as the record of what was true for a few hours.** Two of its claims are now false. (1) *"every one of them is still UNMEASURED"* — the measurements were taken: `npm run chat:refusal` 6/6 refused all via gate 2 (bg 3/3, en 3/3) with the gate-1 control passing, `npm run chat:ttft` median 811 ms over 9 measured runs with 9/9 answered and 0 false refusals, and two answerable probes streaming real cited prose in both languages. (2) *"Gate 2's TRIGGER remains the single most important untested thing in the phase"* — it fired 6/6 on the REAL corpus through the REAL route, so it is tested. What made those measurements possible was not the swap alone: as shipped, the route sent a `reasoningEffort` value this model rejects with a 400, so until that was corrected to `'none'` every question failed. **Still true and still open:** no TTFT number has been taken from the DEPLOYED URL (Success Criterion 2), the corpus-durability warning above still stands, and 811 ms is not comparable with the 688 ms direct-probe figure.
   - *The original wording of the blocker above, left unedited because it records what was proven on 2026-08-21 without a key. Its "until the key exists" framing was superseded on 2026-08-22, not its evidence:* Plan 04-08 shipped POST /api/chat complete and type-checked and PROVED Gate 1 live without a key (200 + x-cognexa-generation: skipped, zero generation requests). SEVEN claims stay DEFERRED until the key exists, each listed with its closing command in 04-08-SUMMARY.md § DEFERRED PENDING ANTHROPIC_API_KEY. The load-bearing one: whether claude-sonnet-5 actually emits [[NO_ANSWER_IN_DOCS]] when the excerpts do not answer. Gate 2's MECHANISM is proven offline (04-04, 30 assertions); its TRIGGER is not — and with recall@5 = 0.500 and inverted Bulgarian score populations Gate 2 is the only net for Bulgarian, so an unfired Gate 2 means a confident, fluent, well-cited WRONG answer. Set it in .env.local AND Vercel Production AND Preview.
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Status | Directory |
+|---|-------------|------|--------|--------|-----------|
+| 260822-rk7 | Replace the generation vendor with OpenAI `gpt-5.4-mini` for chat answers | 2026-08-22 | 36477cd | Verified after gap closure | [260822-rk7-replace-anthropic-with-openai-gpt-5-4-mi](./quick/260822-rk7-replace-anthropic-with-openai-gpt-5-4-mi/) |
+
+*`260821-vcf` (login-redirect query preservation) is NOT listed — its code is committed (`1c6b335`, `6d6c267`) but task 3 is an open blocking human-verify checkpoint, so it is not complete. It gets a row when the human closes it.*
+
+*On `260822-rk7`'s status: the verifier returned `gaps_found` on a CRITICAL live-behaviour defect — the route shipped a `reasoningEffort` value the model rejects with a 400, so every question failed while every offline check passed. Closed in `90a118b`…`36477cd` and re-proven live through the real route. The verifier was not re-run; the closing evidence is the instruments' own output (`chat:refusal` 6/6, `chat:ttft` 9/9), which is stronger for this defect than a re-verify would be.*
+
 ## Session Continuity
 
-Last session: 2026-08-21T17:35:56.967Z
-Stopped at: Completed 04-10-PLAN.md
+Last session: 2026-08-22T21:40:00.000Z
+Stopped at: Completed quick task 260822-rk7 — generation runs on OpenAI `gpt-5.4-mini`
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
