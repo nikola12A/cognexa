@@ -15,6 +15,15 @@
 > which names what was replaced. Everything else in this document — PDF extraction, chunking,
 > Supabase, pgvector, embeddings, migrations — is unchanged and still current.
 
+> **Second amendment — same day, 2026-08-22.** The replacement above named the wrong
+> `reasoningEffort` value. `'minimal'` is rejected by `gpt-5.4-mini` with a 400 on every call; the
+> shipped value is `'none'`, and the supported set is `'none'`, `'low'`, `'medium'`, `'high'`,
+> `'xhigh'`. The model row, § 3 Streaming and Open Question 4 are corrected in place. The Gate 0
+> numbers quoted in § 3 stand, but their provenance was also stated wrongly: the probe that took
+> them requested `'minimal'` and silently retried with the parameter OMITTED, so they were measured
+> omitted — behaviourally the same as `'none'` (zero reasoning tokens), not a measurement of
+> `'none'`. Full account, including the live re-measurement, in `04-RESEARCH.md` § Amendment A-03.
+
 > **Legend:** 🔒 **LOCKED** = decided by the user, not up for debate, researched only for correct usage. ✅ **CHOSEN** = recommendation made by this research.
 
 ---
@@ -48,7 +57,7 @@
 | **Supabase (Postgres + pgvector + Storage)** | Platform | 🔒 LOCKED | DB, vector search, blobs | Locked. |
 | **`@supabase/supabase-js`** | `2.112.2` | ✅ CHOSEN | DB + Storage client | Stay on the `2.x` `latest` tag. **Do not use `3.0.0-next.x`** — it is a `next` prerelease, not GA. |
 | **pgvector** | `0.8.x` on Supabase (upstream latest `0.8.6`) | 🔒 LOCKED (ext) | Vector type + HNSW | Verify on your project: `select extversion from pg_extension where extname = 'vector';`. Need ≥ 0.7.0 for HNSW+`halfvec`; 0.8.0 adds iterative index scans (matters once you filter by `tenant_id`). **Confidence MEDIUM on the exact minor Supabase ships.** |
-| **OpenAI `gpt-5.4-mini`** | API ID `gpt-5.4-mini` | 🔒 LOCKED (2026-08-22) | Answer generation | Reasoning model; `reasoningEffort` defaults ABOVE minimal, so the route pins `'minimal'` explicitly. Reached through `openai.chat()`, NOT the bare callable — the callable is the Responses API and types `reasoningEffort` as a loose string. |
+| **OpenAI `gpt-5.4-mini`** | API ID `gpt-5.4-mini` | 🔒 LOCKED (2026-08-22) | Answer generation | Reasoning model; it reasons by default, so the route pins `reasoningEffort: 'none'`. **CORRECTED 2026-08-22 after a live probe:** this model rejects `'minimal'` with a 400 on every call; the supported values are `'none'`, `'low'`, `'medium'`, `'high'`, `'xhigh'`. Reached through `openai.chat()`, NOT the bare callable — the callable is the Responses API and types `reasoningEffort` as a loose string. |
 | **OpenAI `text-embedding-3-small`** | 1536 dims | 🔒 LOCKED | Embeddings | Locked. Verified limits: **8192 input tokens per item, up to 2048 items per request, 300,000 tokens total per request.** |
 | **`openai`** | `7.4.0` | ✅ CHOSEN | Embeddings client | Official SDK. `engines: node >=22` — set Vercel Node runtime to 22.x. Only used for `embeddings.create`. |
 
@@ -197,7 +206,7 @@ const stream = createUIMessageStream({
       model: openai.chat('gpt-5.4-mini'),                   // .chat(), NOT the bare callable
       system: buildSystemPrompt(sources),
       messages,
-      providerOptions: { openai: { reasoningEffort: 'minimal' } },
+      providerOptions: { openai: { reasoningEffort: 'none' } },  // NOT 'minimal' — 400s here
     });
     writer.merge(result.toUIMessageStream());
   },
@@ -205,7 +214,11 @@ const stream = createUIMessageStream({
 return createUIMessageStreamResponse({ stream });
 ```
 
-**Set `reasoningEffort: 'minimal'` explicitly, and reach the model through `openai.chat()` rather than the bare callable.** This model family reasons by default at an effort level above minimal, and the reasoning is billed and timed AHEAD of the first visible token with its summary omitted — so the latency is invisible in the stream and looks exactly like a network problem. For grounded extractive Q&A over retrieved chunks that reasoning buys little accuracy, and time-to-first-token is precisely what makes a live sales demo feel alive or feel broken. The bare callable resolves to the Responses API, whose provider-options schema types `reasoningEffort` as a loose string, so a typo there compiles and silently restores the default effort; the chat surface types it as a literal union containing `'minimal'`, making the same typo a build error. Measured 2026-08-22 on the real prompt over real retrieved chunks: median 688 ms to first token, 18/18 abstention markers at position 0, 0/14 false refusals — from a LOCAL machine, not the deployed URL.
+**Set `reasoningEffort: 'none'` explicitly, and reach the model through `openai.chat()` rather than the bare callable.** This model family reasons by default, and the reasoning is billed and timed AHEAD of the first visible token with its summary omitted — so the latency is invisible in the stream and looks exactly like a network problem. For grounded extractive Q&A over retrieved chunks that reasoning buys little accuracy, and time-to-first-token is precisely what makes a live sales demo feel alive or feel broken.
+
+**`'none'` — and this was got wrong once, at the cost of an entire shipped plan.** `gpt-5.4-mini` rejects `'minimal'` with a 400: *"Unsupported value: 'reasoning_effort' does not support 'minimal' with this model. Supported values are: 'none', 'low', 'medium', 'high', and 'xhigh'."* A route that sends `'minimal'` fails on EVERY question, answerable and unanswerable alike, while typecheck, the whole test suite, the production build and every offline self-test stay green — because none of them makes a network call. The bare callable resolves to the Responses API, whose provider-options schema types `reasoningEffort` as a loose string, so a misspelling there compiles and silently restores the default effort; the chat surface types it as a literal union, making a misspelling a build error. Know exactly what that buys: the union is FAMILY-WIDE, it contains `'minimal'`, and no type in the SDK knows which values a specific model accepts. It catches typos. Only a live call catches unsupported-for-this-model.
+
+Measured 2026-08-22 on the real prompt over real retrieved chunks: median 688 ms to first token, 18/18 abstention markers at position 0, 0/14 false refusals — from a LOCAL machine, not the deployed URL. **Provenance, spelled out because it was misstated once:** that probe requested `'minimal'` and, on error, silently retried the same request with the parameter OMITTED, logging nothing about which path it took — so those numbers were measured with `reasoningEffort` OMITTED, never with `'minimal'`. Omitted and `'none'` both yield zero reasoning tokens, so the behaviour transfers; the table is still not a measurement of `'none'`. `'none'` itself was re-measured live through the route against a local dev server on 2026-08-22: 6/6 known-unanswerable questions refused via gate 2, 9/9 answerable controls answered, median TTFT 811 ms — that figure passes through retrieval and Next.js, so it is not comparable with the 688 ms above. The deployed URL is still unmeasured.
 
 *Lock-in note, stated honestly:* the AI SDK is a Vercel-controlled abstraction that has shipped v5 → v6 → v7 in relatively quick succession. That churn is real. It is still the right call here because the streaming/citation surface you'd otherwise hand-roll is larger than the migration cost, and the provider is swappable behind one line.
 
@@ -404,7 +417,7 @@ Skip an ORM entirely (Drizzle/Prisma). `supabase gen types` + `createClient<Data
 1. **Exact pgvector minor on your Supabase project** — run `select extversion from pg_extension where extname='vector';`. Need ≥ 0.8.0 to have iterative scans available for Milestone 2's tenant filtering. (MEDIUM)
 2. **Embedding serialization across PostgREST** — confirm `JSON.stringify(number[])` round-trips into `vector(1536)` on both insert and RPC parameter. Five-minute check; prevents a confusing Phase 2. (MEDIUM)
 3. **TypeScript 7 vs. the lint toolchain** — TS 7 is `latest` but young. If `typescript-eslint` or `supabase gen types` output misbehaves, drop to the 5.9/6.x line with zero code changes. (MEDIUM)
-4. **`reasoningEffort` tuning on `gpt-5.4-mini`** — `'minimal'` is the right default for grounded extraction, and was measured on 2026-08-22 to hold the abstention behaviour that the refusal gate depends on (18/18 markers at position 0, 0/14 false refusals). If answer quality ever disappoints on real Bulgarian documents the ladder is `'low'`, then `'medium'`; `scripts/chat-ttft.mjs` prints it. Answer quality is the product. (Amended 2026-08-22 — the original entry asked this about the replaced vendor's equivalent control.)
+4. **`reasoningEffort` tuning on `gpt-5.4-mini`** — `'none'` is the right default for grounded extraction. The abstention behaviour the refusal gate depends on was measured on 2026-08-22 with the parameter OMITTED (18/18 markers at position 0, 0/14 false refusals), which yields zero reasoning tokens exactly as `'none'` does; `'none'` was then confirmed live through the route (6/6 refusals via gate 2, 9/9 answerable controls answered). If answer quality ever disappoints on real Bulgarian documents the ladder is `'low'`, then `'medium'`, then `'high'`, then `'xhigh'`; `scripts/chat-ttft.mjs` prints it. `'minimal'` is NOT on that ladder — this model returns a 400 for it. Answer quality is the product. (Amended 2026-08-22 twice — first because the original entry asked this about the replaced vendor's equivalent control, then because the replacement value was wrong.)
 5. **Per-question generation cost** — measured 2026-08-22 on the real prompt over real retrieved chunks: **$0.0113 per question**. Relevant to unit economics at €5–20/mo pricing, not to Milestone 1. (Amended 2026-08-22 — this entry previously tracked an introductory-pricing expiry belonging to the replaced vendor, which no longer applies to this stack. The cost comparison that settled the model choice is in `04-RESEARCH.md` § Amendment A-02.)
 
 ---

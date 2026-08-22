@@ -18,6 +18,9 @@ switched off (`thinking: { type: 'disabled' }`) and `effort: 'low'`.
 
 **Now:** OpenAI `gpt-5.4-mini` through `@ai-sdk/openai@4.0.45`, reached as `openai.chat('gpt-5.4-mini')`
 with `providerOptions.openai.reasoningEffort = 'minimal'`.
+> **THIS LINE IS FALSE AS WRITTEN — corrected by § A-03 below (2026-08-22).** `'minimal'` is not an
+> accepted value for this model; the shipped value is `'none'`. The sentence is left standing because
+> it is what this amendment claimed on the day it was written.
 
 **Why — the user asked for complete removal of the previous vendor, not a switch and not a feature
 flag, after being shown the risks. The model was then chosen on measurement rather than preference.**
@@ -35,6 +38,12 @@ REAL `buildRagPrompt` over REAL retrieved chunks and the committed fixture
 **688 ms was measured from a LOCAL machine, not from the deployed URL.** Success Criterion 2 is about
 the deployed URL and remains UNMEASURED. The answerable population behind the false-refusal column was
 only 2 control questions. Neither caveat may be dropped when this table is quoted.
+> **A THIRD CAVEAT WAS MISSING AND IS NOW MANDATORY — see § A-03.** The probe that produced this
+> table asked for `reasoningEffort: 'minimal'` and, on any error, silently retried the same request
+> with the parameter OMITTED, logging nothing about which path it took. `'minimal'` 400s on these
+> models, so **every row here was measured with `reasoningEffort` OMITTED.** The behaviour still
+> transfers to the shipped `'none'` — both yield zero reasoning tokens — but the table is not a
+> measurement of `'none'`, and must not be quoted as one.
 
 **`gpt-4o` was withdrawn.** The user originally asked for it. It lost on evidence: `gpt-5` is both
 newer AND cheaper ($0.0113 vs $0.0175 per question), so `gpt-4o` lost on every axis. Do not
@@ -55,6 +64,10 @@ reasons, in order of weight:
    `'minimal'`, so the same typo is a build error. Confirmed against the installed `.d.ts`: the chat
    surface reads `"none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"`, the responses
    surface reads `string | null`.
+   > **Amended by § A-03:** that union is FAMILY-WIDE, not per-model. It contains `'minimal'`, which
+   > `gpt-5.4-mini` rejects at runtime. Reason 1 still stands for what it actually buys — a build
+   > error on a MISSPELLED value — but it was over-claimed here, and this document's own next line
+   > was read as evidence that `'minimal'` was safe to send. It is not evidence of that.
 2. `.chat()` returns a plain `LanguageModelV4`; the callable returns
    `Experimental_BatchLanguageModelV4`. Both typecheck, but one is marked experimental.
 3. The Responses API stores responses server-side by default. This product's prompts contain customer
@@ -71,6 +84,80 @@ placement analysis of untrusted content, and Open Questions 1 — whose escalati
 expressed in `reasoningEffort` steps (`'low'`, then `'medium'`) rather than in the previous vendor's
 equivalent control. Gate 1 (the similarity floor) fired on 0 of 8 questions during the probe, so
 Gate 2 remains the ONLY refusal net, exactly as measured on 2026-08-21.
+
+### A-03 — `reasoningEffort` is `'none'`, and what A-02's table actually measured (2026-08-22)
+
+A-02 shipped a value the model rejects, and quoted a table whose provenance it stated wrongly. Both
+are corrected here rather than by editing A-02, which is the record of what was claimed that day.
+
+**Was:** `providerOptions.openai.reasoningEffort = 'minimal'`, described in A-02 and in six other
+files as accepted, as producing ~0 reasoning tokens, and as the setting under which the table above
+was measured.
+
+**Now:** `providerOptions.openai.reasoningEffort = 'none'`.
+
+**Why — it never worked, and no offline check could tell.** `gpt-5.4-mini` rejects `'minimal'`
+unconditionally:
+
+```
+400 invalid_request_error
+"Unsupported value: 'reasoning_effort' does not support 'minimal' with this model.
+ Supported values are: 'none', 'low', 'medium', 'high', and 'xhigh'."
+```
+
+So EVERY generation request failed — answerable and unanswerable, Bulgarian and English — while
+`npm test` (171 pass), `npm run build`, `npm run typecheck`, both acceptance greps and both offline
+`--self-test` paths stayed green, because not one of them makes a network call. The AI SDK's own
+literal union accepts `'minimal'` at compile time because that union is family-wide, not per-model.
+
+**Direct probe of the live API, 2026-08-22, with NO fallback of any kind:**
+
+| `reasoning_effort` | result | reasoning tokens |
+|---|---|---|
+| `'minimal'` | **400 unsupported_value** | — |
+| `'none'` | 200 | 0 |
+| `'low'` | 200 | 0 |
+| `'medium'` | 200 | 20 |
+| OMITTED | 200 | 0 |
+
+`'none'` is the choice: it is in the supported set, it yields zero reasoning tokens, and it is the
+documented no-reasoning value — the exact expression of the intent that the removed vendor's
+thinking-disabled setting used to carry. `'low'` also returns zero reasoning tokens on this model
+today, but that is a coincidence of the current deployment rather than a statement of intent.
+
+**THE PROVENANCE CORRECTION — this is the part that matters beyond one config value.** The Gate 0
+probe behind A-02's table requested `'minimal'` and, on any error, retried the same request with
+`reasoning_effort` OMITTED, without logging which path it took. Since `'minimal'` 400s, the fallback
+fired every time. Therefore:
+
+- **Still valid:** the abstention and latency behaviour. Marker at position 0 on 18/18 (bg 9/9,
+  en 9/9), false refusals 0/14, TTFT median 688 ms for `gpt-5.4-mini`, and the model comparison that
+  chose it. Omitted and `'none'` both produce zero reasoning tokens, so the measured behaviour is the
+  behaviour `'none'` now produces.
+- **Now false, wherever it appears:** any sentence saying `'minimal'` is accepted or supported, and
+  any sentence implying the table was measured with `'minimal'` set. It was measured with the
+  parameter OMITTED. That is behaviourally equivalent to `'none'` on the evidence above; it is not
+  the same thing as having measured `'none'`.
+- **Own the error where it belongs:** the silent fallback was in the throwaway probe, not in the
+  product. A probe that hides which request it actually sent produces numbers that describe a
+  configuration nobody chose. Any future probe logs the effective parameters or is not evidence.
+
+**Re-measured LIVE on `'none'`, 2026-08-22, through the real `/api/chat` route against a local dev
+server with a real key and the real corpus** (this is new evidence, not a re-quote):
+
+| Instrument | Result |
+|---|---|
+| `npm run chat:refusal` | 6/6 known-unanswerable refused, all via gate 2 (bg 3/3, en 3/3); gate-1 control PASS |
+| `npm run chat:ttft` | 9 measured runs (warm-up discarded), median TTFT **811 ms**, p90 1775 ms, max 1775 ms; 9/9 answered, 0 false refusals |
+| Answerable probe, bg + en | Real cited prose streamed both times — 8 citations, 74 and 39 text deltas, no error frame |
+
+Those 811 ms are **through the route on a dev server**, so they are not comparable with A-02's 688 ms
+(a direct model call, no retrieval, no Next.js). Both are LOCAL. **No TTFT number has ever been taken
+from the deployed URL**, which is what Success Criterion 2 actually asks for. That remains UNMEASURED.
+
+**Not changed:** the model choice, the `gpt-4o` withdrawal, F-1 (the 4.0.45 pin), reason 2 and 3 of
+F-2, the one-credential consequence, and the boundary test's re-specification. Reason 1 of F-2 is
+narrowed above, not withdrawn.
 
 ---
 
