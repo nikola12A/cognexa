@@ -47,13 +47,34 @@ export const maxDuration = 60;
  * 3. Gate 2 is a hand-pumped model stream (lib/rag/chat/pump.ts), never a wholesale
  *    hand-off to the writer: only a hand pump leaves a seam at which the abstention
  *    marker can be intercepted.
- * 4. Reasoning is pinned to its lowest setting. This model family reasons by default and
- *    the reasoning is billed and timed AHEAD of the first visible token with its summary
- *    omitted — so the latency is invisible in the stream and looks exactly like a network
- *    problem. Measured 2026-08-22 against the real prompt and real retrieved chunks:
- *    median 688 ms to first token, max 868 ms, 18/18 abstention markers at position 0,
- *    0/14 false refusals. That was measured from a LOCAL machine, not from the deployed
- *    URL, which is what Success Criterion 2 actually asks about and is still unmeasured.
+ * 4. Reasoning is pinned OFF — `reasoningEffort: 'none'`. This model family reasons by
+ *    default and the reasoning is billed and timed AHEAD of the first visible token with
+ *    its summary omitted, so the latency is invisible in the stream and looks exactly
+ *    like a network problem.
+ *
+ *    CORRECTED 2026-08-22 AFTER A LIVE PROBE, having shipped broken for one plan. This
+ *    route first shipped `reasoningEffort: 'minimal'`, which `gpt-5.4-mini` rejects
+ *    UNCONDITIONALLY: 400 invalid_request_error, "Unsupported value: 'reasoning_effort'
+ *    does not support 'minimal' with this model. Supported values are: 'none', 'low',
+ *    'medium', 'high', and 'xhigh'." EVERY request failed — answerable and unanswerable
+ *    alike — and every offline check still passed, because none of them makes a network
+ *    call. Direct probe of the live API with NO fallback, 2026-08-22:
+ *      'minimal' -> 400          |  'none'   -> 200, reasoning_tokens 0
+ *      'low'     -> 200, 0       |  'medium' -> 200, reasoning_tokens 20
+ *      OMITTED   -> 200, 0
+ *    `'none'` is the documented no-reasoning value and is the honest expression of the
+ *    intent; `'low'` happens to return 0 today but does not say so.
+ *
+ *    PROVENANCE OF THE NUMBERS, STATED PLAINLY BECAUSE IT WAS MISSTATED ONCE: median
+ *    688 ms to first token, max 868 ms, 18/18 abstention markers at position 0, 0/14
+ *    false refusals, over the real prompt and real retrieved chunks. That probe ASKED
+ *    for `'minimal'` and, on error, silently retried the same request with the parameter
+ *    OMITTED without logging which path it took — so the table was measured with
+ *    `reasoningEffort` OMITTED, never with `'minimal'`. Omitted and `'none'` both yield
+ *    zero reasoning tokens, so the behaviour carries over; `'none'` itself has still not
+ *    been re-measured on that fixture. Separately, all of it was measured from a LOCAL
+ *    machine, not from the deployed URL, which is what Success Criterion 2 actually asks
+ *    about and remains unmeasured.
  */
 
 const TextPartSchema = z.object({ type: z.literal('text'), text: z.string() });
@@ -157,7 +178,24 @@ export async function POST(request: NextRequest) {
     const stream = createUIMessageStream<ChatMessage>({
       // The returned string reaches the client verbatim as the error frame's text,
       // which is how the Bulgarian copy survives instead of an English SDK default.
-      onError: classifyGenerationError,
+      //
+      // The log line in front of it is the 2026-08-22 guard. A provider 400 — a wrong
+      // provider option, or a value unsupported for THIS model — is a CONFIGURATION bug,
+      // not an outage, yet it reaches the client as the same generic copy as an outage.
+      // A wrong reasoningEffort hid behind exactly that flattening for a whole plan while
+      // typecheck, 171 tests, the build and both offline self-tests stayed green, because
+      // none of them makes a network call. Printing the provider's own status and body
+      // server-side makes the next one a one-line read instead of a verification cycle.
+      // Nothing extra reaches the client: `classifyGenerationError` still owns that copy.
+      onError: (error) => {
+        const detail = error as { statusCode?: number; responseBody?: string };
+        console.error(
+          '[CHAT] generation error status=%s body=%s',
+          detail?.statusCode ?? 'n/a',
+          detail?.responseBody ?? String(error),
+        );
+        return classifyGenerationError(error);
+      },
       execute: async ({ writer }) => {
         writer.write({ type: 'start', messageMetadata: { generation: 'ran' } });
         writer.write({ type: 'data-stage', data: { stage: 'retrieving' }, transient: true });
@@ -177,9 +215,12 @@ export async function POST(request: NextRequest) {
         const result = streamText({
           // `.chat()`, deliberately NOT the bare callable. The bare callable resolves to
           // the Responses API, whose provider-options schema types reasoningEffort as a
-          // loose string; the chat surface types it as a literal union that contains
-          // 'minimal'. A typo in the one setting holding the sub-2s latency is therefore a
-          // build error here and a silent revert to the default effort level there.
+          // loose string; the chat surface types it as a literal union, so a MISSPELLED
+          // value is a build error here and a silent revert to the default effort level
+          // there. Know the limit of that guard: the union is FAMILY-WIDE, not per-model,
+          // and it still contains values this particular model rejects at runtime with a
+          // 400 (see item 4). It catches typos. It never catches
+          // unsupported-for-this-model. Only a live call does that.
           model: openai.chat('gpt-5.4-mini'),
           system: envelope.render(),
           messages: await convertToModelMessages(history),
@@ -190,7 +231,11 @@ export async function POST(request: NextRequest) {
           maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
           maxRetries: 2,
           providerOptions: {
-            openai: { reasoningEffort: 'minimal' },
+            // 'none' — the documented no-reasoning value, and the replacement for the
+            // vendor-specific thinking-disabled setting this route used to send. NOT
+            // 'minimal': this model 400s on it (item 4). NOT 'low': it also returns zero
+            // reasoning tokens here today, but it does not state the intent.
+            openai: { reasoningEffort: 'none' },
           },
           // NO sampling parameters of any kind. Reasoning models reject non-default values
           // on the raw API, and the provider shields the caller by silently DROPPING them
