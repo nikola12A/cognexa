@@ -16,8 +16,10 @@ export type RagErrorCode =
   // tell the user their file is unreadable while the real problem is that OpenAI is down.
   | 'EMBEDDING'
   // The generation provider failed, rate-limited, or has no key. 502 like STORAGE and
-  // EMBEDDING: a failing UPSTREAM dependency, not a bad document. Reusing EMBEDDING
-  // would tell the operator their vectors are broken when Anthropic is the one down.
+  // EMBEDDING: a failing UPSTREAM dependency, not a bad document. Reusing EMBEDDING would
+  // tell the operator their vectors are broken when it is the answer service that is down.
+  // Since 2026-08-22 both run on one vendor credential, so these two codes are the only
+  // thing separating "retrieval is broken" from "generation is broken".
   | 'GENERATION';
 
 const STATUS_BY_CODE: Record<RagErrorCode, number> = {

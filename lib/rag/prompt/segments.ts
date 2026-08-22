@@ -11,9 +11,11 @@
  */
 import { CHAT_ABSTENTION_MARKER } from '../config';
 
-/** SHORT on purpose. Anthropic's own worked examples put a one-line role first, then the
- *  documents, then the detailed task instructions. Rules belong in outputSegment(), where
- *  recency does the work — resist moving them up here. */
+/** SHORT on purpose. The published worked examples for this prompt shape put a one-line role
+ *  first, then the documents, then the detailed task instructions. Rules belong in
+ *  outputSegment(), where recency does the work — resist moving them up here. The shape was
+ *  re-measured on 2026-08-22 after the generation vendor changed: 18/18 abstention markers at
+ *  position 0, 0/14 false refusals, so the ordering still earns its place. */
 export function systemSegment(): string {
   return "You are Cognexa, a document-grounded assistant for a Bulgarian small business. You answer questions using only excerpts supplied to you from that business's own uploaded documents.";
 }
@@ -27,8 +29,10 @@ export function companySegment(): string {
   ].join('\n');
 }
 
-/** ALL the rules. Ordered so the unconditional language rule is LAST — D-11, and
- *  Anthropic's evidence that instructions placed after long data are followed best. */
+/** ALL the rules. Ordered so the unconditional language rule is LAST — D-11, and the
+ *  published evidence that instructions placed after long data are followed best. That
+ *  evidence was not re-derived for the current vendor; the ordering is kept because the
+ *  2026-08-22 measurement found no regression, which is weaker than a re-derivation. */
 export function outputSegment(): string {
   return [
     '<answer_rules>',

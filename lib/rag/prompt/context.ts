@@ -8,22 +8,26 @@ const BLOCK_CLOSE = '</document_excerpts>';
  *
  * TWO independent defences, because one is not enough:
  *
- *  (a) JSON.stringify on every chunk's content. Anthropic: "wrap third-party strings in
- *      a JSON object rather than concatenating them into free-form text. JSON escaping
- *      provides unambiguous delimiters between the untrusted payload and the surrounding
- *      structure, so an attacker cannot close a quote or tag to 'break out'." A bare XML
- *      wrapper does NOT make a hostile </excerpt> inert; JSON escaping does.
+ *  (a) JSON.stringify on every chunk's content. The published guidance this follows: wrap
+ *      third-party strings in a JSON object rather than concatenating them into free-form
+ *      text, because JSON escaping provides unambiguous delimiters between the untrusted
+ *      payload and the surrounding structure, so an attacker cannot close a quote or tag to
+ *      "break out". A bare XML wrapper does NOT make a hostile </excerpt> inert; JSON
+ *      escaping does. The rule is vendor-independent — it is about the string, not the
+ *      model — so the 2026-08-22 provider change does not touch it.
  *  (b) Belt and braces: the two closing tokens are stripped from the content first, so
  *      even a bug in (a) cannot produce a stray closer.
  *
  * The MODEL SEES ORDINALS ONLY. No chunk uuid, no document uuid, ever — an ordinal
  * outside 1..N is trivially detectable, a mangled uuid is not.
  *
- * PLACEMENT IS A RECORDED DEVIATION: Anthropic recommends delivering untrusted content
- * in tool_result blocks rather than a system prompt. D-24 chooses the system prompt
- * because a tool call puts a model round trip in front of the first token. The
- * mitigation is measurement (the committed injection fixture), not architecture. See
- * 04-06-PLAN.md and 04-RESEARCH.md Pattern 9.
+ * PLACEMENT IS A RECORDED DEVIATION: the published guidance recommends delivering untrusted
+ * content in tool-result blocks rather than a system prompt. D-24 chooses the system prompt
+ * because a tool call puts a model round trip in front of the first token. The mitigation is
+ * measurement (the committed injection fixture), not architecture. See 04-06-PLAN.md and
+ * 04-RESEARCH.md Pattern 9 — both written against the previous generation vendor and neither
+ * re-verified against the current one. Re-running the injection fixture is the escalation
+ * path if an excerpt is ever obeyed.
  */
 function sanitize(content: string): string {
   return content.split(EXCERPT_CLOSE).join(' ').split(BLOCK_CLOSE).join(' ');
