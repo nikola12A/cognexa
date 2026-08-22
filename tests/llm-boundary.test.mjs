@@ -5,21 +5,29 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The Phase 3 / Phase 4 code boundary, asserted mechanically.
+ * The generation / embedding code boundary, asserted mechanically.
  *
- * This REPLACES the Phase 3 assertion that the generation provider appeared nowhere
- * under lib/, app/ or components/. That assertion is dead by design: Phase 4 is the
- * phase that legitimately introduces the provider, so an absence check can only be
- * satisfied by deleting the feature. What survives is the useful half — the provider
- * must be reachable from a SMALL, NAMED set of directories and from nowhere else.
+ * WHY THIS FILE WAS RE-SPECIFIED ON 2026-08-22 — READ BEFORE SIMPLIFYING IT.
+ * Until that date generation and embeddings ran on two different vendors, so a single
+ * import-specifier pattern could stand in for "the generation dependency". They now run on
+ * ONE vendor and ONE credential. A test that merely swapped the vendor string would become
+ * either vacuous (the string is legitimately everywhere) or falsely failing (lib/rag/embed/
+ * imports it by right). So this file now tracks TWO patterns that share a vendor and must
+ * never share a directory.
+ *
+ * The crossing assertion is the new tooth, and it could not have existed before: with two
+ * vendors the separation was accidental, held up by the billing account rather than by
+ * design. With one vendor it has to be stated. /api/search stays the project's only clean
+ * instrument for telling a retrieval failure apart from a generation failure, and that is
+ * what these assertions protect.
  *
  * An allow-list of prefixes rather than "the token appears nowhere outside X" is
- * deliberate: it stays true as new files land inside those three directories, so
- * nobody ever has to weaken it to make a legitimate addition compile.
+ * deliberate: it stays true as new files land inside those directories, so nobody ever
+ * has to weaken it to make a legitimate addition compile.
  *
  * SCOPE NOTE FOR FUTURE READERS — do not "fix" this. The three walked roots are lib/,
  * app/ and components/. This file lives under tests/, which is NOT one of them, so the
- * pattern written below cannot match the file that defines it. Widening the walk to
+ * patterns written below cannot match the file that defines them. Widening the walk to
  * include tests/ would make the suite fail on itself.
  */
 
@@ -27,11 +35,17 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WALKED_ROOTS = ['lib', 'app', 'components'];
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 
-/** Import specifiers and model ids for the generation provider — never prose. */
-const PROVIDER_PATTERN = /@ai-sdk|claude-sonnet|from ['"]anthropic|\banthropic\(/;
+/** Import specifiers and model ids for the GENERATION dependency — never prose. */
+const GENERATION_PATTERN = /@ai-sdk\/|\bgpt-5|openai\.chat\(/;
 
-/** The only directories from which the generation provider may be reached. */
-const ALLOWED_PREFIXES = ['app/api/chat/', 'lib/rag/chat/', 'components/chat/'];
+/** The import specifier for the EMBEDDING dependency — the official vendor SDK, by name. */
+const EMBEDDING_PATTERN = /from ['"]openai['"]/;
+
+/** The only directories from which the generation dependency may be reached. */
+const ALLOWED_GENERATION_PREFIXES = ['app/api/chat/', 'lib/rag/chat/', 'components/chat/'];
+
+/** The only directory from which the embedding SDK may be reached. */
+const ALLOWED_EMBEDDING_PREFIXES = ['lib/rag/embed/'];
 
 /** Retrieval-pipeline directories that must stay generation-free forever. */
 const RETRIEVAL_PIPELINE_PREFIXES = [
@@ -51,19 +65,20 @@ function collectSourceFiles(dir, out) {
   return out;
 }
 
-function providerReferencingPaths() {
+function referencingPaths(pattern) {
   const files = [];
   for (const root of WALKED_ROOTS) {
     const abs = path.join(REPO_ROOT, root);
     if (fs.existsSync(abs)) collectSourceFiles(abs, files);
   }
   return files
-    .filter((f) => PROVIDER_PATTERN.test(fs.readFileSync(f, 'utf8')))
+    .filter((f) => pattern.test(fs.readFileSync(f, 'utf8')))
     .map((f) => path.relative(REPO_ROOT, f).split(path.sep).join('/'))
     .sort();
 }
 
-const MATCHES = providerReferencingPaths();
+const GENERATION_MATCHES = referencingPaths(GENERATION_PATTERN);
+const EMBEDDING_MATCHES = referencingPaths(EMBEDDING_PATTERN);
 
 test('the walk actually reads source files (the assertions below are not vacuous)', () => {
   const scanned = [];
@@ -74,42 +89,81 @@ test('the walk actually reads source files (the assertions below are not vacuous
   );
 });
 
-test('the generation provider is reachable only from the three chat directories', () => {
-  for (const file of MATCHES) {
+test('the generation dependency is reachable only from the three chat directories', () => {
+  for (const file of GENERATION_MATCHES) {
     assert.ok(
-      ALLOWED_PREFIXES.some((prefix) => file.startsWith(prefix)),
-      `${file} references the generation provider but is outside the allow-list ` +
-        `[${ALLOWED_PREFIXES.join(', ')}]. Move the call, or make the case for widening ` +
-        `the allow-list explicitly — do not delete this assertion.`,
+      ALLOWED_GENERATION_PREFIXES.some((prefix) => file.startsWith(prefix)),
+      `${file} references the generation dependency but is outside the allow-list ` +
+        `[${ALLOWED_GENERATION_PREFIXES.join(', ')}]. Move the call, or make the case for ` +
+        `widening the allow-list explicitly — do not delete this assertion.`,
     );
   }
 });
 
-test('app/api/chat/route.ts IS in the matching set (the boundary is not passing vacuously)', () => {
+test('app/api/chat/route.ts IS in the generation matching set (the boundary is not passing vacuously)', () => {
   assert.ok(
-    MATCHES.includes('app/api/chat/route.ts'),
-    'the chat route no longer references the generation provider — a boundary test that ' +
+    GENERATION_MATCHES.includes('app/api/chat/route.ts'),
+    'the chat route no longer references the generation dependency — a boundary test that ' +
       'passes because the feature was deleted is worthless. Found: ' +
-      (MATCHES.join(', ') || '(nothing)'),
+      (GENERATION_MATCHES.join(', ') || '(nothing)') +
+      '. Do not delete this assertion.',
   );
 });
 
-test('app/api/search/route.ts stays free of the generation provider', () => {
+test('app/api/search/route.ts stays free of the generation dependency', () => {
   assert.equal(
-    MATCHES.includes('app/api/search/route.ts'),
+    GENERATION_MATCHES.includes('app/api/search/route.ts'),
     false,
-    '/api/search is the project\'s only clean instrument for telling a retrieval failure ' +
-      'apart from a generation failure. The moment it can generate, that instrument is gone.',
+    "/api/search is the project's only clean instrument for telling a retrieval failure " +
+      'apart from a generation failure. The moment it can generate, that instrument is gone. ' +
+      'Do not delete this assertion.',
   );
 });
 
-test('the retrieval pipeline stays free of the generation provider', () => {
-  const offenders = MATCHES.filter((file) =>
+test('the retrieval pipeline stays free of the generation dependency', () => {
+  const offenders = GENERATION_MATCHES.filter((file) =>
     RETRIEVAL_PIPELINE_PREFIXES.some((prefix) => file.startsWith(prefix)),
   );
   assert.deepEqual(
     offenders,
     [],
-    `retrieval-pipeline files reference the generation provider: ${offenders.join(', ')}`,
+    `retrieval-pipeline files reference the generation dependency: ${offenders.join(', ')}. ` +
+      'Retrieval must stay runnable and diagnosable with no generation in the loop — that is ' +
+      'what makes a bad answer attributable. Do not delete this assertion.',
+  );
+});
+
+test('the embedding SDK is reachable only from lib/rag/embed/', () => {
+  for (const file of EMBEDDING_MATCHES) {
+    assert.ok(
+      ALLOWED_EMBEDDING_PREFIXES.some((prefix) => file.startsWith(prefix)),
+      `${file} imports the embedding SDK but is outside the allow-list ` +
+        `[${ALLOWED_EMBEDDING_PREFIXES.join(', ')}]. Since 2026-08-22 one vendor serves both ` +
+        'jobs, so this separation is no longer enforced by the billing account — it is ' +
+        'enforced here or nowhere. Funnel the call through lib/rag/embed/ — do not delete ' +
+        'this assertion.',
+    );
+  }
+});
+
+test('lib/rag/embed/client.ts IS in the embedding matching set (the embedding half is not vacuous)', () => {
+  assert.ok(
+    EMBEDDING_MATCHES.includes('lib/rag/embed/client.ts'),
+    'the embedding client no longer imports the vendor SDK by name — the assertion above ' +
+      'would then pass over an empty set and prove nothing. Found: ' +
+      (EMBEDDING_MATCHES.join(', ') || '(nothing)') +
+      '. Do not delete this assertion.',
+  );
+});
+
+test('no single file holds BOTH the generation and the embedding surface', () => {
+  const both = GENERATION_MATCHES.filter((file) => EMBEDDING_MATCHES.includes(file));
+  assert.deepEqual(
+    both,
+    [],
+    `these files hold both the generation and the embedding surface: ${both.join(', ')}. ` +
+      'One file holding both is how a generation change silently alters embeddings, and ' +
+      'vice versa: the two share a vendor and a credential, so nothing outside this ' +
+      'assertion keeps them apart. Split the file — do not delete this assertion.',
   );
 });
