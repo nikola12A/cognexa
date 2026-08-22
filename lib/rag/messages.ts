@@ -71,5 +71,5 @@ export const MESSAGES = {
   generationRateLimited:
     'В момента има твърде много заявки към AI услугата. Изчакайте няколко секунди и опитайте пак.',
   generationKeyMissing:
-    'Липсва ключ за AI услугата (ANTHROPIC_API_KEY). Настройте го и опитайте пак.',
+    'Липсва ключ за AI услугата за отговори (OPENAI_API_KEY). Настройте го и опитайте пак.',
 } as const;

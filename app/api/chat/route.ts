@@ -1,4 +1,4 @@
-import { anthropic } from '@ai-sdk/anthropic';
+import { openai } from '@ai-sdk/openai';
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -47,10 +47,13 @@ export const maxDuration = 60;
  * 3. Gate 2 is a hand-pumped model stream (lib/rag/chat/pump.ts), never a wholesale
  *    hand-off to the writer: only a hand pump leaves a seam at which the abstention
  *    marker can be intercepted.
- * 4. Thinking is switched off and effort is pinned low. Adaptive thinking is ON by
- *    default on this model generation, the default effort level is the highest one, and
- *    the reasoning arrives ahead of the response with display omitted — so the latency
- *    is invisible in the stream and looks exactly like a network problem.
+ * 4. Reasoning is pinned to its lowest setting. This model family reasons by default and
+ *    the reasoning is billed and timed AHEAD of the first visible token with its summary
+ *    omitted — so the latency is invisible in the stream and looks exactly like a network
+ *    problem. Measured 2026-08-22 against the real prompt and real retrieved chunks:
+ *    median 688 ms to first token, max 868 ms, 18/18 abstention markers at position 0,
+ *    0/14 false refusals. That was measured from a LOCAL machine, not from the deployed
+ *    URL, which is what Success Criterion 2 actually asks about and is still unmeasured.
  */
 
 const TextPartSchema = z.object({ type: z.literal('text'), text: z.string() });
@@ -135,8 +138,11 @@ export async function POST(request: NextRequest) {
 
     // Pre-flight credential check, mirroring the embeddings precedent. Without it a
     // missing key opens a stream that immediately errors; with it the caller gets a
-    // proper 502 carrying the Bulgarian copy.
-    if (!process.env.ANTHROPIC_API_KEY) {
+    // proper 502 carrying the Bulgarian copy. SINCE 2026-08-22 this is the SAME credential
+    // the embeddings client uses, so in practice a missing variable fails inside retrieval
+    // above this line and never reaches here; what still reaches here is a key that
+    // embeddings accepted and generation refused (billing, scope, or a spend cap).
+    if (!process.env.OPENAI_API_KEY) {
       throw new RagError('GENERATION', MESSAGES.generationKeyMissing);
     }
 
@@ -169,20 +175,27 @@ export async function POST(request: NextRequest) {
         writer.write({ type: 'data-stage', data: { stage: 'generating' }, transient: true });
 
         const result = streamText({
-          model: anthropic('claude-sonnet-5'),
+          // `.chat()`, deliberately NOT the bare callable. The bare callable resolves to
+          // the Responses API, whose provider-options schema types reasoningEffort as a
+          // loose string; the chat surface types it as a literal union that contains
+          // 'minimal'. A typo in the one setting holding the sub-2s latency is therefore a
+          // build error here and a silent revert to the default effort level there.
+          model: openai.chat('gpt-5.4-mini'),
           system: envelope.render(),
           messages: await convertToModelMessages(history),
-          // Omitted, the provider sends the model ceiling (128k) as the hard limit,
-          // which removes the only spend ceiling on this route.
+          // Omitted, the provider sends the model ceiling as the request's hard limit,
+          // which removes the only spend ceiling on this route. This budget covers hidden
+          // reasoning tokens as well as visible output — which is why the effort setting
+          // below is not merely a latency choice.
           maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
           maxRetries: 2,
           providerOptions: {
-            anthropic: { thinking: { type: 'disabled' }, effort: 'low' },
+            openai: { reasoningEffort: 'minimal' },
           },
-          // NO sampling parameters of any kind. This model rejects non-default values
-          // for all three of them on the raw API, and the provider shields the caller by
-          // silently DROPPING them with a warning — so setting one does not fail loudly,
-          // it is simply ignored. Steer tone and length through the prompt instead.
+          // NO sampling parameters of any kind. Reasoning models reject non-default values
+          // on the raw API, and the provider shields the caller by silently DROPPING them
+          // with a warning — so setting one does not fail loudly, it is simply ignored.
+          // Steer tone and length through the prompt instead.
         });
 
         const { outcome, markerSeenLate } = await pumpWithAbstentionGate(

@@ -33,7 +33,7 @@
     "db:diff": "supabase db diff"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "4.0.40",
+    "@ai-sdk/openai": "4.0.45",
     "@ai-sdk/react": "4.0.76",
     "@supabase/supabase-js": "2.112.2",
     "ai": "7.0.73",
