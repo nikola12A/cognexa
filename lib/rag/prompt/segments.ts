@@ -15,7 +15,11 @@ import { CHAT_ABSTENTION_MARKER } from '../config';
  *  first, then the documents, then the detailed task instructions. Rules belong in
  *  outputSegment(), where recency does the work — resist moving them up here. The shape was
  *  re-measured on 2026-08-22 after the generation vendor changed: 18/18 abstention markers at
- *  position 0, 0/14 false refusals, so the ordering still earns its place. */
+ *  position 0, 0/14 false refusals, so the ordering still earns its place. That probe ran with
+ *  reasoningEffort OMITTED rather than at the value the route then shipped — see the route
+ *  docblock, item 4 — which yields zero reasoning tokens exactly as the shipped 'none' does.
+ *  Confirmed live on 'none' the same day through the real route: 6/6 unanswerable questions
+ *  refused via gate 2, bg 3/3 and en 3/3, on the real corpus. */
 export function systemSegment(): string {
   return "You are Cognexa, a document-grounded assistant for a Bulgarian small business. You answer questions using only excerpts supplied to you from that business's own uploaded documents.";
 }

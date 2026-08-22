@@ -265,9 +265,13 @@ const SC2_NOTE =
 
 const TTFT_DIAGNOSIS = [
   '      FIRST THING TO CHECK: providerOptions.openai in app/api/chat/route.ts must contain',
-  "      reasoningEffort: 'minimal'. This model family reasons by default, and the reasoning is",
+  "      reasoningEffort: 'none'. This model family reasons by default, and the reasoning is",
   '      billed and timed AHEAD of the first visible token with its summary omitted — so the',
   '      latency is invisible in the stream and looks exactly like a network or cold-start problem.',
+  "      Do NOT 'fix' this by writing 'minimal': gpt-5.4-mini returns a 400 for that value on every",
+  "      call (supported: 'none', 'low', 'medium', 'high', 'xhigh'), and the SDK's literal union",
+  '      accepts it at compile time because that union is family-wide, not per-model. Sending it',
+  '      does not slow the route down — it kills it, in both languages, for every question.',
   '      SECOND: confirm the call site is openai.chat(...) and not the bare callable. The bare',
   '      callable resolves to the Responses API, whose options schema accepts any string for',
   '      reasoningEffort, so a typo there silently restores the default effort level.',
@@ -276,13 +280,18 @@ const TTFT_DIAGNOSIS = [
 ].join('\n');
 
 const ESCALATION_LADDER = [
-  '  ESCALATION LADDER (04-RESEARCH.md, Open Questions 1) — minimal reasoning is a tradeoff, and',
+  '  ESCALATION LADDER (04-RESEARCH.md, Open Questions 1) — no reasoning is a tradeoff, and',
   '  this is the number that decides whether it was the right one:',
   "    1. reasoningEffort: 'low'.",
   "    2. reasoningEffort: 'medium'.",
-  '  Measured 2026-08-22 BEFORE the swap, on the real prompt against real retrieved chunks: at',
-  "  'minimal' the abstention marker landed at position 0 on 18/18 replies with 0/14 false",
-  '  refusals, so step 1 was not needed. Measured from a local machine, NOT the deployed URL.',
+  "    3. reasoningEffort: 'high', then 'xhigh'. ('minimal' is NOT a rung: this model 400s on it.)",
+  '  Measured 2026-08-22 BEFORE the swap, on the real prompt against real retrieved chunks, with',
+  '  reasoningEffort OMITTED — which yields zero reasoning tokens exactly as the shipped',
+  "  'none' does, but is NOT a measurement of 'none' and must not be quoted as one (see",
+  '  04-RESEARCH.md § A-03): the abstention marker landed at position 0 on 18/18 replies with',
+  '  0/14 false refusals, so step 1 was not needed. Local machine, NOT the deployed URL.',
+  "  Re-measured live on 'none' through this route, same day, same caveat about the URL: 6/6",
+  '  unanswerable refused via gate 2, 9/9 answerable controls answered, median TTFT 811 ms.',
 ].join('\n');
 
 const MARKER_REMINDER =
