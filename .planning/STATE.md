@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to execute
-stopped_at: Completed 04-10-PLAN.md
-last_updated: "2026-08-22T20:05:00.000Z"
+status: Executing Phase 04
+stopped_at: Completed 04-09-PLAN.md — /chat closed on four observed items with six carried into 04-11
+last_updated: "2026-08-23T10:20:00.000Z"
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 26
-  completed_plans: 23
+  completed_plans: 24
 ---
 
 # Project State
@@ -24,7 +24,8 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 9 of 11
+Plan: 11 of 11 (04-11, the exit gate). 04-02 is the only other unclosed plan and has no SUMMARY — its
+prerequisites all landed (`chat:preflight` reports `ready`), so it is closable on the record alone.
 
 ## Performance Metrics
 
@@ -202,6 +203,11 @@ Recent decisions affecting current work:
 - [Quick 260822-rk7 gap-closure]: FIRST REAL END-TO-END EVIDENCE THAT THE PRODUCT ANSWERS. Run live 2026-08-22 against a local dev server with the real key and the real corpus: `npm run chat:refusal` → 6/6 known-unanswerable questions refused, ALL via gate 2 (bg 3/3, en 3/3), gate-1 control PASS; `npm run chat:ttft` → 9 measured runs after the discarded warm-up, median TTFT **811 ms**, p90 and max 1775 ms, 9/9 answered with 0 false refusals; and two answerable probes (bg and en) streamed real cited prose, 8 citations each, no error frame. **Gate 2's TRIGGER is therefore no longer untested** — it fired 6/6 on the real corpus, which was the single most important untested thing in Phase 4. Two things this does NOT close: the 811 ms passes through retrieval and Next.js so it is not comparable with Gate 0's 688 ms direct-call figure, and **no TTFT number has still ever been taken from the DEPLOYED URL**, which is what Success Criterion 2 actually asks for
 - [Quick 260822-rk7 gap-closure]: `app/api/chat/route.ts` now logs the provider's own `statusCode` and `responseBody` server-side before `classifyGenerationError` flattens them into the generic Bulgarian copy. A provider 400 is a CONFIGURATION bug, not an outage, and it reached the user as an outage message — which is how a dead route survived a full plan and a green test suite. The client-facing copy is unchanged, `lib/rag/chat/pump.ts` and `marker.ts` are untouched, and the log is a diagnosis aid, not a guard: **the only thing that would have caught this before shipping is a live call, and nothing in CI makes one**
 
+- [Phase 04]: The 04-09 checkpoint was answered PARTIALLY — a human approved FOUR items (a cited Bulgarian answer at /chat, the new outline refusal control, and two items belonging to quick 260821-vcf), not the eleven the step asked for. Recorded item by item rather than as "одобрено = all 11", because the shortcut would have handed 04-11 a false baseline for the two behaviours nobody has ever seen work: CHAT-05 and the document filter's effect on an answer's sources
+- [Phase 04]: CHAT-01/02/03/05 left PENDING after 04-09 — ninth instance of the primitives-then-observability precedent, and the FIRST where the requirement is genuinely observable: a human saw one Bulgarian question stream a cited answer locally. One question, one document, one language, one dev server is not the requirement. Success Criterion 2 asks for the DEPLOYED URL, and CHAT-05 has never been exercised by anyone
+- [Phase 04]: The "broken link" reported at 04-09's checkpoint was NOT a defect and no code was changed — six hypotheses eliminated against real headed Chrome over CDP. The header nav „Търсене" and the card's link were genuinely confusable, and the debug session's own first automated selector made the same mistake the human did. Fixed by FORM, not wording (UI-SPEC A-01, d9ebf89): Bulgarian gives both labels a shared root, so only a bordered control separates "an action about this message" from navigation
+- [Phase 04 / quick 260821-vcf]: The EN chunk floor in `chat-preflight.mjs` was lowered 40 → 30 by the user on 2026-08-23, in the constant's own docblock, AFTER `p516.pdf` (15pp, 35 chunks) failed it. The floor is an INPUT-ADEQUACY proxy — too few candidates makes rank 1 arithmetic — and at 35 candidates that failure mode is absent. Explicitly NOT the Phase 3 precedent in reverse: Phase 3 held its 0.8 recall gate and recorded a failure rather than move it, because that gate scored an OUTCOME. Moving a floor that decides whether an input is measurable at all is a different edit, and it is only defensible while it stays written down
+
 ### Pending Todos
 
 [From .planning/todos/pending/ — ideas captured during sessions]
@@ -209,6 +215,8 @@ Recent decisions affecting current work:
 None yet.
 
 ### Blockers/Concerns
+
+- **⚠️ OPEN 2026-08-23 — `/chat` has been looked at by a human FOUR times, not eleven.** Never observed by anyone: clicking a `[n]` marker to pair it with its chip, and „Покажи цялата"/„Скрий" expanding a passage; a follow-up answered in context (**CHAT-05**, never exercised anywhere in this project); the document filter narrowing an ANSWER's sources; auto-scroll holding position mid-stream; the no-documents empty state (unreachable without emptying the corpus); chips at ~380px. Full list in `04-09-SUMMARY.md § NOT VERIFIED`. **04-11's UAT covers the follow-up, the scroll and mobile but NOT the pairing interaction, the filter or the empty state — they must be added before it runs. Its scenario 5 also quotes copy that UI-SPEC amendment A-01 deleted („Провери в Търсене"); the control now reads „Потърси сам в документите" and is an outline button, so the scenario is untestable as written.**
 
 - **⚠️ MEASURED 2026-08-20 — Bulgarian retrieval quality: the central unknown now has a number, and the number FAILS the gate. Full evidence: `phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/03-RESULTS.md`.**
   **recall@5 = 0.500** on 20 reviewed Bulgarian questions against a Bulgarian document, versus a gate of **0.8**. The D-21 escape hatch was **executed for real** — `EMBEDDING_MODEL` swapped to `text-embedding-3-large` at `dimensions: 1536`, all 60 chunks re-embedded by `npm run embed:backfill` in one pass with no migration — and the gate **still fails**; on this fixture `-large` scored slightly *worse* than `-small` (0.600 → 0.500, a two-question difference on n=20). 8 of the 10 misses are genuine retrieval failures, not unfair questions; fixing both defensible fixture problems would reach at best 0.600.
@@ -243,9 +251,10 @@ None yet.
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 260821-vcf | Preserve the query string in the login redirect and refuse an off-origin `next` | 2026-08-23 | 3d559dd | Verified by human in browser | [260821-vcf-preserve-the-query-string-in-the-login-r](./quick/260821-vcf-preserve-the-query-string-in-the-login-r/) |
 | 260822-rk7 | Replace the generation vendor with OpenAI `gpt-5.4-mini` for chat answers | 2026-08-22 | 36477cd | Verified after gap closure | [260822-rk7-replace-anthropic-with-openai-gpt-5-4-mi](./quick/260822-rk7-replace-anthropic-with-openai-gpt-5-4-mi/) |
 
-*`260821-vcf` (login-redirect query preservation) is NOT listed — its code is committed (`1c6b335`, `6d6c267`) but task 3 is an open blocking human-verify checkpoint, so it is not complete. It gets a row when the human closes it.*
+*On `260821-vcf`'s evidence: the human made TWO browser observations — the pre-filled field after an auth bounce, and `next=https://evil.com` landing back on `/chat`. The `//evil.com` and `/\evil.com` variants were NOT separately observed; they are covered by unit tests on `safeNextPath`, which is where the validation lives and is the same code path the observed case exercised. Step 9 (a no-parameter login) was likewise not separately reported — the `/chat` landing was seen through the refused-`next` path, which returns the same constant.*
 
 *On `260822-rk7`'s status: the verifier returned `gaps_found` on a CRITICAL live-behaviour defect — the route shipped a `reasoningEffort` value the model rejects with a 400, so every question failed while every offline check passed. Closed in `90a118b`…`36477cd` and re-proven live through the real route. The verifier was not re-run; the closing evidence is the instruments' own output (`chat:refusal` 6/6, `chat:ttft` 9/9), which is stronger for this defect than a re-verify would be.*
 
