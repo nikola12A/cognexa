@@ -179,13 +179,34 @@ function classify(status, frames) {
 
 // --------------------------------------------------------------------- the run
 
+/**
+ * Vercel's Deployment Protection answers every request to a protected preview with an
+ * SSO redirect. To a script that is invisible: no error, no refusal, just a 302 to a
+ * login page it will never pass — which reads exactly like the app failing to answer.
+ *
+ * `VERCEL_AUTOMATION_BYPASS_SECRET` is the platform's own escape hatch for automation.
+ * Present, the header goes out and the protected deployment answers; absent, nothing is
+ * added at all, so localhost and an unprotected production URL behave as before. It is
+ * read from the environment (loadEnvLocal above puts .env.local there) and is never
+ * printed — the same discipline the generation credential gets.
+ */
+const BYPASS_SECRET = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+
+function requestHeaders(cookie) {
+  return {
+    'content-type': 'application/json',
+    cookie: `cognexa_session=${cookie}`,
+    ...(BYPASS_SECRET ? { 'x-vercel-protection-bypass': BYPASS_SECRET } : {}),
+  };
+}
+
 async function ask(cookie, question, documentIds = null) {
   const started = Date.now();
   let res;
   try {
     res = await fetch(`${BASE}/api/chat`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: `cognexa_session=${cookie}` },
+      headers: requestHeaders(cookie),
       body: JSON.stringify({
         messages: [{ id: '1', role: 'user', parts: [{ type: 'text', text: question }] }],
         documentIds,
