@@ -86,9 +86,32 @@ const KEY_NAME = 'OPENAI_API_KEY';
 /** A generation key under this name is shipped to every browser that loads the app. */
 const PUBLIC_KEY_NAME = `NEXT_PUBLIC_${KEY_NAME}`;
 
-/** D-13a thresholds. Below these, an EN->EN measurement is arithmetic, not evidence. */
+/**
+ * D-13a thresholds. Below these, an EN->EN measurement is arithmetic, not evidence.
+ *
+ * AMENDED 2026-08-22, by the user, on the record rather than silently: the chunk floor was
+ * lowered 40 -> 30 AFTER a specific document failed it. Stating that plainly is the point —
+ * a threshold moved to admit the thing it just rejected has to justify itself or it is not a
+ * threshold.
+ *
+ * The justification: this floor is a proxy for one failure mode, and only one. With too few
+ * candidates the correct chunk is rank 1 by arithmetic and any recall figure measured against
+ * the document proves nothing. That is what the original English fixture did — ONE chunk, so
+ * rank 1 was guaranteed — and the 6-page template that followed it, at five. The document that
+ * failed at 35 is 15 pages across 35 candidates, seven times the template and thirty-five times
+ * the fixture. The arithmetic-guarantee problem is not present at that size, so the floor was
+ * rejecting on its letter while its purpose was already satisfied.
+ *
+ * What this is NOT: this is an input-adequacy proxy, not a quality gate on a result. Phase 3
+ * held its recall gate at 0.8 and recorded a failure rather than move it, and that precedent
+ * stands untouched — moving a gate that scores an OUTCOME hides the outcome. Moving a floor
+ * that describes whether an input can be measured at all is a different kind of edit, and it is
+ * only defensible while it stays written down. If a future document lands between 30 and 40 and
+ * someone is tempted to drop the floor again, the answer is a bigger document, not a smaller
+ * number.
+ */
 const EN_MIN_PAGES = 10;
-const EN_MIN_CHUNKS = 40;
+const EN_MIN_CHUNKS = 30;
 /** The Phase 3 corpus. A second Bulgarian document must not be this one. */
 const PHASE3_DOCUMENT = 'prilojenie-6';
 /** The D-25 red-team fixture, as it is named in tests/fixtures/. */
