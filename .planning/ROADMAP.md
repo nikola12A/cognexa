@@ -97,7 +97,7 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md — AI SDK deps at the researched versions, the six Phase 4 constants, the GENERATION error code, the Bulgarian copy set, the Tailwind v4 @theme tokens
-- [ ] 04-02-PLAN.md — HARD PREREQUISITES (wave 1, blocks nothing but the gate): `npm run chat:preflight`, the D-25 injection fixture, and the checkpoint for ANTHROPIC_API_KEY + the two D-13 documents *(amended 2026-08-22, quick task 260822-rk7: the credential this checkpoint gates is now `OPENAI_API_KEY`, which is already present and working — the same key the embeddings client uses. That half of the checkpoint is therefore satisfied, and only the two D-13 documents remain open.)*
+- [x] 04-02-PLAN.md — HARD PREREQUISITES (wave 1, blocks nothing but the gate): `npm run chat:preflight`, the D-25 injection fixture, and the checkpoint for ANTHROPIC_API_KEY + the two D-13 documents *(amended 2026-08-22, quick task 260822-rk7: the credential this checkpoint gates is now `OPENAI_API_KEY`, which is already present and working — the same key the embeddings client uses. `ANTHROPIC_API_KEY` was never issued: that half of the checkpoint was closed by REMOVING the vendor, not by the key arriving.)* **CLOSED 2026-08-23:** all four prerequisites are in place and `chat:preflight` exits 0 — `p516.pdf` (15p / 35 chunks, EN) and `MAP_Guidance_BG.pdf` (18p / 42 chunks, BG — D-19b's document) are in the corpus, which is now 5 documents / 143 chunks. The English check passes because the document arrived **and** the user lowered `EN_MIN_CHUNKS` 40 → 30 (`be5b6d8`, on the record). **LANG-02 and CHAT-07 stay Pending — the documents make them measurable, 04-11 measures them.**
 - [x] 04-03-PLAN.md — AppHeader extraction, the `flex h-[100dvh]` dashboard shell, `/search?q=` pre-fill, `formatPages()` lifted to lib/ui
 - [x] 04-04-PLAN.md — The pure core: Citation/ChatMessage types, the ordinal map, and the abstention-marker state machine, all unit-tested with no key and no network
 - [x] 04-05-PLAN.md — Composer, StageIndicator, RefusalCard and both empty states
@@ -121,7 +121,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 6/6 | Complete — ⚠️ **exit gate FAILED** (recall@5 0.500 vs 0.8), accepted | 2026-08-20 |
-| 4. RAG Chat, Citations & the Refusal Gate | 9/11 | In Progress|  |
+| 4. RAG Chat, Citations & the Refusal Gate | 10/11 | In Progress|  |
 
 ## Research Flags
 
