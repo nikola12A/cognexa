@@ -24,6 +24,7 @@
     "chat:preflight": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/chat-preflight.mjs",
     "chat:refusal": "node scripts/chat-refusal-verify.mjs",
     "chat:ttft": "node scripts/chat-ttft.mjs",
+    "chat:probe": "node scripts/chat-probe.mjs",
     "db:reset": "supabase db reset",
     "db:types": "node scripts/gen-types.mjs",
     "db:types:local": "supabase gen types typescript --local > lib/database.types.ts",
