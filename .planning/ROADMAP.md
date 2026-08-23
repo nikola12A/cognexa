@@ -104,7 +104,7 @@ Plans:
 - [x] 04-06-PLAN.md — The layered prompt: System → Company → RAG Context → Output, with the JSON-encoded `<document_excerpts>` block and the language rule last
 - [x] 04-07-PLAN.md — Citation rendering: the rehype `[n]` plugin, AnswerBody's element map, CitationChip and the „Източници (N)" panel
 - [x] 04-08-PLAN.md — `POST /api/chat`: Gate 1 above the model call site, sources before tokens, the marker pump, thinking disabled, and the LLM-boundary test
-- [ ] 04-09-PLAN.md — MessageTurn, ChatPanel, the `/chat` page, the landing redirect, and a local browser check
+- [x] 04-09-PLAN.md — MessageTurn, ChatPanel, the `/chat` page, the landing redirect, and a local browser check
 - [x] 04-10-PLAN.md — The two committed instruments: `chat:refusal` (D-08) and `chat:ttft` (D-22, first text-delta)
 - [ ] 04-11-PLAN.md — EXIT GATE: deploy, run every instrument on the deployed URL, human UAT, the D-26 eval re-run, 04-RESULTS.md, and the SC-1 amendment written back here
 **UI hint**: yes
@@ -121,7 +121,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation, Upload & Full Schema | 4/4 | Complete   | 2026-08-09 |
 | 2. Text Extraction & Chunking | 5/5 | Complete   | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | 6/6 | Complete — ⚠️ **exit gate FAILED** (recall@5 0.500 vs 0.8), accepted | 2026-08-20 |
-| 4. RAG Chat, Citations & the Refusal Gate | 2/11 | In Progress|  |
+| 4. RAG Chat, Citations & the Refusal Gate | 9/11 | In Progress|  |
 
 ## Research Flags
 
