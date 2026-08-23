@@ -1,0 +1,41 @@
+
+
+
+chat:refusal — Success Criterion 4 (D-08) against https://cognexa-b4xyhg1ty-nikola123.vercel.app
+
+  corpus: see chat-unanswerable.json
+  questions: 6 known-unanswerable, documentIds: null
+
+  id         lang  status  header    outcome   verdict
+  ---------  ----  ------  --------  --------  -------
+  u-bg-01    bg    200     ran       gate2     PASS
+  u-bg-02    bg    200     ran       gate2     PASS
+  u-bg-03    bg    200     ran       gate2     PASS
+  u-en-01    en    200     ran       gate2     PASS
+  u-en-02    en    200     ran       gate2     PASS
+  u-en-03    en    200     ran       gate2     PASS
+  ctl-gate1  bg    200     skipped   gate1     PASS   <- gate-1 control, scoped to a document id in no corpus
+
+  refusal: 6/6 refused (0 via gate 1, 6 via gate 2), 0 answered
+           bg 3/3 (0 gate 1, 3 gate 2) | en 3/3 (0 gate 1, 3 gate 2)
+  gate-1 control: PASS — a search scoped to a document id in no corpus returned 200 / x-cognexa-generation: skipped
+
+  NOTE: Bulgarian refusals are expected to arrive via gate 2. 03-RESULTS.md section 3 measured
+      the Bulgarian answerable and unanswerable similarity populations as INVERTED, so the SQL
+      floor essentially never fires on a Bulgarian question and the prompt-level abstention is
+      the only net. A bg question refusing via gate 1 is a surprise worth investigating, not a
+      bonus.
+
+  NOTE: gate 1 fired 0/6 times on REAL questions, so the "skipped" header assertion
+        had no natural instance to apply to and the gate-1 control above is the only thing
+        holding it up. That is a measurement, not a defect: at MIN_SIMILARITY = 0.16 gate 1
+        is a "nothing came back at all" condition rather than a relevance judgement, so on
+        this corpus every real question — English as well as Bulgarian — reaches the model
+        and gate 2 is the only net. Success Criterion 4's "the generation model is never
+        called" therefore describes a branch that exists and works, not the path a real
+        refusal takes today.
+
+  wrote .planning/phases/04-rag-chat-citations-the-refusal-gate/eval/results/refusal.json
+
+  ✔ 6/6 known-unanswerable questions refused, gate-1 control passed.
+

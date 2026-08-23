@@ -1,0 +1,43 @@
+
+
+
+chat:ttft — Success Criterion 2 (D-22) against https://cognexa-b4xyhg1ty-nikola123.vercel.app
+
+  runs: 10 (run 1 is DISCARDED as a warm-up — a cold serverless function is not
+        what the criterion is about), alternating over the answerable controls
+
+  run  id        lang  status  header    ttftMs  firstByteMs  headersMs  outcome
+  ---  --------  ----  ------  --------  ------  -----------  ---------  --------
+  1    a-bg-01   bg    200     ran        1580    1254         1247      answered   (warm-up, discarded)
+  2    a-en-01   en    200     ran        1343    1016         1006      answered
+  3    a-bg-01   bg    200     ran        3403    3031         3022      answered
+  4    a-en-01   en    200     ran        1123     794          783      answered
+  5    a-bg-01   bg    200     ran        3115    2810         2800      answered
+  6    a-en-01   en    200     ran        1228     893          884      answered
+  7    a-bg-01   bg    200     ran        1196     895          885      answered
+  8    a-en-01   en    200     ran        1102     794          785      answered
+  9    a-bg-01   bg    200     ran        1362    1056         1046      answered
+  10   a-en-01   en    200     ran        1169     744          735      answered
+
+  metric        n    min   median    p90    max
+  -----------  ---  -----  ------  -----  -----
+  ttftMs       9     1102   1228    3403   3403
+  firstByteMs  9      744    895    3031   3031
+
+  SC-2 is measured on ttftMs. firstByteMs is shown only to demonstrate the gap: sources stream
+  before tokens by design (D-21), so a first-byte measurement satisfies the criterion trivially
+  and proves nothing.
+
+  --- abstention quality at the lowest reasoning effort (04-RESEARCH.md Open Questions 1) ---
+
+  abstention: 6/6 refused (0 gate 1, 6 gate 2) — bg 3/3, en 3/3
+
+  markerSeenLate is NOT surfaced over the wire, so this script cannot report it. Check the
+  deployment logs for `[CHAT] abstention marker seen after position 0` — it means the model put
+  the marker somewhere other than the very start, which the pump handles but the prompt should not
+  be provoking.
+
+  wrote .planning/phases/04-rag-chat-citations-the-refusal-gate/eval/results/ttft.json
+
+  ✔ median TTFT 1228 ms over 9 measured runs (warm-up discarded) is under the 2000 ms criterion.
+

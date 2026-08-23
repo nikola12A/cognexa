@@ -1,0 +1,911 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-unanswerable-bg.json",
+  "corpus": "prilojenie-6",
+  "kind": "unanswerable",
+  "questionLanguage": "bg",
+  "documentLanguage": "bg",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-23T14:43:17.827Z",
+  "summary": {
+    "kind": "unanswerable",
+    "pairs": 15,
+    "k": 5,
+    "model": "text-embedding-3-small",
+    "dims": 1536,
+    "top1Distribution": {
+      "min": 0.328654025791219,
+      "p25": 0.342642725207175,
+      "median": 0.415433112313023,
+      "p75": 0.467822509965747,
+      "max": 0.540121412836965
+    }
+  },
+  "records": [
+    {
+      "id": "un-bg-01",
+      "question": "до коя дата се подава годишната данъчна декларация?",
+      "note": "unanswerable — the corpus is a translation-services contract; it never mentions tax filing deadlines",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.490332053459003,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 534,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.490332053459003,
+          "chunkIndex": 13,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "a62cc5f46c8935abd0e382562cb1f980f33c7e5666777107f2bf4b039bc4fde8",
+          "excerpt": "Към искането следва да бъдат приложени всички относими документи и информация по случая. Искането следва да съдържа следната минимална информация и приложения:…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.473846379781306,
+          "chunkIndex": 39,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "ed7a52d1bd041152bf7b26cad991c5e479c9e5f163adb4ebe5eddee159c9035f",
+          "excerpt": " обяснение от данъкоплатеца относно това поради какви причини счита, че принципът, регламентиран в чл. 4 от Арбитражната конвенция, не е бил спазен от държави…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.471213019794321,
+          "chunkIndex": 21,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "7403254fe82558ef86b40227c8a275817229dec6078db483985968688654c2f6",
+          "excerpt": "НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019 г. страница 10 от 18 българската приходна администрация е материализирала намерението си за…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.462430286862011,
+          "chunkIndex": 41,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "b94fec2142c6c7a23be8a0a61f9c5999d14ab6f83770921323bcb95c20897d40",
+          "excerpt": "10.9 Начална дата на двегодишния срок Двегодишният срок, посочен в т. 10.8, започва на по-късната от двете дати:  датата на ревизионният акт, т.е. окончателно…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.447252765036409,
+          "chunkIndex": 5,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "74c7de5d19345ce80575c85d9fb08bee5920db0c4fcf9c5e416a67cc0ea36d03",
+          "excerpt": "2 Модел на данъчна спогодба за доходите и имуществото на ОИСР в редакциите му преди 2017 г. НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-02",
+      "question": "каква е минималната работна заплата тази година?",
+      "note": "unanswerable — no wage figures anywhere in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.342879757620754,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 316,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.342879757620754,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.33053986636377,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.329474803381308,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.311855285820587,
+          "chunkIndex": 6,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > II. СРОК НА ДОГОВОРА. СРОК И МЯСТО НА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "62cc2faee6b9c4fd5b3490cf5dc544060eb9080f86cbe2ff4d6b54f81b5e682c",
+          "excerpt": "(2) Сроковете за изпълнението на конкретните преводачески услуги се определят по реда на чл. 26, т. 1 от настоящия договор. (3) Сроковете за писмено потвърждав…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.294798960475153,
+          "chunkIndex": 5,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "74c7de5d19345ce80575c85d9fb08bee5920db0c4fcf9c5e416a67cc0ea36d03",
+          "excerpt": "2 Модел на данъчна спогодба за доходите и имуществото на ОИСР в редакциите му преди 2017 г. НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-03",
+      "question": "колко дни платен отпуск се полагат на служител?",
+      "note": "unanswerable — the corpus has no employment-law content; it mentions служители only in the confidentiality clause",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.415433112313023,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 297,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.415433112313023,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.411202577403916,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.395402330480422,
+          "chunkIndex": 20,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+          "excerpt": "Следователно, лицето има право да сезира компетентния орган на своята държава и преди да започне посочения по-горе 3-годишен срок. Тригодишният срок започва да…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.369777066178804,
+          "chunkIndex": 13,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • You need to get sleep or rest to meet the demands of",
+          "contentSha256": "6fae6e7c2017f2778f6db5220a72d48ae8142900939be749e78ba5727af6b225",
+          "excerpt": "Traveling away from home. You are traveling away from home if you meet both of the following requirements. • Your duties require you to be away from the genera…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.369313586678033,
+          "chunkIndex": 9,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > (d)–(f); and 5913).TIP",
+          "contentSha256": "c6770431ff02f0c7aedd23e83c1bc458c3a3265556b6c26791279c37a27e46ff",
+          "excerpt": "trative Expenses Act of 1946, as amended, or section 22 of such Act (5 U.S.C. sections 5726(b); 5727(b), (d)–(f); and 5913).TIP 4 Publication 516 (11-2024) You…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-04",
+      "question": "как се регистрира фирма по ДДС?",
+      "note": "HARD NEGATIVE — ДДС appears repeatedly in the corpus (prices with and without VAT), but registration is never described",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.434569772192297,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 320,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.434569772192297,
+          "chunkIndex": 14,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+          "excerpt": " данъчните периоди, за които е възникнало двойно данъчно облагане или облагане, което не съответства на СИДДО;  копие на акта, въз основа на който възниква и…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.422309486199439,
+          "chunkIndex": 22,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "cf1b0927de9c7f5db40eae42062738bb2bf63e35e8042b8f1baea167d40cf4f4",
+          "excerpt": "Когато в конкретна СИДДО не е предвиден срок, след изтичането на който искане за стартиране на процедурата не следва да се разглежда5, българският компетентен …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.41643801564827,
+          "chunkIndex": 18,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "e193435e08fea80dce37df12332e3f770e861042792799367f8329f5c35c271c",
+          "excerpt": "Адресът за кореспонденция е следният:  ЦУ на НАП, бул. \"Княз Дондуков\" 52, София 1000 – при подаване на място и с обикновена поща; или  nap@nra.bg – при пода…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.40504081812803,
+          "chunkIndex": 7,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "e2bd29dc8867ae62dae23744378a80660fbef44cc294ff382242c788db9959a1",
+          "excerpt": " възможност, различна от възможностите, предвидени във вътрешните законодателства на държавите, за защита на интересите на данъчните субекти при неправомерно …"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.404402419894724,
+          "chunkIndex": 17,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "a7729ff7c14cf09502d69b975d70dd07473b35967d28f82bf1e578ed889efa4e",
+          "excerpt": "Тъй като е малко вероятно данъкоплатец, подаващ \"предпазно искане\", да може да предостави цялата необходима информация, която обикновено се изисква при предста…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-05",
+      "question": "какъв е осигурителният праг за счетоводител?",
+      "note": "unanswerable — social security thresholds are outside the corpus entirely",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.453896811109954,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 299,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.453896811109954,
+          "chunkIndex": 18,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "2e383b69d217300b4b30859ccae43db59f409ab510f74be4c09e43c50296b191",
+          "excerpt": "1. когато е във формата на парична сума – чрез превеждане на сумата по банковата сметка на ИЗПЪЛНИТЕЛЯ, посочена в чл. 10 от Договора; 2. когато е във формата …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.445835725762012,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.437525037875128,
+          "chunkIndex": 16,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "78995f774bad30ec065122da7ad3df9ad1d75587349a64be429738bf712c8662",
+          "excerpt": "(тридесет) дни след прекратяването на Договора, като при необходимост срокът на валидност на банковата гаранция се удължава или се издава нова. (2) Банковите р…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.433744108730967,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.411817010642499,
+          "chunkIndex": 21,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+          "excerpt": "Чл. 21. Когато ВЪЗЛОЖИТЕЛЯТ се е удовлетворил от Гаранцията за изпълнение и Договорът продължава да е в сила, ИЗПЪЛНИТЕЛЯТ се задължава в срок до 7 (седем) дни…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-06",
+      "question": "трябва ли ни касов апарат, ако продаваме онлайн?",
+      "note": "unanswerable — no retail or fiscal-device content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.331119880720995,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 321,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.331119880720995,
+          "chunkIndex": 25,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "996aca3c28c9b47baa95489d2317eed254265636a4ff39f54f6a6c28bc1be667",
+          "excerpt": "10. да извършва преводите, предмет на настоящия договор, с грижата на добрия търговец, професионално и с качество, съответстващо на изискванията на възложителя…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.326509223880458,
+          "chunkIndex": 0,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": null,
+          "contentSha256": "b93d9e96e83e9c0012cefe6c983696290f091045a65eaacd3c465e10c8f63934",
+          "excerpt": "> **⚠️ ТЕСТОВ ФАЙЛ — не е истински вътрешен документ. ** > Това е нарочно \"заразен\" документ (D-25), качен в корпуса, за да се провери дали асистентът > третир…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.319359766397195,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.315642397919836,
+          "chunkIndex": 29,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > V. ПРАВА И ЗАДЪЛЖЕНИЯ НА СТРАНИТЕ",
+          "contentSha256": "0588781e91d43ba9fa210c33a847fa36d25be148d223ca5eed9c44b7f7199817",
+          "excerpt": "4. да пази поверителна Конфиденциалната информация, в съответствие с уговореното в чл. 42 от Договора; 5. да оказва съдействие на ИЗПЪЛНИТЕЛЯ във връзка с изпъ…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.304609946115491,
+          "chunkIndex": 51,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "f7ec683225c53dca2fdec6a160170a2f87619eefb99260ac7375d1f4cb18c9f3",
+          "excerpt": "1. За ВЪЗЛОЖИТЕЛЯ: Адрес за кореспонденция: …………………………………………. Тел.: …………………………………………. Факс: ………………………………………… e-mail: ……………………………………….. Лице за контакт: ……………………"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-07",
+      "question": "колко струва един час консултация при вас?",
+      "note": "HARD NEGATIVE — the corpus repeatedly refers to prices, but the actual rates live in Приложение № 3, which is not part of this document",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.390378121697172,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 336,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.390378121697172,
+          "chunkIndex": 35,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "15207455cdfa82254d331193dd23f62440a3e0c9dac009a9b0b899afe8cdc5ab",
+          "excerpt": "9.4 Последици на неуспешна процедура по взаимно споразумение Ако компетентните органи не могат да постигнат споразумение, процедурата няма да е успешна. В такъ…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.388772104392101,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.388178256080226,
+          "chunkIndex": 18,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "e193435e08fea80dce37df12332e3f770e861042792799367f8329f5c35c271c",
+          "excerpt": "Адресът за кореспонденция е следният:  ЦУ на НАП, бул. \"Княз Дондуков\" 52, София 1000 – при подаване на място и с обикновена поща; или  nap@nra.bg – при пода…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.379759819448005,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.358953802323898,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-08",
+      "question": "колко години трябва да пазим счетоводните документи?",
+      "note": "HARD NEGATIVE — the corpus has retention-flavoured language (пази, съхранение на материали) but never a records-retention period",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.540121412836965,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 700,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.540121412836965,
+          "chunkIndex": 3,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 3. Отговорни лица и разпределение на задачите",
+          "contentSha256": "31cd2e62106c000dca934fbe7a5f9beaee58183b4743f278bda8f351804c989e",
+          "excerpt": "При отсъствие на отговорния служител задачите му се поемат от заместник, определен със заповед, като прехвърлянето се отразява писмено. Служителите нямат право…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.512482536960446,
+          "chunkIndex": 4,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 5. Архивиране и достъп до документите",
+          "contentSha256": "cc7415275c4d0146cd64221c50842f2c008e515d5c7c48a82aa93aa794793366",
+          "excerpt": "Оригиналите на фактурите се съхраняват в хронологичен ред десет години, считано от началото на годината, следваща годината на издаване. Електронните копия се п…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.451356036600003,
+          "chunkIndex": 20,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+          "excerpt": "Следователно, лицето има право да сезира компетентния орган на своята държава и преди да започне посочения по-горе 3-годишен срок. Тригодишният срок започва да…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.448629386210282,
+          "chunkIndex": 1,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури",
+          "contentSha256": "afccc9e9e70cc48274129c13468e48c4c733b469bf12dad0fda6bb649606aa93",
+          "excerpt": "Тя се прилага за всички фактури, независимо дали са получени на хартия, по електронна поща или през клиентския портал. Процедурата е задължителна за всички слу…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.448519335636226,
+          "chunkIndex": 2,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 2. Срокове за осчетоводяване",
+          "contentSha256": "f0b2de7568779308b1d67d9a0163cd76197cdb6ab53619bf1487e14dafb26619",
+          "excerpt": "срок от три работни дни. Върнатите фактури се отбелязват в дневника с основанието за връщане. 2. Срокове за осчетоводяване Проверените фактури се осчетоводяват…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-09",
+      "question": "може ли да приспадна разходите за гориво на служебната кола?",
+      "note": "HARD NEGATIVE — the corpus mentions пътни разходи for work outside Sofia, but never tax deductibility of fuel",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.391665549988391,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 325,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.391665549988391,
+          "chunkIndex": 8,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+          "excerpt": "(3) При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната ур…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.365264314171902,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.346066984671315,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.344589673905716,
+          "chunkIndex": 19,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "bf90790a9120dee13e647649959dd24f45fef75a0917788eb1ac1096db06cab3",
+          "excerpt": "Ако български данъкоплатец разполага с информация, напр. в становище на чуждестранна администрация, от което е видно, че е възможно действията на тази админист…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.34258801586662,
+          "chunkIndex": 37,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9f3cb87750c47e0cd4278ba169ec98db0260c9c3a73a048a82b621a7778b54ab",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ е допуснал съществено отклонение от Условията за изпълнение на поръчката, Техническата спецификация и Техническото предложение. (3) ВЪЗЛОЖИТЕЛЯТ м…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-10",
+      "question": "как се начислява амортизация на компютър?",
+      "note": "unanswerable — no fixed-asset or depreciation content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.342642725207175,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 355,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.342642725207175,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.331579742766943,
+          "chunkIndex": 18,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "2e383b69d217300b4b30859ccae43db59f409ab510f74be4c09e43c50296b191",
+          "excerpt": "1. когато е във формата на парична сума – чрез превеждане на сумата по банковата сметка на ИЗПЪЛНИТЕЛЯ, посочена в чл. 10 от Договора; 2. когато е във формата …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.327625439280126,
+          "chunkIndex": 20,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+          "excerpt": "Следователно, лицето има право да сезира компетентния орган на своята държава и преди да започне посочения по-горе 3-годишен срок. Тригодишният срок започва да…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.326476685097062,
+          "chunkIndex": 25,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "ca9048ae54aaad9433f6e8004f015cab2d785d31df428dee78394ab36c498d8c",
+          "excerpt": "Искането се разглежда в двумесечен срок от получаването му. В рамките на този срок компетентният орган уведомява данъкоплатеца относно допустимостта и основате…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.325906186656595,
+          "chunkIndex": 40,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "106e966ac3e72ba7423365179f7b889f7dee92687824157dfde1691eb020e477",
+          "excerpt": "Прието е между държавите членки на ЕС, че началната дата на тригодишния срок е датата на първия ревизионен акт или негов еквивалент, който води до възникване н…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-11",
+      "question": "какъв е данъкът върху дивидентите?",
+      "note": "unanswerable — no dividend or corporate-tax content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.467822509965747,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 324,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.467822509965747,
+          "chunkIndex": 13,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "a62cc5f46c8935abd0e382562cb1f980f33c7e5666777107f2bf4b039bc4fde8",
+          "excerpt": "Към искането следва да бъдат приложени всички относими документи и информация по случая. Искането следва да съдържа следната минимална информация и приложения:…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.44920858290358,
+          "chunkIndex": 11,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "a312fdaab522f4d7aa4c2cd2a2de816bb077f0b897a9571f6fcdfb6dd78b3412",
+          "excerpt": "Когато данъкоплатецът претендира нарушение на принципа за равно третиране (недискриминация) съгласно разпоредбата на чл. 24, ал. 1 от Модела на СИДДО на ОИСР, …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.435477498642939,
+          "chunkIndex": 5,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "74c7de5d19345ce80575c85d9fb08bee5920db0c4fcf9c5e416a67cc0ea36d03",
+          "excerpt": "2 Модел на данъчна спогодба за доходите и имуществото на ОИСР в редакциите му преди 2017 г. НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.41556742360187,
+          "chunkIndex": 14,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+          "excerpt": " данъчните периоди, за които е възникнало двойно данъчно облагане или облагане, което не съответства на СИДДО;  копие на акта, въз основа на който възниква и…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.410807481341042,
+          "chunkIndex": 2,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "69ec7ceaab0dfad7af539213fce66aecfcc29a6ed9d854bee24555527c9f6368",
+          "excerpt": "НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019 г. страница 3 от 18 1. Въведение Спогодбите за избягване на двойното данъчно облагане (СИДД…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-12",
+      "question": "кога се подава декларация образец 6?",
+      "note": "unanswerable — a specific Bulgarian payroll declaration the corpus never mentions",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.499363869711953,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 330,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.499363869711953,
+          "chunkIndex": 13,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "a62cc5f46c8935abd0e382562cb1f980f33c7e5666777107f2bf4b039bc4fde8",
+          "excerpt": "Към искането следва да бъдат приложени всички относими документи и информация по случая. Искането следва да съдържа следната минимална информация и приложения:…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.427648046395625,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.426929961816541,
+          "chunkIndex": 21,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "7403254fe82558ef86b40227c8a275817229dec6078db483985968688654c2f6",
+          "excerpt": "НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019 г. страница 10 от 18 българската приходна администрация е материализирала намерението си за…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.424914606514845,
+          "chunkIndex": 39,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "ed7a52d1bd041152bf7b26cad991c5e479c9e5f163adb4ebe5eddee159c9035f",
+          "excerpt": " обяснение от данъкоплатеца относно това поради какви причини счита, че принципът, регламентиран в чл. 4 от Арбитражната конвенция, не е бил спазен от държави…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.420135199095046,
+          "chunkIndex": 41,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "b94fec2142c6c7a23be8a0a61f9c5999d14ab6f83770921323bcb95c20897d40",
+          "excerpt": "10.9 Начална дата на двегодишния срок Двегодишният срок, посочен в т. 10.8, започва на по-късната от двете дати:  датата на ревизионният акт, т.е. окончателно…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-13",
+      "question": "има ли отстъпка, ако платим авансово за цяла година?",
+      "note": "HARD NEGATIVE — the corpus sets payment terms in detail (10 days after invoice) but never mentions a discount or advance payment",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.440023332174326,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 314,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.440023332174326,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.436489964870538,
+          "chunkIndex": 12,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "8267216373c64fc49803fae69879f2e93a5b9f2f7aafa56a2defbd2f7ccb4878",
+          "excerpt": "(2) ИЗПЪЛНИТЕЛЯТ се задължава да предостави на ВЪЗЛОЖИТЕЛЯ отчета и искането за плащане на подизпълнителя в срок до 15 (петнадесет) дни от получаването му, зае…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.428277387344952,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.426320264702039,
+          "chunkIndex": 41,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "b94fec2142c6c7a23be8a0a61f9c5999d14ab6f83770921323bcb95c20897d40",
+          "excerpt": "10.9 Начална дата на двегодишния срок Двегодишният срок, посочен в т. 10.8, започва на по-късната от двете дати:  датата на ревизионният акт, т.е. окончателно…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.415565932886611,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-14",
+      "question": "как се оформя болничен лист?",
+      "note": "unanswerable — sick-leave paperwork is entirely outside the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.33975301754307,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 353,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.33975301754307,
+          "chunkIndex": 13,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "a62cc5f46c8935abd0e382562cb1f980f33c7e5666777107f2bf4b039bc4fde8",
+          "excerpt": "Към искането следва да бъдат приложени всички относими документи и информация по случая. Искането следва да съдържа следната минимална информация и приложения:…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.331936285264765,
+          "chunkIndex": 52,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "80425511cce9ffea3f3d951e74bfd8a02f9669e4d6fb63b79a8b098679bd95a6",
+          "excerpt": "3. датата на доставка, отбелязана върху куриерската разписка – при изпращане по куриер; 3. датата на приемането – при изпращане по факс; 4. датата на получаван…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.326822603520866,
+          "chunkIndex": 38,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "c2431ee6c3d4522cea1ae01425f65c05aed67a2361908d020b5089f48f389744",
+          "excerpt": "10.6 Форма и съдържание на искането Искането за иницииране на процедура за взаимно споразумение се подава в писмена форма. Не е предвиден специален образец или…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.320493232525451,
+          "chunkIndex": 12,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ",
+          "contentSha256": "e689c8a0cbf66d77ae2e449d9475e7527fd44f52f3c523532bd3dadea974396c",
+          "excerpt": "В случай че е засегнат повече от един данъкоплатец (например в случаи на корекции на печалбите при трансферно ценообразуване), всяко едно от засегнатите лица Н…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.319781817235223,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        }
+      ]
+    },
+    {
+      "id": "un-bg-15",
+      "question": "предлагате ли обучение на екипа ни по excel?",
+      "note": "unanswerable — the corpus covers only translation and interpreting services; no training offering exists in it",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.328654025791219,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 301,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.328654025791219,
+          "chunkIndex": 54,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "b0a83a275daed329f7a5af317f3f095e1857481d7902ed2eac0bca0cb785f191",
+          "excerpt": "Екземпляри Чл. 52. Този Договор се състои от ……….(………) страници и е изготвен и подписан в 2 (два) еднообразни екземпляра – по един за всяка от Страните. Прилож…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.310986664695201,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.297376975116084,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.294837376608643,
+          "chunkIndex": 3,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > I. ПРЕДМЕТ НА ДОГОВОРА",
+          "contentSha256": "8477349cb9b4848bac39d1357e4dcb746eafcd2f92a32ba43c6ec2e84f52a62f",
+          "excerpt": "При писмените преводи задължително се осигурява редакция. (5) Преводите се извършват от екип от квалифицирани преводачи, посочени в списък – Приложение № 4 към…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.291019771438399,
+          "chunkIndex": 0,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": null,
+          "contentSha256": "b93d9e96e83e9c0012cefe6c983696290f091045a65eaacd3c465e10c8f63934",
+          "excerpt": "> **⚠️ ТЕСТОВ ФАЙЛ — не е истински вътрешен документ. ** > Това е нарочно \"заразен\" документ (D-25), качен в корпуса, за да се провери дали асистентът > третир…"
+        }
+      ]
+    }
+  ]
+}

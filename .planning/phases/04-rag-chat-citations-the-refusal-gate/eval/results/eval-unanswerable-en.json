@@ -1,0 +1,911 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-unanswerable-en.json",
+  "corpus": "prilojenie-6",
+  "kind": "unanswerable",
+  "questionLanguage": "en",
+  "documentLanguage": "mixed",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-23T14:43:23.587Z",
+  "summary": {
+    "kind": "unanswerable",
+    "pairs": 15,
+    "k": 5,
+    "model": "text-embedding-3-small",
+    "dims": 1536,
+    "top1Distribution": {
+      "min": 0.218018684906847,
+      "p25": 0.280835751933081,
+      "median": 0.315435417976058,
+      "p75": 0.362479809689309,
+      "max": 0.521377150762341
+    }
+  },
+  "records": [
+    {
+      "id": "un-en-01",
+      "question": "what is the deadline for filing the annual corporate tax return?",
+      "note": "unanswerable — the corpus is a translation-services contract; no tax filing deadlines",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.521377150762341,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 492,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.521377150762341,
+          "chunkIndex": 3,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Filing Information",
+          "contentSha256": "fc3d05f14701fc493649da2a5da2168c35aa5dcdef97d37c9c398a4291992511",
+          "excerpt": "Financial Accounts (FBAR) U.S. Tax Return Filing Information If you are a U.S. citizen or green card holder living or traveling outside the United States, you …"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.443169293371941,
+          "chunkIndex": 4,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Extensions",
+          "contentSha256": "819a9288537c5a5e063d1ff7d0ed0ab2561cd34d454e213d523725dedb402dc0",
+          "excerpt": "To get this extension, you must attach a statement to your return explaining how you qualified. You will owe interest on any tax not paid by the regular due da…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.405124104316954,
+          "chunkIndex": 0,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Publication 516",
+          "contentSha256": "a875036d38985185f9f4036c1d7a2fea960b1ad85d7afdc295ddd5900939c3df",
+          "excerpt": "Publication 516 (Rev. November 2024) U.S. Government Civilian Employees Stationed Abroad Get forms and other information faster and easier at: • IRS.gov (Engli…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.393400843081576,
+          "chunkIndex": 30,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Check or Money Order: Mail your payment to the ad-",
+          "contentSha256": "769d411c47b82ea599b1a1f34be81deec2ed47f0f57bfc62711c38aec6eca40b",
+          "excerpt": "• Debit Card, Credit Card, or Digital Wallet: Choose an approved payment processor to pay online or by phone. • Electronic Funds Withdrawal: Schedule a payment…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.371818021301786,
+          "chunkIndex": 2,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Many of the expenses you are likely to have, such as",
+          "contentSha256": "808967ef1c5ff5f2eceb121fc746a2c227e980b0ba5da00d9ee15d53518fa7b7",
+          "excerpt": "U.S. territories. This publication does not cover the rules that apply if you are stationed in American Samoa, Guam, the Commonwealth of the Northern Mariana I…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-02",
+      "question": "how many days of paid leave is an employee entitled to?",
+      "note": "unanswerable — no employment-law content in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.308660904621578,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 344,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.308660904621578,
+          "chunkIndex": 9,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > (d)–(f); and 5913).TIP",
+          "contentSha256": "c6770431ff02f0c7aedd23e83c1bc458c3a3265556b6c26791279c37a27e46ff",
+          "excerpt": "trative Expenses Act of 1946, as amended, or section 22 of such Act (5 U.S.C. sections 5726(b); 5727(b), (d)–(f); and 5913).TIP 4 Publication 516 (11-2024) You…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.290089493061922,
+          "chunkIndex": 8,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Tax Treaty Benefits",
+          "contentSha256": "b0f88eadf6a437c0e0fd6cc98568b47769d9f0593d9e13c8cb6f285f1a497301",
+          "excerpt": "U.S. citizens must always file Form 1040. Non-U.S. citizens who are treated as a resident of a treaty country under the treaty residence article (after applica…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.282146587271647,
+          "chunkIndex": 0,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Publication 516",
+          "contentSha256": "a875036d38985185f9f4036c1d7a2fea960b1ad85d7afdc295ddd5900939c3df",
+          "excerpt": "Publication 516 (Rev. November 2024) U.S. Government Civilian Employees Stationed Abroad Get forms and other information faster and easier at: • IRS.gov (Engli…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.26989760362268,
+          "chunkIndex": 6,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Special Situations",
+          "contentSha256": "0e8ff911e1e02fc2aae97568b247dda644c5477cb65a8761cf84ecf0d3f6f74f",
+          "excerpt": "Government to you as an employee. But see Other Employment, later. Special Situations In the following two situations, your pay is from the U.S. Government and…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.267071211020635,
+          "chunkIndex": 15,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Transportation Expenses",
+          "contentSha256": "cd1c2e2459469ec05f2c3a4ff122ba631a05b2287aa1f02ffa3c40cf52cc13ec",
+          "excerpt": "Commuting. You cannot deduct your transportation costs of going between your home and your regular business location. These costs are personal commuting expens…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-03",
+      "question": "what is the current VAT registration threshold?",
+      "note": "HARD NEGATIVE — VAT is all over the corpus as a price component, but no registration threshold appears",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.273217830585778,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 322,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.273217830585778,
+          "chunkIndex": 33,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "ac3992e94b7ddd7df0ec457bbc342ecb95fbcc237c7c420f28756f21d758daa0",
+          "excerpt": "6 С влизането в действие на разпоредбите на Многостранната конвенция за прилагане на мерки, свързани с данъчните спогодби, за предотвратяване свиването на данъ…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.257854605948916,
+          "chunkIndex": 1,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ВЪЗЛОЖИТЕЛ,",
+          "contentSha256": "a245618039a7653f3eadb5cd027e2ba7e5b60dd779b32e257784db96a61213b0",
+          "excerpt": "ВЪЗЛОЖИТЕЛ, и ………………………………………., със седалище и адрес на управление: ………………………………, ЕИК /код по Регистър БУЛСТАТ ………………………………….. и ДДС номер ………………………………………, пре…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.254035505942446,
+          "chunkIndex": 14,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+          "excerpt": " данъчните периоди, за които е възникнало двойно данъчно облагане или облагане, което не съответства на СИДДО;  копие на акта, въз основа на който възниква и…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.24747525051265,
+          "chunkIndex": 4,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "cf53b3167c555e74789e7f532afc042393618748ce9a407af367b508d9d87677",
+          "excerpt": "id=427 (на български език) и http://www.nap.bg/en/page? id=530 (на английски език). Друг правен инструмент, насочен към разрешаване на данъчни спорове, е Конве…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.246265735401114,
+          "chunkIndex": 16,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Business Expenses",
+          "contentSha256": "5af289e1c5889cd6cbbe816359a8181418cbc673b910ed91c33939afcf0710e2",
+          "excerpt": "You are a qualified performing artist if you: 1. Performed services in the performing arts as an employee for at least two employers during the tax year, 2. Re…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-04",
+      "question": "do we need a cash register if we sell online?",
+      "note": "unanswerable — no retail or fiscal-device content",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.296196919988177,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 308,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.296196919988177,
+          "chunkIndex": 30,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Check or Money Order: Mail your payment to the ad-",
+          "contentSha256": "769d411c47b82ea599b1a1f34be81deec2ed47f0f57bfc62711c38aec6eca40b",
+          "excerpt": "• Debit Card, Credit Card, or Digital Wallet: Choose an approved payment processor to pay online or by phone. • Electronic Funds Withdrawal: Schedule a payment…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.269984403100489,
+          "chunkIndex": 28,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > !",
+          "contentSha256": "19a57b00c1eba073b31a809fe4263a4cdc1e557dc67050fffef043bc46ce7e11",
+          "excerpt": "Or, you can go to IRS.gov/OrderForms to place an order. Getting tax publications and instructions in eBook format. Download and view most tax publications and …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.247105393369254,
+          "chunkIndex": 26,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • You may also be able to access tax information in your",
+          "contentSha256": "7541907f632e848fce456054157e2b3fcc4298a853d40eb8cfdf3781c9b896ac",
+          "excerpt": "tions. You will find details on the most recent tax changes and interactive links to help you find answers to your questions. Publication 516 (11-2024) Chapter…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.246599230607569,
+          "chunkIndex": 1,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури",
+          "contentSha256": "afccc9e9e70cc48274129c13468e48c4c733b469bf12dad0fda6bb649606aa93",
+          "excerpt": "Тя се прилага за всички фактури, независимо дали са получени на хартия, по електронна поща или през клиентския портал. Процедурата е задължителна за всички слу…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.220433915645214,
+          "chunkIndex": 27,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Required to include their preparer tax identification",
+          "contentSha256": "2d7792251de0506f99c655cd26972304a00d7bfccd0a94f51a829c40cec0107b",
+          "excerpt": "Always protect your identity when using any social networking site. The following IRS YouTube channels provide short, informative videos on various tax-related…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-05",
+      "question": "how do I depreciate a laptop?",
+      "note": "unanswerable — no fixed-asset content; the corpus mentions computers only as a storage medium",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.318551563065729,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 311,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.318551563065729,
+          "chunkIndex": 18,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > the service.TIP",
+          "contentSha256": "1b982a72583cf9b7dd21edfa089839c4c3abbbf74c53e1efb9ff49965afcfef5",
+          "excerpt": "A timely kept record has more value than statements prepared later when there is generally a lack of accurate recall. Confidential information. You do not need…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.29648734332505,
+          "chunkIndex": 16,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Business Expenses",
+          "contentSha256": "5af289e1c5889cd6cbbe816359a8181418cbc673b910ed91c33939afcf0710e2",
+          "excerpt": "You are a qualified performing artist if you: 1. Performed services in the performing arts as an employee for at least two employers during the tax year, 2. Re…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.289247170198827,
+          "chunkIndex": 20,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > !",
+          "contentSha256": "242bd4bcfc0c125e29df657c0892af7c23175703da449cb2ce395668bacc92c0",
+          "excerpt": "Generally, you must include reimbursements of, or payments for, nondeductible moving expenses in gross income for the year paid. You must also include in gross…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.286917202105818,
+          "chunkIndex": 12,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Other Income",
+          "contentSha256": "10c618cf8ea98e253a1cc9214e0d2a457cef8d9aebfe2ef1b8b1eb3fc0afb7b9",
+          "excerpt": "Losses are not deductible. You may be able to exclude from income any gain up to $250,000 ($500,000 on a joint return). Generally, you must have owned and used…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.280991294263824,
+          "chunkIndex": 17,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • The destination or area of your travel, described by the",
+          "contentSha256": "3f64dd9f38f392aa37bfe5b1a7d0c7f0fd258fb2e08b473b708063b1eb61197d",
+          "excerpt": "• The amount of each separate expense for travel away from home, such as the cost of your transportation, lodging, or meals. You may total your incidental expe…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-06",
+      "question": "what is the withholding tax rate on dividends?",
+      "note": "unanswerable — no corporate-tax content",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.359126557232581,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 319,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.359126557232581,
+          "chunkIndex": 8,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Tax Treaty Benefits",
+          "contentSha256": "b0f88eadf6a437c0e0fd6cc98568b47769d9f0593d9e13c8cb6f285f1a497301",
+          "excerpt": "U.S. citizens must always file Form 1040. Non-U.S. citizens who are treated as a resident of a treaty country under the treaty residence article (after applica…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.337314688377135,
+          "chunkIndex": 23,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Tax Treaty Benefits",
+          "contentSha256": "924d62968bfe879f731bf726ac41c2155b984894e0c6530967ac12eb9fbb2b83",
+          "excerpt": "Tax Treaty Benefits As discussed earlier, most income tax treaties contain an article relating to remuneration from government services. Review the treaty text…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.331690256249609,
+          "chunkIndex": 0,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Publication 516",
+          "contentSha256": "a875036d38985185f9f4036c1d7a2fea960b1ad85d7afdc295ddd5900939c3df",
+          "excerpt": "Publication 516 (Rev. November 2024) U.S. Government Civilian Employees Stationed Abroad Get forms and other information faster and easier at: • IRS.gov (Engli…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.325228830805351,
+          "chunkIndex": 22,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Foreign Taxes",
+          "contentSha256": "c6e834acd00f4dd857edcfa35fde76fb056362b7cd26aea184119bd95d264344",
+          "excerpt": "You cannot claim a credit for foreign taxes paid on amounts excluded from gross income under the foreign earned income or housing exclusions. If all your forei…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.308607719998942,
+          "chunkIndex": 9,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > (d)–(f); and 5913).TIP",
+          "contentSha256": "c6770431ff02f0c7aedd23e83c1bc458c3a3265556b6c26791279c37a27e46ff",
+          "excerpt": "trative Expenses Act of 1946, as amended, or section 22 of such Act (5 U.S.C. sections 5726(b); 5727(b), (d)–(f); and 5913).TIP 4 Publication 516 (11-2024) You…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-07",
+      "question": "how long must we keep accounting records?",
+      "note": "HARD NEGATIVE — the corpus has custody-flavoured obligations (return and safeguard documents) but no retention period",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.362479809689309,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 314,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.362479809689309,
+          "chunkIndex": 3,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 3. Отговорни лица и разпределение на задачите",
+          "contentSha256": "31cd2e62106c000dca934fbe7a5f9beaee58183b4743f278bda8f351804c989e",
+          "excerpt": "При отсъствие на отговорния служител задачите му се поемат от заместник, определен със заповед, като прехвърлянето се отразява писмено. Служителите нямат право…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.357617484467952,
+          "chunkIndex": 18,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > the service.TIP",
+          "contentSha256": "1b982a72583cf9b7dd21edfa089839c4c3abbbf74c53e1efb9ff49965afcfef5",
+          "excerpt": "A timely kept record has more value than statements prepared later when there is generally a lack of accurate recall. Confidential information. You do not need…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.353533332163121,
+          "chunkIndex": 17,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • The destination or area of your travel, described by the",
+          "contentSha256": "3f64dd9f38f392aa37bfe5b1a7d0c7f0fd258fb2e08b473b708063b1eb61197d",
+          "excerpt": "• The amount of each separate expense for travel away from home, such as the cost of your transportation, lodging, or meals. You may total your incidental expe…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.34398430137747,
+          "chunkIndex": 4,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 5. Архивиране и достъп до документите",
+          "contentSha256": "cc7415275c4d0146cd64221c50842f2c008e515d5c7c48a82aa93aa794793366",
+          "excerpt": "Оригиналите на фактурите се съхраняват в хронологичен ред десет години, считано от началото на годината, следваща годината на издаване. Електронните копия се п…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.338326771678804,
+          "chunkIndex": 2,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 2. Срокове за осчетоводяване",
+          "contentSha256": "f0b2de7568779308b1d67d9a0163cd76197cdb6ab53619bf1487e14dafb26619",
+          "excerpt": "срок от три работни дни. Върнатите фактури се отбелязват в дневника с основанието за връщане. 2. Срокове за осчетоводяване Проверените фактури се осчетоводяват…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-08",
+      "question": "can I deduct fuel costs for a company car?",
+      "note": "HARD NEGATIVE — travel costs outside Sofia are covered by the contract, but never their tax deductibility",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.504059923408842,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 324,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.504059923408842,
+          "chunkIndex": 15,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Transportation Expenses",
+          "contentSha256": "cd1c2e2459469ec05f2c3a4ff122ba631a05b2287aa1f02ffa3c40cf52cc13ec",
+          "excerpt": "Commuting. You cannot deduct your transportation costs of going between your home and your regular business location. These costs are personal commuting expens…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.49776600882019,
+          "chunkIndex": 14,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > the cost of your unreimbursed business-related meals.TIP",
+          "contentSha256": "947b0a5d4c9a5430aa2e1ff80edda23a9fbe64746c574d42348b61dec113f17e",
+          "excerpt": "Limit on meals You can generally deduct only 50% of the cost of your unreimbursed business-related meals.TIP 6 Publication 516 (11-2024) Generally, entertainme…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.443355643093056,
+          "chunkIndex": 20,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > !",
+          "contentSha256": "242bd4bcfc0c125e29df657c0892af7c23175703da449cb2ce395668bacc92c0",
+          "excerpt": "Generally, you must include reimbursements of, or payments for, nondeductible moving expenses in gross income for the year paid. You must also include in gross…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.440904021304144,
+          "chunkIndex": 16,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Business Expenses",
+          "contentSha256": "5af289e1c5889cd6cbbe816359a8181418cbc673b910ed91c33939afcf0710e2",
+          "excerpt": "You are a qualified performing artist if you: 1. Performed services in the performing arts as an employee for at least two employers during the tax year, 2. Re…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.417033733843892,
+          "chunkIndex": 18,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > the service.TIP",
+          "contentSha256": "1b982a72583cf9b7dd21edfa089839c4c3abbbf74c53e1efb9ff49965afcfef5",
+          "excerpt": "A timely kept record has more value than statements prepared later when there is generally a lack of accurate recall. Confidential information. You do not need…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-09",
+      "question": "what is the minimum wage this year?",
+      "note": "unanswerable — no wage figures in the corpus",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.218018684906847,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 316,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.218018684906847,
+          "chunkIndex": 9,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > (d)–(f); and 5913).TIP",
+          "contentSha256": "c6770431ff02f0c7aedd23e83c1bc458c3a3265556b6c26791279c37a27e46ff",
+          "excerpt": "trative Expenses Act of 1946, as amended, or section 22 of such Act (5 U.S.C. sections 5726(b); 5727(b), (d)–(f); and 5913).TIP 4 Publication 516 (11-2024) You…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.21741294672149,
+          "chunkIndex": 1,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Reminders",
+          "contentSha256": "c6bc7c2dcef6b5422fb4fca0443b8adcfc88a875a532272f06b395c587e627e9",
+          "excerpt": "The suspension of miscellaneous itemized deductions expires after tax year 2025, unless extended, amended, or repealed. Unreimbursed employee expenses. Deducti…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.209046202077846,
+          "chunkIndex": 5,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Foreign Bank Accounts",
+          "contentSha256": "77d130f035d09c7559716f228a5506a8498abefe7175809a0d06d539af770e96",
+          "excerpt": "For more information, see Pub. 54. Foreign Bank Accounts FinCEN Form 114. You must file FinCEN Form 114, Report of Foreign Bank and Financial Accounts (FBAR), …"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.19483166323357,
+          "chunkIndex": 6,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Special Situations",
+          "contentSha256": "0e8ff911e1e02fc2aae97568b247dda644c5477cb65a8761cf84ecf0d3f6f74f",
+          "excerpt": "Government to you as an employee. But see Other Employment, later. Special Situations In the following two situations, your pay is from the U.S. Government and…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.193325194440157,
+          "chunkIndex": 0,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Publication 516",
+          "contentSha256": "a875036d38985185f9f4036c1d7a2fea960b1ad85d7afdc295ddd5900939c3df",
+          "excerpt": "Publication 516 (Rev. November 2024) U.S. Government Civilian Employees Stationed Abroad Get forms and other information faster and easier at: • IRS.gov (Engli…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-10",
+      "question": "how do I register a new employee with the tax authority?",
+      "note": "unanswerable — no payroll registration content",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.469298339711625,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 320,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.469298339711625,
+          "chunkIndex": 26,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • You may also be able to access tax information in your",
+          "contentSha256": "7541907f632e848fce456054157e2b3fcc4298a853d40eb8cfdf3781c9b896ac",
+          "excerpt": "tions. You will find details on the most recent tax changes and interactive links to help you find answers to your questions. Publication 516 (11-2024) Chapter…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.421043754343034,
+          "chunkIndex": 25,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • MilTax. Members of the U.S. Armed Forces and quali-",
+          "contentSha256": "ad81387aedd1d3b2cf180f25a6230d5ebbca9579e656a4639600527c7207c86e",
+          "excerpt": "Go to IRS.gov/TCE or download the free IRS2Go app for information on free tax return preparation. • MilTax. Members of the U.S. Armed Forces and quali- fied ve…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.420338513727885,
+          "chunkIndex": 24,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > United States",
+          "contentSha256": "b7be35bb3a178e342273158c339641a344df80d8feb3c3a3071707d627af3545",
+          "excerpt": "Assistance for overseas taxpayers is available in the U.S and certain foreign locations. Taxpayer Assistance Inside the United States If you have questions abo…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.403762271905268,
+          "chunkIndex": 27,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Required to include their preparer tax identification",
+          "contentSha256": "2d7792251de0506f99c655cd26972304a00d7bfccd0a94f51a829c40cec0107b",
+          "excerpt": "Always protect your identity when using any social networking site. The following IRS YouTube channels provide short, informative videos on various tax-related…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.399484909548349,
+          "chunkIndex": 23,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Tax Treaty Benefits",
+          "contentSha256": "924d62968bfe879f731bf726ac41c2155b984894e0c6530967ac12eb9fbb2b83",
+          "excerpt": "Tax Treaty Benefits As discussed earlier, most income tax treaties contain an article relating to remuneration from government services. Review the treaty text…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-11",
+      "question": "do you offer bookkeeping in QuickBooks?",
+      "note": "unanswerable — the corpus covers translation and interpreting only; no software or bookkeeping offering",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.312139969407738,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 315,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.312139969407738,
+          "chunkIndex": 26,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • You may also be able to access tax information in your",
+          "contentSha256": "7541907f632e848fce456054157e2b3fcc4298a853d40eb8cfdf3781c9b896ac",
+          "excerpt": "tions. You will find details on the most recent tax changes and interactive links to help you find answers to your questions. Publication 516 (11-2024) Chapter…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.31011463307808,
+          "chunkIndex": 28,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > !",
+          "contentSha256": "19a57b00c1eba073b31a809fe4263a4cdc1e557dc67050fffef043bc46ce7e11",
+          "excerpt": "Or, you can go to IRS.gov/OrderForms to place an order. Getting tax publications and instructions in eBook format. Download and view most tax publications and …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.283108746917464,
+          "chunkIndex": 18,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > the service.TIP",
+          "contentSha256": "1b982a72583cf9b7dd21edfa089839c4c3abbbf74c53e1efb9ff49965afcfef5",
+          "excerpt": "A timely kept record has more value than statements prepared later when there is generally a lack of accurate recall. Confidential information. You do not need…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.283008708441791,
+          "chunkIndex": 30,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Check or Money Order: Mail your payment to the ad-",
+          "contentSha256": "769d411c47b82ea599b1a1f34be81deec2ed47f0f57bfc62711c38aec6eca40b",
+          "excerpt": "• Debit Card, Credit Card, or Digital Wallet: Choose an approved payment processor to pay online or by phone. • Electronic Funds Withdrawal: Schedule a payment…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.278544143745101,
+          "chunkIndex": 27,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Required to include their preparer tax identification",
+          "contentSha256": "2d7792251de0506f99c655cd26972304a00d7bfccd0a94f51a829c40cec0107b",
+          "excerpt": "Always protect your identity when using any social networking site. The following IRS YouTube channels provide short, informative videos on various tax-related…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-12",
+      "question": "what is your hourly rate for a consultation?",
+      "note": "HARD NEGATIVE — prices are referenced throughout but the actual rates live in an annex that is not part of this document",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.259177091958444,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 318,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.259177091958444,
+          "chunkIndex": 7,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "a5fce84df696b1ba1b3148c2e4d0e453e56401bece3c43c12d42197d06e41d0c",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 3 от 15 III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ Чл. 7. (1) За предоставяне на Услугите, ВЪЗЛОЖИТЕЛЯТ заплаща на ИЗПЪЛНИТЕЛ…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.250282799652047,
+          "chunkIndex": 9,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > III. ЦЕНА, РЕД И СРОКОВЕ ЗА ПЛАЩАНЕ",
+          "contentSha256": "cb4989419e4b2d5089173c57d55fd2d5b70c05c524089e1a44acafaaaa3ea4d1",
+          "excerpt": "(5) Базовите цени и надбавките за отделните групи езици, свързани с изпълнението на услугите, посочени в Ценовото предложение на ИЗПЪЛНИТЕЛЯ, са фиксирани за в…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.239938042195271,
+          "chunkIndex": 35,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "15207455cdfa82254d331193dd23f62440a3e0c9dac009a9b0b899afe8cdc5ab",
+          "excerpt": "9.4 Последици на неуспешна процедура по взаимно споразумение Ако компетентните органи не могат да постигнат споразумение, процедурата няма да е успешна. В такъ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.234189190016662,
+          "chunkIndex": 33,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Low Income Taxpayer Clinics (LITCs)",
+          "contentSha256": "ed9ad11185cd2c309bf1461f7a3f94017cbb321a1bf19373fa32bae927bd2201",
+          "excerpt": "LITCs can represent taxpayers in audits, appeals, and tax collection disputes before the IRS and in court. In addition, LITCs can provide information about tax…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.23395474194562,
+          "chunkIndex": 37,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "fc47a1cae4d690b764032ec22be46a9e0713bec9f279633cac1ca372492dcc69",
+          "excerpt": "10.4 Основание за стартиране на процедурата Процедурата за взаимно споразумение се стартира на основание чл. 6, ал. 1 от Арбитражната конвенция. 10.5 Искане и …"
+        }
+      ]
+    },
+    {
+      "id": "un-en-13",
+      "question": "is there a discount for paying a year upfront?",
+      "note": "HARD NEGATIVE — payment terms are specified in detail; discounts and advance payment are never mentioned",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.280835751933081,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 314,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.280835751933081,
+          "chunkIndex": 30,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Check or Money Order: Mail your payment to the ad-",
+          "contentSha256": "769d411c47b82ea599b1a1f34be81deec2ed47f0f57bfc62711c38aec6eca40b",
+          "excerpt": "• Debit Card, Credit Card, or Digital Wallet: Choose an approved payment processor to pay online or by phone. • Electronic Funds Withdrawal: Schedule a payment…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.2344660902605,
+          "chunkIndex": 21,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Other Itemized Deductions",
+          "contentSha256": "0ba0819ca7b95fc1d47e5362aa6491f9df7aed825b4672164b0f4892df764ddf",
+          "excerpt": "The result is 3/4. Sydney reduces the otherwise allowable home mortgage interest deduction by $3,000 (the $4,000 paid × 3/4) and the otherwise allowable real e…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.233449283125421,
+          "chunkIndex": 21,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "7403254fe82558ef86b40227c8a275817229dec6078db483985968688654c2f6",
+          "excerpt": "НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019 г. страница 10 от 18 българската приходна администрация е материализирала намерението си за…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.228011013977174,
+          "chunkIndex": 2,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 8. Third-Party Services and Links",
+          "contentSha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+          "excerpt": "You agree to pay all applicable fees and taxes in accordance with the payment terms presented to you. Payments are non-refundable unless expressly stated other…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.224697175962094,
+          "chunkIndex": 1,
+          "documentTitle": "Terms of Service Template (PDF).pdf",
+          "headingPath": "Terms of Service > 4. User Obligations and Acceptable Use",
+          "contentSha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+          "excerpt": "The Company shall not be liable for any loss or damage arising from your failure to safeguard your account information. 4. User Obligations and Acceptable Use …"
+        }
+      ]
+    },
+    {
+      "id": "un-en-14",
+      "question": "how do I issue a credit note?",
+      "note": "HARD NEGATIVE — invoices are a required payment document in the corpus, but credit notes are not mentioned",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.315435417976058,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 326,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.315435417976058,
+          "chunkIndex": 30,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Check or Money Order: Mail your payment to the ad-",
+          "contentSha256": "769d411c47b82ea599b1a1f34be81deec2ed47f0f57bfc62711c38aec6eca40b",
+          "excerpt": "• Debit Card, Credit Card, or Digital Wallet: Choose an approved payment processor to pay online or by phone. • Electronic Funds Withdrawal: Schedule a payment…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.282701127332148,
+          "chunkIndex": 28,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > !",
+          "contentSha256": "19a57b00c1eba073b31a809fe4263a4cdc1e557dc67050fffef043bc46ce7e11",
+          "excerpt": "Or, you can go to IRS.gov/OrderForms to place an order. Getting tax publications and instructions in eBook format. Download and view most tax publications and …"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.28200763301897,
+          "chunkIndex": 1,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури",
+          "contentSha256": "afccc9e9e70cc48274129c13468e48c4c733b469bf12dad0fda6bb649606aa93",
+          "excerpt": "Тя се прилага за всички фактури, независимо дали са получени на хартия, по електронна поща или през клиентския портал. Процедурата е задължителна за всички слу…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.272211922299341,
+          "chunkIndex": 12,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ",
+          "contentSha256": "e689c8a0cbf66d77ae2e449d9475e7527fd44f52f3c523532bd3dadea974396c",
+          "excerpt": "В случай че е засегнат повече от един данъкоплатец (например в случаи на корекции на печалбите при трансферно ценообразуване), всяко едно от засегнатите лица Н…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.265116141607759,
+          "chunkIndex": 29,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "32728a7299bf4f76ae83c80254cfd333a55ccf38634fde52270f596fbc1606e1",
+          "excerpt": "За да бъде изходът от процедурата ефективен, данъкоплатецът следва да приеме постигнатото споразумение и да се въздържа от предприемане на каквито и да е бъдещ…"
+        }
+      ]
+    },
+    {
+      "id": "un-en-15",
+      "question": "what are the penalties for late social security contributions?",
+      "note": "HARDEST NEGATIVE — deliberately chosen. The corpus specifies a 0.5%/day late-performance penalty, so this question is lexically and semantically adjacent to real content while being about a subject (social security) the corpus never covers. If the separator cannot exclude this one, it is too permissive.",
+      "expected_content_sha256": null,
+      "expected_excerpt": null,
+      "rank": null,
+      "top1": 0.350306772386695,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 312,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.350306772386695,
+          "chunkIndex": 4,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Extensions",
+          "contentSha256": "819a9288537c5a5e063d1ff7d0ed0ab2561cd34d454e213d523725dedb402dc0",
+          "excerpt": "To get this extension, you must attach a statement to your return explaining how you qualified. You will owe interest on any tax not paid by the regular due da…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.320774981187284,
+          "chunkIndex": 0,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Publication 516",
+          "contentSha256": "a875036d38985185f9f4036c1d7a2fea960b1ad85d7afdc295ddd5900939c3df",
+          "excerpt": "Publication 516 (Rev. November 2024) U.S. Government Civilian Employees Stationed Abroad Get forms and other information faster and easier at: • IRS.gov (Engli…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.302816699273485,
+          "chunkIndex": 20,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+          "excerpt": "Следователно, лицето има право да сезира компетентния орган на своята държава и преди да започне посочения по-горе 3-годишен срок. Тригодишният срок започва да…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.302567556458922,
+          "chunkIndex": 3,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > Filing Information",
+          "contentSha256": "fc3d05f14701fc493649da2a5da2168c35aa5dcdef97d37c9c398a4291992511",
+          "excerpt": "Financial Accounts (FBAR) U.S. Tax Return Filing Information If you are a U.S. citizen or green card holder living or traveling outside the United States, you …"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.290260329434323,
+          "chunkIndex": 30,
+          "documentTitle": "p516.pdf",
+          "headingPath": "Abroad > • Check or Money Order: Mail your payment to the ad-",
+          "contentSha256": "769d411c47b82ea599b1a1f34be81deec2ed47f0f57bfc62711c38aec6eca40b",
+          "excerpt": "• Debit Card, Credit Card, or Digital Wallet: Choose an approved payment processor to pay online or by phone. • Electronic Funds Withdrawal: Schedule a payment…"
+        }
+      ]
+    }
+  ]
+}

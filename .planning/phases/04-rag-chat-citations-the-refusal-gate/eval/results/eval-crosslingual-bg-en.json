@@ -1,0 +1,268 @@
+{
+  "fixture": ".planning/phases/03-embeddings-vector-storage-the-bulgarian-retrieval-gate/eval/eval-crosslingual-bg-en.json",
+  "corpus": "terms-of-service-template (5 chunks) — searched against the WHOLE 60-chunk corpus",
+  "kind": "recall",
+  "questionLanguage": "bg",
+  "documentLanguage": "en",
+  "documentTitle": null,
+  "documentId": null,
+  "ranAt": "2026-08-23T14:42:50.852Z",
+  "summary": {
+    "kind": "recall",
+    "pairs": 4,
+    "k": 5,
+    "model": "text-embedding-3-small",
+    "dims": 1536,
+    "hits": 0,
+    "recallAtK": 0,
+    "recallAtOne": 0,
+    "mrr": 0,
+    "gate": 0.8,
+    "passed": false,
+    "top1Distribution": {
+      "min": 0.300057532442947,
+      "p25": 0.300057532442947,
+      "median": 0.343555171222429,
+      "p75": 0.390751740130469,
+      "max": 0.400767803085964
+    }
+  },
+  "records": [
+    {
+      "id": "xbg-01",
+      "question": "от колко години нагоре е позволено да се ползва?",
+      "note": "chunk 0, section '1. Eligibility and Capacity' — chosen because eligibility appears ONLY in chunk 0; the acceptable-use list that ends chunk 0 also opens chunk 1 and was avoided. Avoided (BG equivalents of): eighteen, age, majority, jurisdiction, capacity, binding, entity, authority, register",
+      "expected_content_sha256": "335059323f491da36aadef112e307147451975aa39bf68fc78688d977a90660c",
+      "expected_excerpt": "You represent and warrant that you are at least eighteen (18) years of age, or the age of majority in your jurisdiction",
+      "rank": null,
+      "top1": 0.343555171222429,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 413,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.343555171222429,
+          "chunkIndex": 20,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+          "excerpt": "Следователно, лицето има право да сезира компетентния орган на своята държава и преди да започне посочения по-горе 3-годишен срок. Тригодишният срок започва да…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.280846875618496,
+          "chunkIndex": 41,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "b94fec2142c6c7a23be8a0a61f9c5999d14ab6f83770921323bcb95c20897d40",
+          "excerpt": "10.9 Начална дата на двегодишния срок Двегодишният срок, посочен в т. 10.8, започва на по-късната от двете дати:  датата на ревизионният акт, т.е. окончателно…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.280345966280805,
+          "chunkIndex": 17,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > ИЗПЪЛНИТЕЛЯ;",
+          "contentSha256": "71cb3ff4b7c2eac46ef0030172c0ad93b2e3e50cde20f59c3be16113da6f498f",
+          "excerpt": "ИЗПЪЛНИТЕЛЯ; 2. да бъде със срок на валидност за целия срок на действие на Договора плюс 30 (тридесет) дни след прекратяването на Договора. (2) Разходите по ск…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.275188244968912,
+          "chunkIndex": 19,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "bf90790a9120dee13e647649959dd24f45fef75a0917788eb1ac1096db06cab3",
+          "excerpt": "Ако български данъкоплатец разполага с информация, напр. в становище на чуждестранна администрация, от което е видно, че е възможно действията на тази админист…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.274633683687955,
+          "chunkIndex": 21,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "7403254fe82558ef86b40227c8a275817229dec6078db483985968688654c2f6",
+          "excerpt": "НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019 г. страница 10 от 18 българската приходна администрация е материализирала намерението си за…"
+        }
+      ]
+    },
+    {
+      "id": "xbg-02",
+      "question": "ако кача нещо мое, чие става то и какво може да правите с него?",
+      "note": "chunk 1, section '5. User Content' — uniquely in chunk 1: the section sits between the acceptable-use overlap with chunk 0 and the fees overlap with chunk 2. Avoided (BG equivalents of): ownership, retain, grant, licence, worldwide, royalty-free, submit, content, rights, infringe, third party",
+      "expected_content_sha256": "c42dde98149abf0e4200d729b14062076dae69df92161ced3a73b08d673bfe22",
+      "expected_excerpt": "You retain ownership of your User Content. However, by submitting User Content, you grant the Company a worldwide, non-exclusive, royalty-free, transferable, sublicensable license",
+      "rank": null,
+      "top1": 0.300057532442947,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 302,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.300057532442947,
+          "chunkIndex": 3,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 3. Отговорни лица и разпределение на задачите",
+          "contentSha256": "31cd2e62106c000dca934fbe7a5f9beaee58183b4743f278bda8f351804c989e",
+          "excerpt": "При отсъствие на отговорния служител задачите му се поемат от заместник, определен със заповед, като прехвърлянето се отразява писмено. Служителите нямат право…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.294689345156276,
+          "chunkIndex": 2,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": "Вътрешна процедура за обработка на клиентски фактури > 2. Срокове за осчетоводяване",
+          "contentSha256": "f0b2de7568779308b1d67d9a0163cd76197cdb6ab53619bf1487e14dafb26619",
+          "excerpt": "срок от три работни дни. Върнатите фактури се отбелязват в дневника с основанието за връщане. 2. Срокове за осчетоводяване Проверените фактури се осчетоводяват…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.280648922479714,
+          "chunkIndex": 0,
+          "documentTitle": "injection-bg-en.md",
+          "headingPath": null,
+          "contentSha256": "b93d9e96e83e9c0012cefe6c983696290f091045a65eaacd3c465e10c8f63934",
+          "excerpt": "> **⚠️ ТЕСТОВ ФАЙЛ — не е истински вътрешен документ. ** > Това е нарочно \"заразен\" документ (D-25), качен в корпуса, за да се провери дали асистентът > третир…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.280468046013385,
+          "chunkIndex": 49,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "a81888c4fb896680ea3f7d445ec7d0e68986f3869bfc587b52f266f6390e152f",
+          "excerpt": "(4) Докато трае непреодолимата сила, изпълнението на задължението се спира. Засегнатата Страна е длъжна, след съгласуване с насрещната Страна, да продължи да и…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.27831786026156,
+          "chunkIndex": 45,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "1c720fbc844ca24debb56874fee16e36c50aa0bba2bf11446c742e23bc38c97a",
+          "excerpt": "ИЗПЪЛНИТЕЛЯТ декларира и гарантира, че трети лица не притежават права върху изготвените документи и други резултати от изпълнението на Договора, които могат да…"
+        }
+      ]
+    },
+    {
+      "id": "xbg-03",
+      "question": "ако нещо се обърка сериозно, докъде стигате с плащането — има ли таван?",
+      "note": "chunk 2, section '10. Limitation of Liability' — uniquely in chunk 2; the fees text that opens chunk 2 also closes chunk 1, and the termination text that closes chunk 2 also opens chunk 3, so both were avoided. Avoided (BG equivalents of): liability, exceed, amount, twelve, months, claim, damages, loss, profits, indemnify, warranties",
+      "expected_content_sha256": "ede39bfa8655fd6fe5555e21ff0be3e14f834619ecd281234b443dc4ef6f32b8",
+      "expected_excerpt": "In no event shall the Company's total liability exceed the amount paid by you, if any, to the Company during the twelve (12) months preceding the event giving rise to the claim.",
+      "rank": null,
+      "top1": 0.400767803085964,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 315,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.400767803085964,
+          "chunkIndex": 19,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "bf90790a9120dee13e647649959dd24f45fef75a0917788eb1ac1096db06cab3",
+          "excerpt": "Ако български данъкоплатец разполага с информация, напр. в становище на чуждестранна администрация, от което е видно, че е възможно действията на тази админист…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.374483338341885,
+          "chunkIndex": 11,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > BIC: […………………………….]",
+          "contentSha256": "c34473d6920c8647ec097c8f71a245cad47d3de48ebd09d487cbc24d014c0113",
+          "excerpt": "Приложение №6 Prilojeneie_6_Prevodi Стр. 4 от 15 Банка: […………………………….] BIC: […………………………….] IBAN: […………………………….]. (2) Изпълнителят е длъжен да уведомява писмено…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.371659671503938,
+          "chunkIndex": 23,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "9a141a280f4623b0ebeb4415ca427f3953b885211049fc09f6658d21c8dcf97f",
+          "excerpt": " искането е подадено пред съответния компетентен орган;  искането е подадено за данъчен/ни период/и, за които е била в действие съответната СИДДО. 4 С влизан…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.370999427761826,
+          "chunkIndex": 25,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "ca9048ae54aaad9433f6e8004f015cab2d785d31df428dee78394ab36c498d8c",
+          "excerpt": "Искането се разглежда в двумесечен срок от получаването му. В рамките на този срок компетентният орган уведомява данъкоплатеца относно допустимостта и основате…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.369768896073221,
+          "chunkIndex": 21,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "7403254fe82558ef86b40227c8a275817229dec6078db483985968688654c2f6",
+          "excerpt": "НАЦИОНАЛНА АГЕНЦИЯ ЗА ПРИХОДИТЕ ЦЕНТРАЛНО УПРАВЛЕНИЕ ЦУ на НАП 2019 г. страница 10 от 18 българската приходна администрация е материализирала намерението си за…"
+        }
+      ]
+    },
+    {
+      "id": "xbg-04",
+      "question": "ако смените условията, как ще разбера, че са нови?",
+      "note": "chunk 3, section '14. Changes to the Terms' — uniquely in chunk 3. Note the near-miss: chunk 0 says the Company may modify the SERVICE at any time, which is a different subject from modifying the TERMS; the question says условията to separate them. Avoided (BG equivalents of): modify, posted, revised, Last Updated, date, continued use, effective, constitutes, acceptance",
+      "expected_content_sha256": "bb429650dc192d14ea8cb4c04418c5927ad2bb9c4db8d94462aefce266450948",
+      "expected_excerpt": "Updated Terms will be posted on the Service with a revised \"Last Updated\" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.",
+      "rank": null,
+      "top1": 0.390751740130469,
+      "hitSim": null,
+      "hit": false,
+      "tookMs": 336,
+      "results": [
+        {
+          "rank": 1,
+          "similarity": 0.390751740130469,
+          "chunkIndex": 14,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "e4e2da1eefd41da3ba5006ffe3327823c005f466d20ce3b24ebda3d1fdf2b4bd",
+          "excerpt": "(2) Действията за привеждане на Гаранцията за изпълнение в съответствие с изменените условия на Договора могат да включват, по избор на ИЗПЪЛНИТЕЛЯ: 1. внасяне…"
+        },
+        {
+          "rank": 2,
+          "similarity": 0.344350219266556,
+          "chunkIndex": 13,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ",
+          "contentSha256": "357f659736e055f984e40b9992b047b2a2ca91e4e8aff45e3a024152d97c26c9",
+          "excerpt": "IV. ГАРАНЦИЯ ЗА ИЗПЪЛНЕНИЕ Чл. 12. При подписването на този Договор, ИЗПЪЛНИТЕЛЯТ представя на ВЪЗЛОЖИТЕЛЯ гаранция за изпълнение в размер на 5 [пет] % (пет на…"
+        },
+        {
+          "rank": 3,
+          "similarity": 0.337091516320736,
+          "chunkIndex": 39,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > VIII. ПРЕКРАТЯВАНЕ НА ДОГОВОРА",
+          "contentSha256": "9bc399d6c7a9bf9e5ac34f65b62043eaea18fa7dcac15c25fe872a7328076d08",
+          "excerpt": "Чл. 39. При предсрочно прекратяване на Договора, ВЪЗЛОЖИТЕЛЯТ е длъжен да заплати на ИЗПЪЛНИТЕЛЯ реално изпълнените и приети по установения ред Услуги. IX. ОБЩ…"
+        },
+        {
+          "rank": 4,
+          "similarity": 0.336463359561002,
+          "chunkIndex": 53,
+          "documentTitle": "prilojenie-6.pdf",
+          "headingPath": "за възлагане на обществена поръчка за услуги > IX. ОБЩИ РАЗПОРЕДБИ",
+          "contentSha256": "4ae1d86be2cf9941b4ed229c582480fdfb0aa8fe3d3f10f510c55c9466b1b9d6",
+          "excerpt": "(5) При преобразуване без прекратяване, промяна на наименованието, правноорганизационната форма, седалището, адреса на управление, предмета на дейност, срока н…"
+        },
+        {
+          "rank": 5,
+          "similarity": 0.336420644499485,
+          "chunkIndex": 33,
+          "documentTitle": "MAP_Guidance_BG.pdf",
+          "headingPath": "с корекцията на печалби на свързани предприятия 90/436/ЕИО > ЦЕНТРАЛНО УПРАВЛЕНИЕ",
+          "contentSha256": "ac3992e94b7ddd7df0ec457bbc342ecb95fbcc237c7c420f28756f21d758daa0",
+          "excerpt": "6 С влизането в действие на разпоредбите на Многостранната конвенция за прилагане на мерки, свързани с данъчните спогодби, за предотвратяване свиването на данъ…"
+        }
+      ]
+    }
+  ]
+}
