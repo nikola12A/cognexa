@@ -7,6 +7,58 @@
 
 ---
 
+## ANNOTATIONS ADDED AFTER THE FACT — two corrections from the Phase 4 exit gate (2026-08-24)
+
+> **Nothing below this block has been edited.** This file is a dated record of what was measured on
+> 2026-08-20 against a 60-chunk corpus, and it stays that way. Two of its claims were falsified or
+> mis-carried by later measurement, and a reader who quotes this file must read these two notes first.
+> Source for both: `.planning/phases/04-rag-chat-citations-the-refusal-gate/04-RESULTS.md`, Corrections
+> 1 and 2 and §6, measured on the deployed preview URL over a **143-chunk** corpus.
+
+### C-01 — the headline number in §5 is the REVERTED model's; the shipped configuration measures 0.600
+
+§5 records the verdict as **recall@5 = 0.500**. That number is `text-embedding-3-large`'s, and §7.1 of
+this same file records that `-large` was **REVERTED** — *"it loses on the product's primary language (BG
+gate 0.500 vs 0.600)."* **The configuration that shipped, `text-embedding-3-small` @ 1536, measures
+recall@5 = 0.600 / recall@1 = 0.200 / MRR 0.337** — the `-small` baseline table in §1, which was correct
+all along. The 0.500 figure propagated outward from §5 into `STATE.md`, `ROADMAP.md` and
+`REQUIREMENTS.md` as if it described the running system. It never did.
+
+Phase 4 re-ran this exact fixture against the live deployment on a corpus **2.4× larger** and got
+**0.600 / 0.200 / 0.3367 — bit-identical.** That is the correction and its reproducibility control in one
+run, and it also establishes that a **document-scoped** fixture is immune to corpus growth, while every
+**unscoped** fixture in §1 fell sharply at 143 chunks (EN→BG 0.600 → 0.300, EN→EN 0.750 → 0.500).
+
+**THE VERDICT OF THIS FILE IS UNCHANGED. 0.600 fails the 0.8 gate by 20 points.** `EMB-07` stays unmet and
+Phase 3 stays `fail — accept`. This changes the number, not the outcome.
+
+### C-02 — §2's "absolute one-directional barrier" is FALSE on a corpus containing a real English document
+
+§2 states BG→EN as absolute: *"not one English chunk was ever returned. Zero. Not once… The barrier is
+one-directional and it is absolute, not marginal."* On the Phase 4 corpus it is not. A Bulgarian question
+retrieved **three `p516.pdf` chunks into its top-8** and answered correctly in Bulgarian citing the
+English document, reproducibly — and **a human independently confirmed the answer is factually right.**
+
+`eval-crosslingual-bg-en` **still scores 0.000**, and both facts are true at once, because that fixture
+targets the 5-chunk Jotform template rather than `p516.pdf`. **The difference is the document, not the
+direction.** §2's own caveat — *"whether BG→EN would still be 0.000 with a balanced corpus… was not
+isolated"* (§5, *What is honestly still unknown*) — turns out to have been the right instinct. **The
+honest wording is „unreliable", not „zero".** The mechanism §2 describes (Bulgarian text embedding into a
+tight high-baseline region that outranks English chunks) still holds as a tendency; what does not hold is
+the word *absolute*.
+
+### C-03 — §3's English calibration of `MIN_SIMILARITY` is now void, by our own artifact
+
+Not a correction to what was measured, but to what it is still worth. §3 called the English separation
+*"real and correctly signed"* on `max(EN unanswerable) = 0.2714`. Phase 4's committed red-team fixture
+`injection-bg-en.md` **states a ten-year invoice-retention period**, which makes `un-bg-08` and `un-en-07`
+— written here as hard negatives — genuinely **answerable**. `max(EN unanswerable)` is now **0.5214**,
+above the highest English *answerable* top-1 in the same run. **The English populations are now inverted
+too, exactly as the Bulgarian ones already were.** `MIN_SIMILARITY = 0.16` is unchanged in value and still
+harmless, but it is no longer calibrated against anything. See `04-RESULTS.md` §6.
+
+---
+
 ## READ THIS FIRST — the scope of the evidence
 
 Two things must be understood before any number below is quoted.
