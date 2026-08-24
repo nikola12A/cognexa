@@ -4,11 +4,15 @@
 
 Cognexa is an AI SaaS platform for small businesses — a digital assistant that automates daily work. The long-term product is a suite of AI agents (chat, email, phone), a per-company RAG knowledge base, process automation, and a modern SaaS dashboard with subscriptions, sold on a 14-day trial then €5–20+/month.
 
-**Milestone 1 is deliberately not that product.** It is the RAG knowledge base alone: a company's documents go in, and the AI answers questions from them with citations. RAG is the core differentiator and the thing that sells the trial, so it gets built first and proven before any platform scaffolding (auth, billing, agents, integrations, voice) is added.
+**Milestone 1 was deliberately not that product, and it shipped on 2026-08-24.** It is the RAG knowledge base alone: a company's documents go in, and the AI answers questions from them with citations. RAG is the core differentiator and the thing that sells the trial, so it was built first and proven before any platform scaffolding (auth, billing, agents, integrations, voice) is added.
+
+**What exists today** is a deployed, password-gated app at https://cognexa-blond.vercel.app where a document is uploaded browser-direct to Supabase Storage, extracted (PDF / DOCX / TXT / MD), chunked by token count with page attribution, embedded into pgvector, and questioned in a chat that streams a cited answer in the language the question was asked — or refuses. It is demo-able. It is not yet sellable: there is no auth, no billing, and **retrieval finds the right passage roughly 60% of the time** (§ Current State).
 
 ## Core Value
 
 A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
+
+**Still the right core value after shipping v1.0 — and v1.0 is what proved which half of it is hard.** "Cited" is solved: citations resolve to document, page and quoted passage, and a fabricated marker degrades to plain text. "Accurate" is not, and the bottleneck is **retrieval, not generation**. The model writes good Bulgarian and refuses honestly when handed nothing; it will also write a fluent, well-cited, completely wrong answer when handed the wrong chunks — which was observed live. **Milestone 2's quality work is therefore aimed at retrieval, not at prompting or model choice.**
 
 ## Requirements
 
@@ -31,40 +35,76 @@ Validated in Phase 2: Text Extraction & Chunking
 - [x] Extracted text is split into overlapping chunks suitable for retrieval — token-sized (~500) with whole-sentence overlap, carrying page number and heading path
 - [x] A file with no extractable text fails visibly with a clear message, not a silent spinner
 
+Validated in Phase 3: Embeddings, Vector Storage & the Bulgarian Retrieval Gate — v1.0
+
+- ✓ Chunks are embedded with OpenAI `text-embedding-3-small` (1536 dims) — `status = 'ready'` now *means* every chunk carries a current-model vector
+- ✓ Embeddings are stored in Postgres via pgvector with an HNSW index — `hnsw.ef_search` pinned on the RPC, index usability proven against the `<=>` operator
+- ✓ Retrieval is measurable and measured — `npm run eval:retrieval` reports recall@5 / recall@1 / MRR against fixtures keyed on `content_hash`
+- ✓ Cross-lingual retrieval is measured in both directions — EN→BG 0.900, BG→EN unreliable (see § Current State)
+- ✓ Tenant isolation holds against a foreign chunk carrying a byte-identical vector
+- ✗ **Retrieval measurably *passes* a Bulgarian eval set** — **NOT validated.** recall@5 = 0.600 / 0.550 against a gate of 0.8. Recorded failure, accepted at milestone close. Carried into Milestone 2.
+
+Validated in Phase 4: RAG Chat, Citations & the Refusal Gate — v1.0
+
+- ✓ User can ask a question in a chat UI and get an answer grounded in their documents
+- ✓ Answers stream token-by-token — median TTFT 1228 ms on the **deployed** URL
+- ✓ Answers cite which document and page they came from, and citations show the retrieved snippet, not just the filename
+- ✓ Bulgarian questions against Bulgarian documents return correct, cited answers — human-confirmed by a native speaker
+- ✓ English questions against English documents return correct, cited answers — human-confirmed
+- ✓ The answer is written in the question's language regardless of the source document's language — verified on 3 of 4 language pairs, including the hard case (English prose over a Bulgarian source, quoted evidence left untranslated)
+- ✓ Follow-up questions work within a session — a pronoun reference resolved across turns, which is the specific thing a stateless implementation would fail
+- ✓ Uploaded document content is treated as data, not instructions — 0 occurrences of all four injection failure modes across seven hijack attempts
+- ✓ When nothing relevant is retrieved, the AI says so instead of answering from general knowledge — 6/6 refusals on the deployed URL, both languages
+- ✗ **…and does so without calling the generation model at all** — **NOT validated.** All six refusals ran through the model's own abstention marker; the never-call branch fires 0/6 on real questions. Carried into Milestone 2.
+
 ### Active
 
-<!-- Milestone 1 scope: RAG MVP, single tenant, no auth. -->
+<!-- Milestone 2 candidates. Not yet a roadmap — `/gsd:new-milestone` turns these into one. -->
 
-- [ ] Chunks are embedded with OpenAI `text-embedding-3-small` (1536 dims)
-- [ ] Embeddings are stored in Postgres via pgvector with an HNSW index
-- [ ] User can ask a question in a chat UI and get an answer grounded in their documents
-- [ ] Answers stream token-by-token
-- [ ] Answers cite which document (and chunk) they came from
-- [ ] When nothing relevant is retrieved, the AI says so instead of answering from general knowledge
-- [ ] Citations show the retrieved snippet, not just the filename
-- [ ] User can delete a document, and its chunks are removed with it — row + Storage object deletion shipped and verified in Phase 1; the chunk cascade is declared in `0001_init.sql` but unobservable until Phase 3 writes chunks
-- [ ] Follow-up questions work within a session (conversation passed to the generation model; retrieval still uses the raw question)
-- [ ] Bulgarian questions against Bulgarian documents return correct answers
-- [ ] English questions against English documents return correct answers
-- [ ] Cross-lingual retrieval is measured: Bulgarian questions against English documents, and the reverse
+**The two v1.0 gaps, carried forward:**
+
+- [ ] Bulgarian retrieval recall@5 reaches a defensible threshold — the levers are hybrid BM25 + vector search (most directly indicated), smaller/more coherent chunks, query rewriting, a reranker
+- [ ] Refusal rests on a real relevance judgement, not solely on the model's own abstention marker
+
+**Directly indicated by v1.0's measurements:**
+
+- [ ] Per-client document scoping so retrieval cannot reach the wrong client's document — measured evidence: the *scoped* fixture was immune to corpus growth while **every unscoped fixture fell** as the corpus grew 2.4×
+- [ ] The user can see *which* documents an answer was allowed to search, so a silently-monolingual or wrong-document answer is visible rather than indistinguishable from a correct one
+
+**Platform, to make it sellable rather than demo-able:**
+
+- [ ] Sign-up and log-in via Supabase Auth
+- [ ] RLS policies enforcing tenant isolation on every customer-data table
+- [ ] `tenant_id` derived from the authenticated session rather than an env var
+- [ ] Persisted, reloadable conversations
+- [ ] Background processing worker rather than inline (also unblocks raising the 20 MB upload cap)
 
 ### Out of Scope
 
-<!-- Explicit boundaries for Milestone 1. Reasoning included to prevent re-adding. -->
+<!-- Audited at v1.0 close, 2026-08-24. Reasoning included to prevent re-adding. -->
 
-- **Authentication and login** — deferred to Milestone 2, which wraps the working RAG cleanly. Building it now delays the demo that validates the product.
-- **Multi-tenant isolation via RLS** — schema is multi-tenant from day 1 (`tenant_id` everywhere), but enforcement waits for auth. Single fixed `DEFAULT_TENANT_ID` from env for now.
-- **`lib/ai/` central AI layer** — the layered prompt (System → Company → RAG Context → Tools → Output) is reserved as a directory and honored in shape, but not built as a general abstraction until there is a second consumer.
-- **Scanned PDFs / OCR** — significant cost and complexity; demo documents are digital.
-- ~~**DOCX and other Office formats**~~ — **pulled into scope and shipped in Phase 2.** `mammoth` added DOCX at negligible cost and it is a format small Bulgarian businesses actually hold. Other Office formats (XLSX, PPTX) remain out of scope.
-- **Persisted conversation history** — the demo is single-session and operator-driven; saving threads to Postgres adds schema and UI for no demo value. In-session history (held client-side, passed to the generation model) IS in scope — research flagged that question two in a live demo is almost always a follow-up.
-- **Multi-turn query rewriting** — rewriting the follow-up into a standalone retrieval query is a genuine quality upgrade but not a prerequisite; passing conversation to the generation call covers most follow-ups at a fraction of the cost.
-- **Background job queue / worker** — demo documents are under 30 pages, so extraction and embedding run inline within the request. The `status` column exists so swapping in a worker later is an implementation change, not a migration.
+**Still out of scope — reasoning re-checked and still valid:**
+
+- **`lib/ai/` central AI layer** — the layered prompt (System → Company → RAG Context → Output) is reserved as a directory and honored in shape, and Phase 4 built and unit-tested it that way. Still only one consumer, so still not extracted. **The lift is now a mechanical move rather than a redesign** — do it when the second consumer (an email or phone agent) actually exists.
+- **Scanned PDFs / OCR** — significant cost and complexity; demo documents are digital. Unchanged.
+- **Other Office formats (XLSX, PPTX)** — mechanical and deferrable. *(DOCX was pulled into scope and shipped in Phase 2 — `mammoth` added it at negligible cost and small Bulgarian businesses actually hold it.)*
+- **PDF viewer with bounding-box highlight** — high cost, marginal gain over quoted snippets. **Reinforced by v1.0:** the quoted-passage chip was the thing a human clicked and trusted at UAT.
+- **Numeric confidence percentages** — uncalibrated, and invites a question you cannot win in a sales meeting. **Strongly reinforced by v1.0:** Bulgarian's answerable and unanswerable similarity populations are *inverted*, so any number shown to a user would be actively misleading, not merely imprecise.
+- **User-facing tuning knobs (chunk size, top-k)** — exposes implementation detail; the product should be opinionated.
+- **Generic-AI fallback when retrieval is empty** — destroys the grounding guarantee that is the entire product promise. **Reinforced:** at 0.600 recall the fallback would fire often and would be indistinguishable from a real answer.
 - **AI chat/email/phone agents** — Milestone 3+.
 - **Integrations (Gmail, WhatsApp, etc.)** — Milestone 3+.
 - **Workflow automations** — Milestone 3+.
 - **Billing / Stripe subscriptions** — Milestone 3+. No revenue mechanics before the product converts a demo.
 - **MCP servers** — later milestone.
+
+**Moved OUT of scope-exclusion at v1.0 close — these are now Active for Milestone 2:**
+
+- ~~**Authentication and login**~~ — the reason ("delays the demo that validates the product") expired the moment the demo shipped. Now Active.
+- ~~**Multi-tenant isolation via RLS**~~ — waited for auth to enforce against; auth is now Active, so this follows it. The schema has carried `tenant_id` since day 1 specifically so this is a policy addition, not a migration.
+- ~~**Persisted conversation history**~~ — was justified by "the demo is single-session and operator-driven". Once real users log in, that stops being true. Now Active.
+- ~~**Background job queue / worker**~~ — the `status` column was built to preserve this upgrade path. Now Active, and it is also the prerequisite for raising the 20 MB upload cap.
+- ~~**Multi-turn query rewriting**~~ — was correctly deferred (passing conversation to generation did cover follow-ups). It returns not as a follow-up fix but as a **retrieval-quality lever**, which is a different justification: v1.0 measured that lexical overlap predicts retrieval success better than the embedding model does.
 
 ## Context
 
@@ -78,11 +118,52 @@ Validated in Phase 2: Text Extraction & Chunking
 
 **Team.** Solo builder, working incrementally. Each phase must be independently testable before the next begins — this is a hard requirement on how work is sliced, not a preference.
 
-**Current state (2026-08-10).** Phases 1 and 2 complete and verified. Phase 1 shipped the password-gated Next.js app live on Vercel, browser-direct upload to a private Supabase Storage bucket at `{tenant_id}/{document_id}/{filename}`, and the complete Milestone-1 schema — `tenants`, `documents`, `chunks` with a nullable `embedding`, the HNSW index and the `SECURITY INVOKER` `match_chunks` RPC.
+## Current State — v1.0 RAG MVP shipped 2026-08-24
+
+**Codebase.** 129 files, ~14 650 LOC TypeScript / TSX / SQL, 21 committed test and fixture files, 173 commits over 17 days. Next.js 16.3.0 / React 19.2.8 / Tailwind 4.3.3 on Vercel; Supabase Postgres + pgvector + Storage; OpenAI `text-embedding-3-small` (1536) for embeddings and `gpt-5.4-mini` for generation, on one credential. Live at https://cognexa-blond.vercel.app behind a shared password. Corpus: 5 documents / 143 embedded chunks.
+
+**The pipeline works end to end.** Upload goes browser-direct to Storage (signed URL, never through a route handler — Vercel's 4.5 MB body cap is not configurable). `POST /api/documents/{id}/process` (`maxDuration = 300`) extracts via `unpdf` / `mammoth` / `TextDecoder`, runs the mojibake and no-text gates, chunks to ~500 tokens with whole-sentence overlap and page attribution, and embeds inline. `POST /api/chat` is the only generation call site: it retrieves on the raw latest question, refuses above the model call site when nothing clears the floor, streams citations before tokens, and pumps the abstention marker out of the stream.
+
+**What v1.0 measured, and it is the most important thing in this document: retrieval is the bottleneck, and it is a ~0.6 product.**
+
+- **Bulgarian recall@5 = 0.600** on a parliamentary contract and **0.550** on a niche НАП accounting document, against a gate of 0.8. Two genres, so this is a fact about Bulgarian retrieval at this chunk size — not about one unlucky document. The `text-embedding-3-large` swap was executed for real and reverted: it scored *worse* on the primary language at 6.5× the cost.
+- **Lexical overlap — not the embedding model — is the strongest predictor of retrieval success found anywhere in the milestone.** A question reusing the document's own words hit rank 1 at 0.6341; the 20 *paraphrased* fixture questions max out at 0.4758, median 0.3413. **Whether real accountants phrase questions lexically or semantically is unmeasured, and it decides which number describes production.**
+- **Scoping beats scale.** As the corpus grew 2.4×, the document-*scoped* fixture stayed bit-identical while **every unscoped fixture fell** (EN→BG 0.600 → 0.300, EN→EN 0.750 → 0.500). This is direct measured evidence for per-client document scoping.
+- **Similarity scores carry no usable signal in Bulgarian.** The unanswerable questions have a *higher* median top-1 than the answerable ones — the populations are inverted. No threshold separates them at any value, which is why refusal rests on a prompt-level abstention marker instead. As of the Phase 4 gate, the English separation is gone too.
+- **BG→EN cross-lingual retrieval is unreliable, not absent.** Phase 3 recorded it as an absolute zero; Phase 4 disproved that on a larger corpus (a Bulgarian question answered correctly from an English document, human-confirmed). The failing fixture targets a 5-chunk template — the difference is the document, not the direction.
+
+**How that arrives as product behaviour.** A fluent, five-paragraph, five-citation answer built entirely from the **wrong document** was observed during the gate run; the same question was **refused** in the human's browser minutes later on the same deployment. Separately, a **valid** Bulgarian question was refused in front of the human because retrieval never surfaced the answering passage. The user cannot currently tell a correct answer, a wrong-document answer and an over-cautious refusal apart. **That, not model quality, is what Milestone 2 has to fix.**
+
+**Generation is not the problem.** 6/6 known-unanswerable questions refused in both languages; 0 occurrences of all four prompt-injection failure modes across seven hijack attempts including a delimiter breakout; median TTFT 1228 ms on the deployed URL; a native speaker confirmed the Bulgarian reads like Bulgarian. Human UAT: 15 pass / 0 blocking / 1 not reachable.
+
+**Open technical debt.**
+
+- `0001_init.sql` has never been replayed from zero — Docker Desktop is not installed. The live schema is proven against the hosted project; from-zero replay and dashboard-drift detection are not.
+- The latency tail is Bulgarian: 5 of 27 deployed runs exceeded 2 s and all five were Bulgarian. Hypothesis (BG tokenizes at 2.19 vs EN 5.67 chars/token), not a finding — nothing isolated it from cold-path variance at n=5.
+- Injection resistance is n=4 observations against one red-team document, and retrieved excerpts sit in the **system prompt**, the weakest of the vendor's three documented placements. Escalation path is tool-result placement.
+- Non-determinism at the retrieval/abstention boundary is unexplained and **will confound any before/after comparison in Milestone 2** — establish a deterministic harness before measuring any retrieval change.
+- Corpus durability is not guaranteed; the hosted database was found completely empty once during Phase 3 and had to be re-seeded.
+- A few UAT items were never reachable: the no-documents empty state (requires deleting the corpus) and a physical-handset check of the mobile layout.
+
+<details>
+<summary>Previous state (2026-08-10, after Phase 2) — kept as a dated record</summary>
+
+Phases 1 and 2 complete and verified. Phase 1 shipped the password-gated Next.js app live on Vercel, browser-direct upload to a private Supabase Storage bucket at `{tenant_id}/{document_id}/{filename}`, and the complete Milestone-1 schema — `tenants`, `documents`, `chunks` with a nullable `embedding`, the HNSW index and the `SECURITY INVOKER` `match_chunks` RPC.
 
 Phase 2 made those documents readable: `POST /api/documents/{id}/process` (`maxDuration = 300`, Node runtime) downloads the object, extracts via `unpdf` / `mammoth` / `TextDecoder`, runs the mojibake and no-text gates, chunks to ~500 tokens with whole-sentence overlap, and writes `chunks` rows carrying page number, heading path and character offsets. `chunks.embedding` is still null — nothing embeds until Phase 3. The EXIT GATE was closed by a human reading correct Bulgarian Cyrillic on a Vercel **preview** deployment: the 15-page National Assembly contract yielded 15 pages / 43,444 chars / 55 chunks / language `bg` / zero replacement characters, identical to the local smoke run, which is what rules out the environment-specific failure mode.
 
 Open items: four human-UAT items from Phase 1 (`01-HUMAN-UAT.md`) — the one that matters is a from-zero migration replay, still blocked on Docker Desktop not being installed. Three Phase 2 evidence gaps are recorded in `02-text-extraction-chunking/deferred-items.md`, plus the verifier's note that Success Criterion 5 was exercised on a 15-page document rather than a 30-page one. Phase 3 (embeddings, vector storage and the Bulgarian retrieval gate) is next and unplanned.
+
+</details>
+
+## Next Milestone Goals
+
+Not yet planned — `/gsd:new-milestone` turns these into a roadmap. The shape the measurements point to:
+
+1. **Make retrieval trustworthy.** Hybrid BM25 + vector is the most directly indicated lever: the misses are overwhelmingly cases where lexical matching would have found the term. Then per-client document scoping, then a reranker. **Build a deterministic measurement harness first** — the observed non-determinism will otherwise make every before/after number unreadable.
+2. **Make the failure visible.** The user should be able to see which documents an answer was allowed to search, so a wrong-document answer stops being indistinguishable from a right one.
+3. **Make it sellable.** Auth, RLS, session-derived `tenant_id`, persisted conversations, a background worker.
+4. **Answer the open market question.** Do real accountants phrase questions lexically or semantically? One afternoon with a real prospect settles what no amount of fixture-writing can.
 
 ## Constraints
 
@@ -100,16 +181,20 @@ Open items: four human-UAT items from Phase 1 (`01-HUMAN-UAT.md`) — the one th
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Build RAG before platform foundation | RAG is the differentiator and the demo that sells the trial; auth/billing generate no evidence the product works | — Pending |
-| `tenant_id` on every customer table from day 1, no auth | Multi-tenancy is cheap to add now and brutally expensive to retrofit; auth is orthogonal and can wrap later | — Pending |
-| OpenAI `text-embedding-3-small` at 1536 dims | Locked for Milestone 1. **Note:** the original rationale (that `-large` exceeds the pgvector HNSW 2000-dim limit) does not actually bind — `-large` can be requested at 1536 dims via the `dimensions` parameter, and `halfvec` indexes to 4000. The real question is Bulgarian retrieval quality, on which no published evidence exists (Bulgarian is absent from MIRACL). Treated as a Phase 3 exit gate with `embedding_model`/`embedding_dims` columns so a swap is a one-hour operation. | ⚠️ Revisit at Phase 3 gate |
-| Chunk by tokens, not characters | Bulgarian tokenizes at ~2.19 chars/token vs English ~5.67 under `cl100k_base`. A character-sized splitter silently yields ~2.5x coarser Bulgarian chunks — degrading exactly the language the product must serve. | — Pending |
-| `SECURITY INVOKER` on the vector-search RPC | `SECURITY DEFINER` (what most pgvector tutorials use) bypasses RLS on the tables it reads. Milestone 2's policies would install cleanly and enforce nothing on the hottest query in the product. | — Pending |
-| Browser-direct signed-URL upload to Supabase Storage | Vercel's 4.5 MB request body cap cannot be raised; proxying uploads through a route handler is a demo-time failure waiting to happen | — Pending |
-| Reserve `lib/ai/` but do not build it | A central AI abstraction with one consumer is speculative; reserving the path keeps the option without the cost | — Pending |
-| Inline extraction + embedding, no job queue | Demo documents are <30 pages, well inside Vercel's request budget; a `status` column preserves the upgrade path | — Pending |
-| Citations and streaming in scope; persisted chat and multi-turn rewriting out | Citations create trust in a sales demo and streaming makes it feel alive; history and follow-ups add scope without changing whether the demo lands | — Pending |
-| PDF + TXT/MD only; no OCR, no DOCX | Covers realistic demo documents; OCR is a cost and complexity cliff, DOCX is mechanical and deferrable | — Pending |
+| Build RAG before platform foundation | RAG is the differentiator and the demo that sells the trial; auth/billing generate no evidence the product works | ✅ Good — 17 days to a demo-able product, and it surfaced the one thing that actually threatens the business (retrieval quality) before a single line of billing code existed |
+| `tenant_id` on every customer table from day 1, no auth | Multi-tenancy is cheap to add now and brutally expensive to retrofit; auth is orthogonal and can wrap later | ✅ Good — Milestone 2's RLS is now a policy addition, not a migration. Cost so far: an explicit `tenant_id` filter at every call site, enforced by funnelling reads through `lib/rag/` helpers that take `tenantId` as a required argument |
+| Ship the entire Milestone-1 schema in Phase 1 | HNSW builds on an empty table and `chunks.embedding` is nullable, so Phase 2 could ship completely without an embedding provider | ✅ Good — no migration was needed for Phases 2, 3 or 4 |
+| OpenAI `text-embedding-3-small` at 1536 dims | Locked for Milestone 1. The original rationale (that `-large` exceeds the pgvector HNSW 2000-dim limit) does not bind — `-large` can be requested at 1536 via `dimensions`. The real question was Bulgarian retrieval quality, on which no published evidence exists (Bulgarian is absent from MIRACL). | ✅ Good, on measurement — the D-21 swap to `-large` **was executed for real** and reverted: it scored *worse* on Bulgarian (0.500 vs 0.600) at 6.5× the cost. The `embedding_model` / `embedding_dims` columns made the swap and the revert a one-command operation each. **The model is not the lever; retrieval architecture is.** |
+| Chunk by tokens, not characters | Bulgarian tokenizes at ~2.19 chars/token vs English ~5.67 under `cl100k_base`. A character-sized splitter silently yields ~2.5× coarser Bulgarian chunks — degrading exactly the language the product must serve. | ✅ Good — measured on the real corpus at min 287 / mean 446 / max 506 tokens. ⚠️ **But ~500 tokens may itself be too coarse**: smaller, more coherent chunks are a live Milestone 2 lever |
+| `SECURITY INVOKER` on the vector-search RPC | `SECURITY DEFINER` (what most pgvector tutorials use) bypasses RLS on the tables it reads. Milestone 2's policies would install cleanly and enforce nothing on the hottest query in the product. | ✅ Good — cost nothing, and it is the difference between Milestone 2's RLS working and silently not working |
+| Browser-direct signed-URL upload to Supabase Storage | Vercel's 4.5 MB request body cap cannot be raised; proxying uploads through a route handler is a demo-time failure waiting to happen | ✅ Good — a 6 MB file verified through the full lifecycle |
+| Reserve `lib/ai/` but do not build it | A central AI abstraction with one consumer is speculative; reserving the path keeps the option without the cost | ✅ Good — the layered prompt was built and unit-tested in the required shape, so the lift is now mechanical. Still one consumer; still not extracted |
+| Inline extraction + embedding, no job queue | Demo documents are <30 pages, well inside Vercel's request budget; a `status` column preserves the upgrade path | ✅ Good for v1.0 — 300 s `maxDuration` was comfortable, not marginal. ⚠️ **Now the binding constraint on raising the 20 MB upload cap**, so the worker becomes Milestone 2 work |
+| Citations and streaming in scope; persisted chat and multi-turn rewriting out | Citations create trust in a sales demo and streaming makes it feel alive; history and follow-ups add scope without changing whether the demo lands | ✅ Good — citations were the thing the human clicked and trusted at UAT. In-session history alone carried the follow-up (a pronoun resolved across turns). ⚠️ Query rewriting returns in Milestone 2 on a **different** justification: retrieval quality, not follow-ups |
+| ~~PDF + TXT/MD only; no OCR, no DOCX~~ | Covers realistic demo documents; OCR is a cost and complexity cliff, DOCX is mechanical and deferrable | ⚠️ **Partly reversed in Phase 2** — `mammoth` added DOCX at negligible cost and it is a format small Bulgarian businesses actually hold. The OCR half stands |
+| Close Phase 3 on `gate: fail — accept` rather than lowering the gate to 0.7 | A moved goalpost measures nothing. The levers that would fix retrieval are a scope decision, not a patch | ✅ Good — and it paid off directly: Phase 4 was **designed against** the failure mode instead of assuming it away, which is why a wrong-document answer was caught during the gate run rather than by a customer |
+| Refusal via a prompt-level abstention marker, not a similarity threshold alone | Bulgarian's answerable and unanswerable similarity populations are **inverted** — no constant separates them at any value | ✅ Good, and load-bearing — 6/6 refusals on the deployed URL in both languages. ⚠️ **It is now the only net in both languages**, and `CHAT-04`'s "never call the model" clause is unmet as a direct consequence |
+| Place retrieved excerpts in the system prompt (D-24) | Simplest assembly, and the layered prompt wanted them there | ⚠️ Revisit — this is the weakest of the vendor's three documented placements. Mitigated by measurement (0/4 injection failure modes) rather than by architecture; escalation path is tool-result placement |
 | Replace the generation vendor with OpenAI `gpt-5.4-mini` (2026-08-22) | Complete removal, not a switch or a flag — user decision after being shown the risks. Chosen on a measured probe over three candidates: 18/18 abstention markers at position 0, 0/14 false refusals, 688 ms median TTFT locally — measured with `reasoningEffort` OMITTED, see the row below. One vendor now serves embeddings and generation on one credential. | ✅ Shipped |
 | Call the model with `reasoningEffort: 'none'` (2026-08-22) | Corrected the same day it shipped. The route first sent `'minimal'`, which `gpt-5.4-mini` rejects with a 400 on every call — so the product could not answer any question, while typecheck, 171 tests, the build and both offline self-tests all stayed green, none of them making a network call. `'none'` is the documented no-reasoning value and probed clean. The probe behind the row above silently retried with the parameter omitted, so its numbers describe omitted, not `'minimal'`; omitted and `'none'` both yield zero reasoning tokens. Proven live through the route: 6/6 refusals via gate 2, 9/9 answerable controls answered, median TTFT 811 ms locally. See `04-RESEARCH.md` § A-03. | ✅ Shipped |
 
@@ -131,4 +216,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-22 after the generation vendor swap (quick task 260822-rk7)*
+*Last updated: 2026-08-24 after the v1.0 RAG MVP milestone*

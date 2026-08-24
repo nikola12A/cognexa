@@ -1,10 +1,10 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-milestone_name: milestone
-status: Milestone 1 complete — Phase 04 exit gate PASSED
-stopped_at: Completed 04-11-PLAN.md — Phase 4 exit gate `gate: pass`, Milestone 1 complete
-last_updated: "2026-08-24T09:00:00.000Z"
+milestone_name: RAG MVP
+status: v1.0 RAG MVP shipped and archived — next milestone not yet defined
+stopped_at: Completed 04-11-PLAN.md — Phase 4 exit gate PASSED, Milestone 1 complete
+last_updated: "2026-08-24T18:31:03.398Z"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -16,20 +16,28 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-08-07)
+See: .planning/PROJECT.md (updated 2026-08-24 at the v1.0 milestone)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 04 — rag-chat-citations-the-refusal-gate
+**Current focus:** Planning the next milestone. Run `/gsd:new-milestone`.
 
 ## Current Position
 
-Phase: 04 (rag-chat-citations-the-refusal-gate) — **COMPLETE, 11/11**
-Plan: — · **Milestone 1 complete (26/26 plans across 4 phases)**
+**v1.0 RAG MVP — SHIPPED AND ARCHIVED 2026-08-24.** 4 phases, 26 plans, 67 tasks, 173 commits over 17 days.
+39 / 41 v1 requirements complete. No phases are defined for the next milestone.
 
-`gate: pass` (04-RESULTS.md §8) — the FIRST phase in this project to close on a pass; Phase 3 closed
-`fail — accept`. All five criteria measured on the deployed preview, human UAT 15 pass / 0 blocking /
-1 not reachable. **The pass is on the criteria as written: retrieval did not improve, and was never
-this phase's gate.**
+- Milestone summary, known gaps and key decisions: `.planning/MILESTONES.md`
+- Archived roadmap and requirements: `.planning/milestones/v1.0-ROADMAP.md`, `.planning/milestones/v1.0-REQUIREMENTS.md`
+- Lessons carried forward: `.planning/RETROSPECTIVE.md`
+
+Phase 4 closed on `gate: pass` (04-RESULTS.md §8) — the FIRST phase in this project to close on a pass;
+Phase 3 closed `fail — accept`. All five criteria measured on the deployed preview, human UAT 15 pass /
+0 blocking / 1 not reachable. **The pass is on the criteria as written: retrieval did not improve, and
+was never this phase's gate.**
+
+**Two requirements ship unmet and accepted** — `EMB-07` (Bulgarian recall@5 0.600 / 0.550 vs a gate of
+0.8) and `CHAT-04` (refusal works 6/6, but via the model's own abstention marker, so the "never call the
+model" clause is unmet). Both are the standing input to the next milestone.
 
 ## Performance Metrics
 
@@ -278,13 +286,20 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-24T09:00:00.000Z
-Stopped at: Completed 04-11-PLAN.md — Phase 4 exit gate PASSED, Milestone 1 complete
+Last session: 2026-08-24
+Stopped at: **v1.0 RAG MVP archived.** Roadmap and requirements moved to `.planning/milestones/`,
+`REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved, RETROSPECTIVE.md written, tagged `v1.0`.
 Resume file: None
 
-Two independent answers are awaited, either can come without the other:
+~~Two independent answers are awaited~~ — **both closed.** (1) The eval questions were reviewed by the
+user and the gate runs counted. (2) Both deferred documents arrived: `p516.pdf` (IRS Publication 516,
+15 pp / 35 chunks, EN) and `MAP_Guidance_BG.pdf` (НАП, 18 pp / 42 chunks, BG). The niche Bulgarian
+fixture D-19b was finally authored and run on 2026-08-24 (`1b60827`, `dafa3f3`): **recall@5 = 0.550 on
+the niche document against 0.600 on the parliamentary contract** — so 0.600 is a fact about Bulgarian
+retrieval at this chunk size, not about one document, and the document closest to the target market
+scores slightly *worse*.
 
-1. Review of the 20 Bulgarian eval questions (and the 10 EN→BG + 2×15 unanswerable) — a gate run before the review does not count.
-2. The two deferred documents (real-size English, niche Bulgarian accounting) — their deadline was plan 03-05 and it has now passed. Upload via /documents, then `npm run embed:backfill`.
+**Nothing is awaited. No phases are defined.**
 
-Next: `/gsd:execute-phase 3`
+Next: `/gsd:new-milestone` — questioning → research → requirements → roadmap.
+Run `/clear` first for a fresh context window.
