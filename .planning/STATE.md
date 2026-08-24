@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Executing Phase 04
-stopped_at: Completed 04-09-PLAN.md — /chat closed on four observed items with six carried into 04-11
-last_updated: "2026-08-23T10:20:00.000Z"
+status: Milestone 1 complete — Phase 04 exit gate PASSED
+stopped_at: Completed 04-11-PLAN.md — Phase 4 exit gate `gate: pass`, Milestone 1 complete
+last_updated: "2026-08-24T09:00:00.000Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 26
-  completed_plans: 24
+  completed_plans: 26
 ---
 
 # Project State
@@ -23,9 +23,13 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 
 ## Current Position
 
-Phase: 04 (rag-chat-citations-the-refusal-gate) — EXECUTING
-Plan: 11 of 11 (04-11, the exit gate). 04-02 is the only other unclosed plan and has no SUMMARY — its
-prerequisites all landed (`chat:preflight` reports `ready`), so it is closable on the record alone.
+Phase: 04 (rag-chat-citations-the-refusal-gate) — **COMPLETE, 11/11**
+Plan: — · **Milestone 1 complete (26/26 plans across 4 phases)**
+
+`gate: pass` (04-RESULTS.md §8) — the FIRST phase in this project to close on a pass; Phase 3 closed
+`fail — accept`. All five criteria measured on the deployed preview, human UAT 15 pass / 0 blocking /
+1 not reachable. **The pass is on the criteria as written: retrieval did not improve, and was never
+this phase's gate.**
 
 ## Performance Metrics
 
@@ -208,6 +212,13 @@ Recent decisions affecting current work:
 - [Phase 04]: The "broken link" reported at 04-09's checkpoint was NOT a defect and no code was changed — six hypotheses eliminated against real headed Chrome over CDP. The header nav „Търсене" and the card's link were genuinely confusable, and the debug session's own first automated selector made the same mistake the human did. Fixed by FORM, not wording (UI-SPEC A-01, d9ebf89): Bulgarian gives both labels a shared root, so only a bordered control separates "an action about this message" from navigation
 - [Phase 04 / quick 260821-vcf]: The EN chunk floor in `chat-preflight.mjs` was lowered 40 → 30 by the user on 2026-08-23, in the constant's own docblock, AFTER `p516.pdf` (15pp, 35 chunks) failed it. The floor is an INPUT-ADEQUACY proxy — too few candidates makes rank 1 arithmetic — and at 35 candidates that failure mode is absent. Explicitly NOT the Phase 3 precedent in reverse: Phase 3 held its 0.8 recall gate and recorded a failure rather than move it, because that gate scored an OUTCOME. Moving a floor that decides whether an input is measurable at all is a different edit, and it is only defensible while it stays written down
 
+- [Phase 04]: **EXIT GATE 04-11: `gate: pass`** — the first phase in this project to close on a pass. All five criteria measured on the deployed preview, SC-1 AMENDED to the measurement rather than to either prediction. Human UAT 15 pass / 0 blocking / 1 not reachable. The pass is on the criteria as written: retrieval did not improve and was never this phase's gate
+- [Phase 04]: **CORRECTION — the headline recall number 0.500 is the REVERTED `-large` run's.** The shipped `-small` config measures **0.600 / MRR 0.337**, reproduced BIT-IDENTICALLY by the D-26 re-run on a 2.4× larger corpus. 0.600 still fails the 0.8 gate, so EMB-07 stays unmet and Phase 3 stays `fail — accept` — this changes the number, not the verdict. It had propagated into ROADMAP.md, REQUIREMENTS.md and STATE.md; PROJECT.md and CLAUDE.md never carried a recall figure at all
+- [Phase 04]: **CORRECTION — "a Bulgarian query never retrieves an English chunk, 0 of 95 slots, absolute" is FALSE** on the 143-chunk corpus. A BG question pulled three `p516.pdf` chunks into its top-8 and answered correctly, human-confirmed. `eval-crosslingual-bg-en` still scores 0.000 because it targets the 5-chunk Jotform template. The difference is the DOCUMENT, not the direction. Honest wording: unreliable, not zero
+- [Phase 04]: MEASURED — scoped recall is immune to corpus growth (bit-identical at 143 chunks) while EVERY unscoped fixture fell (EN→BG 0.600→0.300, EN→EN 0.750→0.500). Direct evidence for per-client document scoping in Milestone 2, and a rule: no unscoped recall figure may be carried across a corpus change
+- [Phase 04]: MEASURED — the Phase 3 negative population is contaminated **by our own committed fixture**. `injection-bg-en.md` states a ten-year retention period, making `un-bg-08` and `un-en-07` answerable; max(EN unanswerable) went 0.2714 → 0.5214, above the highest EN answerable top-1. `MIN_SIMILARITY = 0.16`'s English calibration is VOID. Gate 2 is now the only net in BOTH languages, not just Bulgarian
+- [Phase 04]: **CHAT-04 deliberately NOT ticked at a passing gate.** 6/6 refused in both languages, but all six via gate 2 — gate 1 fired 0/6 on real questions in either language and exists only as a synthetic control. "Does not call the model at all" describes a branch that works and that nothing reaches
+
 ### Pending Todos
 
 [From .planning/todos/pending/ — ideas captured during sessions]
@@ -215,6 +226,12 @@ Recent decisions affecting current work:
 None yet.
 
 ### Blockers/Concerns
+
+- **⚠️ OPEN — D-19b is unanswered for the THIRD phase running.** `eval-bg-niche.json` is an empty `_blocked` stub (`"pairs": []`). `MAP_Guidance_BG.pdf` (НАП, 18pp, 42 chunks) has been in the corpus since 2026-08-23, so the only missing pieces are ~20 BG question/chunk pairs authored under the anti-leakage rule and **REVIEWED BY THE USER FIRST** — D-18 says a run before the review does not count. **This is the largest missing piece of evidence in the project: it decides whether 0.600 is a fact about Bulgarian or about one parliamentary contract.**
+- **⚠️ OPEN — a fluent, well-cited answer from the WRONG DOCUMENT was observed live during the gate run.** Five paragraphs with five resolving citations, all from a parliamentary procurement contract, answering a question about service-provider terms. The same question was REFUSED in the human's browser minutes later on the same deployment. **Non-determinism at the retrieval/abstention boundary is unexplained** and will confound any before/after comparison in Milestone 2.
+- **⚠️ OPEN — the latency tail is Bulgarian.** 5 of 27 deployed runs exceeded 2 s and **all five were Bulgarian**; every English run came in under 1.6 s. The 2.19-vs-5.67 chars/token divergence is a HYPOTHESIS, not a finding — nothing isolated it from cold-path variance at n=5. SC-2 is met on the distribution, and "every request is under 2 s" is false.
+- **⚠️ OPEN — a VALID Bulgarian question was refused in front of the human** (UAT scenario 12, service termination). Retrieval never surfaced the answering passage. This is the ~0.6 recall limitation as live product behaviour: a customer asking what their own document answers, and being told „Не открих това в документите".
+- **⚠️ OPEN — UAT scenario 16 (no-documents empty state) is recorded UNVERIFIED, not passed** — reaching it means deleting the corpus. Scenario 13 ran in device-emulation mode, so its tap-to-zoom clause needs a physical handset.
 
 - **⚠️ OPEN 2026-08-23 — `/chat` has been looked at by a human FOUR times, not eleven.** Never observed by anyone: clicking a `[n]` marker to pair it with its chip, and „Покажи цялата"/„Скрий" expanding a passage; a follow-up answered in context (**CHAT-05**, never exercised anywhere in this project); the document filter narrowing an ANSWER's sources; auto-scroll holding position mid-stream; the no-documents empty state (unreachable without emptying the corpus); chips at ~380px. Full list in `04-09-SUMMARY.md § NOT VERIFIED`. **04-11's UAT covers the follow-up, the scroll and mobile but NOT the pairing interaction, the filter or the empty state — they must be added before it runs. Its scenario 5 also quotes copy that UI-SPEC amendment A-01 deleted („Провери в Търсене"); the control now reads „Потърси сам в документите" and is an outline button, so the scenario is untestable as written.**
 
@@ -260,8 +277,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-22T21:40:00.000Z
-Stopped at: Completed quick task 260822-rk7 — generation runs on OpenAI `gpt-5.4-mini`
+Last session: 2026-08-24T09:00:00.000Z
+Stopped at: Completed 04-11-PLAN.md — Phase 4 exit gate PASSED, Milestone 1 complete
 Resume file: None
 
 Two independent answers are awaited, either can come without the other:
