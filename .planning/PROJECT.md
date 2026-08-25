@@ -14,6 +14,29 @@ A user uploads their company's documents and gets accurate, cited answers to que
 
 **Still the right core value after shipping v1.0 — and v1.0 is what proved which half of it is hard.** "Cited" is solved: citations resolve to document, page and quoted passage, and a fabricated marker degrades to plain text. "Accurate" is not, and the bottleneck is **retrieval, not generation**. The model writes good Bulgarian and refuses honestly when handed nothing; it will also write a fluent, well-cited, completely wrong answer when handed the wrong chunks — which was observed live. **Milestone 2's quality work is therefore aimed at retrieval, not at prompting or model choice.**
 
+## Current Milestone: v1.1 Retrieval Quality & Client Scoping
+
+**Goal:** Make retrieval find the right passage often enough to sell, and make it structurally unable to reach another client's document — the two conditions the user set before a first paid customer.
+
+**Why these two and nothing else.** v1.0 is live and demo-able. It is deliberately not being sold yet, because the milestone measured two defects that would make the first paying customer a catastrophe: retrieval finds the answering passage ~60% of the time, and a question about client A can retrieve a chunk from client B's document — which for an accounting firm is tax information leaking between clients. Everything that is *platform* rather than *product* — auth, RLS, persisted conversations, a background worker — waits for feedback from a real paying accountant. Building the platform before confirming somebody buys is the exact failure of the user's previous project, and it is being avoided on purpose.
+
+**Target features:**
+
+- **Hybrid search (BM25 + vector, fused with RRF)** — gated at **recall@5 ≥ 0.75** on the same 40 evaluation questions already committed (both documents together), against today's 0.600 / 0.550
+- **A deterministic measurement harness, built before anything is changed** — frozen corpus keyed on `content_hash`, repeat runs asserted identical, the 0.600 / 0.550 baseline re-confirmed on the new instrument first
+- **Bulgarian lexical search chosen by measurement, not assumption** — Postgres ships no Bulgarian stemmer, so plain `tsvector` full-text and `pg_trgm` trigram search are compared on the real fixtures rather than picked
+- **`CHAT-04` closed** — refusal gate 1 rebuilt on the hybrid score, so it is a relevance judgement instead of a "zero rows came back" condition
+- **Per-client scoping** — a `clients` table under `tenants`, `documents.client_id` (nullable, populated at upload), a `client_id` filter inside `match_chunks`, and a "Питай за клиент…" selector in chat
+- **Default scoping behaviour: selected client + shared documents.** No selection retrieves only documents with no `client_id` (laws, the firm's own rules); a selection retrieves that client plus the shared set. Two clients' documents never meet.
+
+**Key context:**
+
+- **Phase numbering continues from v1.0** — this milestone is Phases 5 and 6.
+- **The harness is not optional and not a nicety.** A fluent, five-citation answer from the *wrong document* was observed live, and the same question was refused minutes later on the same deployment. Until that non-determinism is characterised, every before/after retrieval number in this milestone is unreadable.
+- **Scoping is a retrieval-quality lever, not only a safety one.** As the corpus grew 2.4× in Phase 4, the document-*scoped* fixture stayed bit-identical while every unscoped fixture fell.
+- **If hybrid lands below 0.75, a cross-encoder reranker over the top-20 is pulled into the same phase** rather than the gate being recorded as failed. The threshold does not move.
+- **The business trigger is explicit:** the day Phase 6 is on production and passes measurement, the outreach emails to accounting firms go out. The prospect list is already built. Demo video and email copy proceed in parallel with the build.
+
 ## Requirements
 
 ### Validated
@@ -59,20 +82,24 @@ Validated in Phase 4: RAG Chat, Citations & the Refusal Gate — v1.0
 
 ### Active
 
-<!-- Milestone 2 candidates. Not yet a roadmap — `/gsd:new-milestone` turns these into one. -->
+<!-- Scoped into v1.1 on 2026-08-25. REQUIREMENTS.md carries the REQ-IDs. -->
 
-**The two v1.0 gaps, carried forward:**
+**In v1.1 — Phase 5, retrieval quality:**
 
-- [ ] Bulgarian retrieval recall@5 reaches a defensible threshold — the levers are hybrid BM25 + vector search (most directly indicated), smaller/more coherent chunks, query rewriting, a reranker
-- [ ] Refusal rests on a real relevance judgement, not solely on the model's own abstention marker
+- [ ] Bulgarian retrieval recall@5 reaches **≥ 0.75** on the committed 40-question evaluation set — via hybrid BM25 + vector fused with RRF, with a cross-encoder reranker as the in-phase fallback lever
+- [ ] Retrieval measurement is deterministic — a frozen corpus and repeat-run identity assertion, standing up the baseline *before* any retrieval change
+- [ ] The Bulgarian lexical index is chosen by measurement — plain `tsvector` versus `pg_trgm`, compared on the real fixtures
+- [ ] Refusal rests on a real relevance judgement, not solely on the model's own abstention marker (closes `CHAT-04`)
 
-**Directly indicated by v1.0's measurements:**
+**In v1.1 — Phase 6, client scoping:**
 
-- [ ] Per-client document scoping so retrieval cannot reach the wrong client's document — measured evidence: the *scoped* fixture was immune to corpus growth while **every unscoped fixture fell** as the corpus grew 2.4×
+- [ ] An accounting firm can register its clients and attach each uploaded document to one of them
+- [ ] Retrieval cannot reach a document belonging to a different client — enforced inside `match_chunks`, not at a call site
+- [ ] The user picks which client a question is about, and a question with no client selected reaches only the firm's shared documents
+
+**Deferred until a real paying accountant has used it — deliberately, not by oversight:**
+
 - [ ] The user can see *which* documents an answer was allowed to search, so a silently-monolingual or wrong-document answer is visible rather than indistinguishable from a correct one
-
-**Platform, to make it sellable rather than demo-able:**
-
 - [ ] Sign-up and log-in via Supabase Auth
 - [ ] RLS policies enforcing tenant isolation on every customer-data table
 - [ ] `tenant_id` derived from the authenticated session rather than an env var
@@ -156,14 +183,13 @@ Open items: four human-UAT items from Phase 1 (`01-HUMAN-UAT.md`) — the one th
 
 </details>
 
-## Next Milestone Goals
+## After v1.1
 
-Not yet planned — `/gsd:new-milestone` turns these into a roadmap. The shape the measurements point to:
+v1.1 is scoped above and is the active milestone. What comes after it is deliberately **not** planned, because the next scoping decision is supposed to be informed by a customer rather than by this document:
 
-1. **Make retrieval trustworthy.** Hybrid BM25 + vector is the most directly indicated lever: the misses are overwhelmingly cases where lexical matching would have found the term. Then per-client document scoping, then a reranker. **Build a deterministic measurement harness first** — the observed non-determinism will otherwise make every before/after number unreadable.
-2. **Make the failure visible.** The user should be able to see which documents an answer was allowed to search, so a wrong-document answer stops being indistinguishable from a right one.
-3. **Make it sellable.** Auth, RLS, session-derived `tenant_id`, persisted conversations, a background worker.
-4. **Answer the open market question.** Do real accountants phrase questions lexically or semantically? One afternoon with a real prospect settles what no amount of fixture-writing can.
+1. **Answer the open market question.** Do real accountants phrase questions lexically or semantically? Lexical overlap was the strongest predictor of retrieval success found anywhere in v1.0, and nobody has measured which one production looks like. One afternoon with a real prospect settles what no amount of fixture-writing can — and v1.1's outreach is what produces that afternoon.
+2. **Make the failure visible.** Show the user which documents an answer was allowed to search, so a wrong-document answer stops being indistinguishable from a right one. Cheap once client scoping exists.
+3. **Make it sellable as software rather than as a service.** Auth, RLS, session-derived `tenant_id`, persisted conversations, a background worker. Gated on somebody paying, not on the code being ready.
 
 ## Constraints
 
@@ -216,4 +242,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-24 after the v1.0 RAG MVP milestone*
+*Last updated: 2026-08-25 — milestone v1.1 Retrieval Quality & Client Scoping started*

@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: RAG MVP
-status: v1.0 RAG MVP shipped and archived — next milestone not yet defined
-stopped_at: Completed 04-11-PLAN.md — Phase 4 exit gate PASSED, Milestone 1 complete
-last_updated: "2026-08-24T18:31:03.398Z"
+milestone: v1.1
+milestone_name: Retrieval Quality & Client Scoping
+status: Defining requirements
+stopped_at: Milestone v1.1 started — PROJECT.md updated, requirements not yet defined
+last_updated: "2026-08-25T00:00:00.000Z"
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 26
-  completed_plans: 26
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State
@@ -19,12 +19,35 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-24 at the v1.0 milestone)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Planning the next milestone. Run `/gsd:new-milestone`.
+**Current focus:** Milestone v1.1 Retrieval Quality & Client Scoping — defining requirements.
 
 ## Current Position
 
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-08-25 — Milestone v1.1 Retrieval Quality & Client Scoping started
+
+**Milestone v1.1 scope, decided 2026-08-25.** Two phases, numbering continuing from v1.0 (Phases 5 and 6).
+Phase 5 = hybrid BM25 + vector retrieval fused with RRF, gated at **recall@5 ≥ 0.75** on the committed
+40 questions, opened by a **deterministic measurement harness** and closing **CHAT-04** by rebuilding
+refusal gate 1 on the hybrid score. Phase 6 = per-client scoping (`clients` table, `documents.client_id`,
+a `client_id` filter inside `match_chunks`, a client selector in chat; no selection = shared documents
+only, a selection = that client plus the shared set). Four decisions taken at milestone definition:
+the scoping default is **client + shared**; a sub-0.75 hybrid result pulls a **cross-encoder reranker into
+the same phase** rather than recording a failed gate; **CHAT-04 is in scope, in Phase 5**; and the
+harness is the **first plan of Phase 5**, not a separate phase.
+
+Everything platform-shaped — auth, RLS, session-derived `tenant_id`, persisted conversations, the
+background worker — is **deferred until a real paying accountant has used the product.** This is a
+deliberate inversion of the user's previous project's failure (built first, sold later), not an oversight.
+
+**Business trigger, stated explicitly by the user:** the day Phase 6 deploys to production and passes
+measurement, the outreach emails to accounting firms go out. The prospect list is already built; the
+demo video and email copy proceed in parallel with the build.
+
 **v1.0 RAG MVP — SHIPPED AND ARCHIVED 2026-08-24.** 4 phases, 26 plans, 67 tasks, 173 commits over 17 days.
-39 / 41 v1 requirements complete. No phases are defined for the next milestone.
+39 / 41 v1 requirements complete.
 
 - Milestone summary, known gaps and key decisions: `.planning/MILESTONES.md`
 - Archived roadmap and requirements: `.planning/milestones/v1.0-ROADMAP.md`, `.planning/milestones/v1.0-REQUIREMENTS.md`
@@ -306,7 +329,8 @@ the niche document against 0.600 on the parliamentary contract** — so 0.600 is
 retrieval at this chunk size, not about one document, and the document closest to the target market
 scores slightly *worse*.
 
-**Nothing is awaited. No phases are defined.**
+**Nothing is awaited.**
 
-Next: `/gsd:new-milestone` — questioning → research → requirements → roadmap.
-Run `/clear` first for a fresh context window.
+**2026-08-25 — milestone v1.1 defined.** `/gsd:new-milestone` ran: PROJECT.md carries a Current Milestone
+section, STATE.md is reset, and requirements + roadmap follow in the same run. Scope and the four
+definition decisions are recorded under Current Position above.
