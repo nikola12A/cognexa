@@ -286,10 +286,17 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-24
-Stopped at: **v1.0 RAG MVP archived.** Roadmap and requirements moved to `.planning/milestones/`,
-`REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved, RETROSPECTIVE.md written, tagged `v1.0`.
+Last session: 2026-08-25
+Stopped at: **v1.0 RAG MVP archived and pushed.** Roadmap and requirements moved to
+`.planning/milestones/`, `REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved,
+RETROSPECTIVE.md written, tagged `v1.0`. On 2026-08-25 `master` and the `v1.0` tag were pushed to
+`origin` — 81 commits that had never left the machine, including the whole of Phase 4. `origin/master`
+is now `ab1012f` with 0 unpushed commits.
 Resume file: None
+
+**One loose end, deliberately left:** local `gsd/phase-4` diverges from `origin/gsd/phase-4` because the
+archive commit's message was amended. `master` carries everything that branch had, so the remote branch
+is simply stale — pushing it would need `--force-with-lease`, and deleting it is equally valid.
 
 ~~Two independent answers are awaited~~ — **both closed.** (1) The eval questions were reviewed by the
 user and the gate runs counted. (2) Both deferred documents arrived: `p516.pdf` (IRS Publication 516,
