@@ -336,23 +336,74 @@ archived to `.planning/milestones/v1.0-research/` (`970577b`) so the v1.1 resear
 files. **REQUIREMENTS.md and ROADMAP.md are NOT yet written** — ROADMAP.md still says "next milestone
 not yet planned". Scope and the four definition decisions are under Current Position above.
 
-**Research: 2 of 4 complete.** The first four researchers were all killed simultaneously by a session
-limit, not by a task error. Two had written their files first and those survive, verified complete
-(footers and source lists intact) and committed at `a48de49`:
+**Research: 4 of 4 COMPLETE, all committed.** Session limits killed researchers twice; no work was lost
+the second time because the re-launched agents were told to write their file early and append.
 
-- ✅ `.planning/research/FEATURES.md` (483 lines)
-- ✅ `.planning/research/PITFALLS.md` (878 lines)
-- ⏳ `.planning/research/STACK.md` — re-launched 2026-08-25
-- ⏳ `.planning/research/ARCHITECTURE.md` — re-launched 2026-08-25
+- ✅ `.planning/research/FEATURES.md` (483 lines) — `a48de49`
+- ✅ `.planning/research/PITFALLS.md` (878 lines) — `a48de49`
+- ✅ `.planning/research/ARCHITECTURE.md` (786 lines) — `81bf028`
+- ✅ `.planning/research/STACK.md` (732 lines) — `9153969`
+- ⏳ `.planning/research/SUMMARY.md` — synthesizer running 2026-08-26
 
-The re-launched pair are instructed to write their output file EARLY and append as they go, so a second
-interruption loses partial work instead of all of it.
+### Research findings that CHANGE the milestone as defined
 
-**One finding already worth carrying forward, from PITFALLS.md:** BulStem (Nakov 2003) is an inflectional
-stemmer for Bulgarian with Python and C# ports — relevant because PostgreSQL ships no Bulgarian stemmer
-and Bulgarian has ~52 inflected verb forms. Whether its rules can reach Postgres as DATA (a dictionary
-file, or query expansion in TypeScript) rather than as an un-installable C extension is the open question
-STACK.md must answer.
+**1. Requirements must not say "BM25".** `pg_search` (ParadeDB) is not in Supabase's extension build
+manifest and cannot be installed. The lexical arm will be `ts_rank_cd` or PGroonga scoring — neither is
+BM25. The milestone was defined saying "BM25 + вектор + RRF"; the mechanism changes, the intent does not.
 
-**Remaining steps of the workflow after research lands:** synthesize SUMMARY.md → scope requirements
-into REQUIREMENTS.md with REQ-IDs → spawn the roadmapper for Phases 5 and 6 → commit.
+**2. Bulgarian stemming moves to the application layer.** Every data-driven Postgres dictionary template
+(`ispell`/hunspell, `synonym`, `thesaurus`, and `simple`'s stop-word file) needs files in
+`$SHAREDIR/tsearch_data` on the DB server filesystem, which Supabase does not expose. **And there is no
+maintained Bulgarian stemmer on npm** — `bulstem`, `bulgarian-stemmer`, `node-bulstem`, `nlp-bg` are all
+404, and Snowball has no Bulgarian algorithm. STACK.md recommends starting with truncation stemming
+(prefix normalisation at N≈5) in `lib/rag/text/`, applied symmetrically at index and query time, with
+BulStem (Nakov 2003) as the documented escalation rather than the starting point.
+
+**3. The reranker is nearly free.** `rerank()` is already exported by the installed `ai@7.0.73` and
+`@ai-sdk/gateway@4.0.59` is already deduped in the tree. `cohere/rerank-v3.5` via Vercel AI Gateway =
+zero new npm packages and zero new vendor accounts. **Cohere is the only reranker vendor that names
+Bulgarian in its own documentation.** This materially de-risks the agreed in-phase fallback lever.
+
+**4. PGroonga is a third option nobody had costed.** `pgroonga@3.2.5` IS in Supabase's manifest with an
+official docs page. Language-agnostic n-gram FTS — needs no stemmer at all. Worth one time-boxed session
+as a third arm in the already-agreed "choose by measurement" comparison.
+
+### Open disagreements between the research documents — each settled by a probe, not by argument
+
+- **`client_id` placement.** STACK.md § "Where this document DISAGREES" argues a predicate on the JOINED
+  `documents` table cannot be pushed into the HNSW index scan, so `hnsw.iterative_scan` (PITFALLS' own
+  recommended fix for under-return) cannot compensate — therefore **denormalise `client_id` onto `chunks`**
+  mirroring `tenant_id`. Settled by one `explain (analyze, buffers)`. **Decides the shape of the Phase 6
+  migration.**
+- **`iterative_scan` mode.** PITFALLS recommends `relaxed_order`; STACK recommends `strict_order` because
+  RRF consumes rank positions and approximate ranks corrupt the reciprocal curve where it is steepest.
+- **pgvector version** — STACK read 0.8.2 from the build manifest; confirm with
+  `select extversion from pg_extension where extname='vector';`. `iterative_scan` needs ≥ 0.8.0.
+
+### Three corrections ARCHITECTURE.md made to the sibling research, by reading the code
+
+1. **The `match_chunks` single-call-site boundary test does NOT exist.** `tests/llm-boundary.test.mjs`
+   covers only generation- and embedding-SDK imports. PITFALLS said to "extend" it — it is a **create**
+   task.
+2. **`scripts/retrieval-verify.mjs` assertion 1 already does the `pg_proc` check** PITFALLS asked for, and
+   more — including a 4-fragment body-drift check whose fragment list contains
+   `order by c.embedding <=> p_query_embedding`. **Fusion deletes that line, so the script will fail**, and
+   the reflex to weaken it is exactly what its own docblock warns against.
+3. **The "required `tenantId` argument" pattern described in PROJECT.md is not what the code does** —
+   `lib/rag/store/chunks.ts` resolves tenancy via `getTenantId()` and takes no tenant argument. So
+   `clientScope` introduces a genuinely NEW parameter-passing pattern, which is more Phase 6 work than
+   the milestone definition assumed.
+
+### The two risks to plan against
+
+- **The gate can be passed dishonestly.** Adding lexical matching to a system where lexical overlap
+  already predicts retrieval success will raise the fixture score *by construction* — the fixtures were
+  authored by paraphrasing, which is the very signal a lexical arm recovers. A falsification strategy has
+  to be in the plan, not added afterwards.
+- **A threshold over an RRF fused score may be meaningless.** `fused = Σ 1/(k+rank)` depends on rank only,
+  so a chunk topping both arms scores `2/61 = 0.0328` whether or not the question is answerable.
+  ARCHITECTURE.md § 1.5 gives six options and NO recommendation, and names "close `CHAT-04` as still
+  unmet" as a legitimate outcome. Do not let a planner collapse this into a confident pick.
+
+**Remaining steps of the workflow:** SUMMARY.md → scope requirements into REQUIREMENTS.md with REQ-IDs
+(wording corrected per finding 1) → spawn the roadmapper for Phases 5 and 6 → commit.
