@@ -1,0 +1,165 @@
+# Requirements: Cognexa — Milestone v1.1 "Retrieval Quality & Client Scoping"
+
+**Defined:** 2026-08-26
+**Core Value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
+
+**Milestone goal:** Make retrieval find the right passage often enough to sell, and make it structurally unable to reach another client's document — the two conditions set before a first paid customer.
+
+> **Wording note, load-bearing.** The phrase **"BM25" does not appear in this document and must not appear in any plan, commit message or outreach copy.** `pg_search` / ParadeDB — the extension that provides real BM25 — is confirmed absent from Supabase's extension build manifest and is not installable. The correct phrase is **"hybrid lexical + vector, fused with RRF."** This is not pedantry: BM25's term-frequency saturation (`k1`) and length normalisation (`b`) are exactly the properties that would blunt the measured hub-chunk problem, and `ts_rank_cd` has neither by default. See `research/STACK.md` § 1.1.
+
+---
+
+## v1.1 Requirements
+
+### Deterministic Measurement Harness
+
+The instrument comes before the change. Every number in this milestone is unreadable without it, and v1.0 recorded an unexplained case of the same question producing a fluent wrong-document answer once and a refusal minutes later.
+
+- [ ] **HARN-01**: An evaluation run repeated N times on an unchanged corpus and unchanged code produces bit-identical results, compared on ranks and `content_hash` values rather than on floats or aggregates
+- [ ] **HARN-02**: Query embeddings are frozen in a committed cache, so an eval run does not depend on the embedding API returning identical vectors for identical input
+- [ ] **HARN-03**: A run asserts a corpus fingerprint before scoring and refuses to produce a number if the corpus has drifted
+- [ ] **HARN-04**: Retrieval ordering has a deterministic secondary sort key, threaded through fusion, so rank ties cannot reorder between runs
+- [ ] **HARN-05**: `eval:compare` reports a named A/B comparison between two committed baseline result files
+- [ ] **HARN-06**: recall@10 and recall@20 are reported alongside recall@5, establishing whether a reranker fallback can possibly work
+- [ ] **HARN-07**: The 0.600 / 0.550 baseline is re-confirmed on the new instrument, with the same questions failing, before any retrieval code is changed
+
+### Bulgarian Lexical Retrieval Arm
+
+PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed on Supabase, and no maintained Bulgarian stemmer exists on npm. Morphology is therefore supplied by the application.
+
+- [ ] **LEX-01**: A single normalisation function produces both the indexed lexemes and the query terms, so index-time and query-time processing cannot drift apart
+- [ ] **LEX-02**: Chunks carry a stored normalised text column and a `tsvector` column with a GIN index, backfilled for every existing chunk
+- [ ] **LEX-03**: The lexical arm is measured **alone**, before fusion, so an index that silently matches nothing is not mistaken for "hybrid did not help"
+- [ ] **LEX-04**: A positive control proves the lexical index matches at all — a query copied verbatim from a chunk retrieves that chunk at rank 1
+- [ ] **LEX-05**: The lexical mechanism is chosen by measurement between `tsvector` + `ts_rank_cd` and `pg_trgm` via `strict_word_similarity`, with **PGroonga as a third arm, time-boxed to one session and dropped immediately if its Cyrillic tokeniser fails the positive control**
+- [ ] **LEX-06**: Truncation-stemming length is chosen by a declared sweep scored on MRR, never on the recall@5 gate metric
+- [ ] **LEX-07**: A Bulgarian stop-word list is vendored into the repository as data, merged with a corpus-derived list, not added as a runtime dependency
+
+### Hybrid Fusion
+
+- [ ] **FUSE-01**: Lexical and vector results are fused with Reciprocal Rank Fusion inside a single SQL function, not in TypeScript and not via a third-party package
+- [ ] **FUSE-02**: The retrieval function returns both arms' input ranks and scores as columns alongside the fused score, so arm isolation and complementarity can be measured without a second query path
+- [ ] **FUSE-03**: The RRF computation has a reference implementation in TypeScript with unit tests, matching the SQL
+- [ ] **FUSE-04**: The `/search` debug page shows lexical rank, vector rank and fused rank per result
+- [ ] **FUSE-05**: A committed boundary test enforces exactly one call site for the retrieval RPC and for direct `chunks` reads — this test does **not** exist today and is created, not extended
+- [ ] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
+- [ ] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
+- [ ] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
+- [ ] **FUSE-09**: Bulgarian retrieval reaches **recall@5 ≥ 0.75** on the committed 40-question evaluation set
+
+### Refusal Relevance
+
+Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal runs through the model, because gate 1 fires 0/6 on real questions.
+
+- [ ] **REFUSE-01**: Four candidate refusal signals are measured side by side on answerable and unanswerable question populations before any one is chosen — a fused RRF score is rank-derived and near-constant at the top of the ranking, so it cannot be assumed usable
+- [ ] **REFUSE-02**: The refusal decision lives in an isolated, pure, unit-testable function, decoupled from whichever signal wins
+- [ ] **REFUSE-03**: A false-refusal regression arm is measured in the same run as the refusal arm, so over-refusal cannot be traded silently for refusal coverage
+- [ ] **REFUSE-04**: Gate 1 fires on real unanswerable questions in both languages without calling the generation model — **or the requirement is recorded as honestly unmet with the measured distributions as evidence.** A confident pick that is not supported by separation between the populations is not an acceptable outcome
+
+### Statistical Honesty of the Gate
+
+`research/PITFALLS.md` computed, rather than asserted, that recall@5 ≥ 0.75 on 40 questions is a fragile instrument: one question is worth 2.5 points, the before/after confidence intervals overlap substantially, and a system whose true recall is 0.625 passes the gate 76% of the time if 20 configurations are tried. These requirements are the defence.
+
+- [ ] **EVAL-01**: The gate result is reported as `N/40` with the discordant-pair counts (miss→hit `b`, hit→miss `c`) and the McNemar p-value — never as a bare `0.750`
+- [ ] **EVAL-02**: The configuration search space is declared **in writing before the first gate run**, and every gate re-run is logged with its configuration and date, so the number of configurations tried is a known quantity rather than a forgotten one
+- [ ] **EVAL-03**: **A held-out set of at least 20 new Bulgarian questions, authored after the implementation is frozen and reviewed by the user, is run exactly once — and it BLOCKS the phase gate.** This is the only defence that works at this sample size
+- [ ] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
+- [ ] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
+- [ ] **EVAL-06**: Every hit is attributed to the lexical arm, the vector arm or fusion-only, so the mechanism choice rests on data
+- [ ] **EVAL-07**: The 40-question fixture set is **frozen for the milestone** — not expanded, reworded or replaced mid-flight, because it is the only valid before/after instrument
+
+### Per-Client Document Scoping
+
+The buyer is an accounting firm serving many client companies. A chunk from client B surfacing in an answer about client A is tax information leaking between clients.
+
+- [ ] **SCOPE-01**: A user can create and rename a client
+- [ ] **SCOPE-02**: A document is assigned to a client at upload, and can be reassigned afterwards
+- [ ] **SCOPE-03**: Firm-wide documents are presented everywhere as a **named** scope ("Общи документи на кантората"), including as its own row in the picker — never as an empty field or an unlabelled absence
+- [ ] **SCOPE-04**: The client filter is enforced **inside the retrieval SQL function**, not at a call site
+- [ ] **SCOPE-05**: The scope is a required argument in TypeScript, not an optional field — a call site that omits it must fail to compile rather than silently retrieve everything
+- [ ] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
+- [ ] **SCOPE-07**: A cross-client isolation test proves a question scoped to client A cannot retrieve client B's chunk, run against the **deployed** URL, and proves the *filter* excluded it rather than the ranking
+- [ ] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
+- [ ] **SCOPE-09**: The documents list can be filtered by client and shows a visible shared bucket
+- [ ] **SCOPE-10**: A client with documents is archived rather than hard-deleted, and its documents are not cascade-deleted
+- [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
+- [ ] **SCOPE-12**: Refusal copy names the scope that was searched
+- [ ] **SCOPE-13**: Citation chips carry the client name
+- [ ] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
+- [ ] **SCOPE-15**: The Phase 5 fixtures are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move the Phase 5 number
+
+---
+
+## Future Requirements
+
+Deferred until a real paying accountant has used the product. This ordering is deliberate: building the platform before confirming somebody buys is the exact failure of the user's previous project.
+
+### Platform
+
+- **AUTH-05**: Sign-up and log-in via Supabase Auth
+- **AUTH-06**: RLS policies enforcing tenant isolation on every customer-data table
+- **AUTH-07**: `tenant_id` derived from the authenticated session rather than an env var
+- **QUAL-05**: Persisted, reloadable conversations
+- **QUAL-06**: Background processing worker rather than inline (also unblocks raising the 20 MB upload cap)
+
+### Retrieval, next round
+
+- **LEX-08**: A ported BulStem implementation, if truncation stemming's positive control passes but real recall does not move
+- **FUSE-10**: Per-scope retrieve-then-fuse (client top-k + shared top-k, merged), if `SCOPE-15` measures shared-document crowding
+- **EVAL-08**: Client-scoped evaluation fixtures
+
+### Ingestion
+
+- **ING-01**: OCR for scanned PDFs
+- **ING-02**: XLSX / HTML / EML extraction
+
+---
+
+## Out of Scope
+
+Explicitly excluded. Anti-features carry the reason they are actively harmful, not merely deferred.
+
+| Feature | Reason |
+|---|---|
+| **"BM25" as a claim or a mechanism** | `pg_search` / ParadeDB is not in Supabase's build manifest and cannot be installed. Claiming it in copy or plans creates a promise the platform cannot keep |
+| **A Bulgarian dictionary inside Postgres** (`ispell`, hunspell, `synonym`, `thesaurus`) | Every data-driven template needs files under `$SHAREDIR/tsearch_data` on the DB server filesystem, which Supabase does not expose. Branch closed, confirmed by a 10-minute probe |
+| **`unaccent`** | Verifiably inert on Bulgarian — the shipped rules file has exactly two Cyrillic rules and neither involves a Bulgarian letter. Pure cost |
+| **A `GENERATED ALWAYS AS` tsvector column** | Cannot call the TypeScript normaliser, so it silently reintroduces index/query asymmetry — the single most likely way the lexical arm ends up matching nothing |
+| **A user-facing hybrid/semantic toggle** | Exposes implementation detail; the product should be opinionated |
+| **Showing the fused score to the user** | It is a rank artifact with no calibrated meaning. Reinforces the existing v1.0 ban on numeric confidence, which was justified by Bulgarian's inverted similarity populations |
+| **Auto-generated synthetic eval questions** | Actively dangerous — inflates recall by reusing chunk vocabulary, the same mechanism already suspected of producing the measured lexical-vs-paraphrase gap |
+| **Changing the 40-question fixture set mid-milestone** | Destroys the only valid before/after instrument |
+| **LLM-as-judge answer metrics** | Reimports the non-determinism this milestone exists to eliminate |
+| **Eval in CI on every PR, or a live quality dashboard** | Cost and noise against a fixture set this small |
+| **A "search all clients" escape hatch anywhere in the UI** | It will get clicked by accident, and one accident is the leak the phase exists to prevent |
+| **Auto-assigning a client by parsing document contents** | A wrong auto-assignment *is* the leak |
+| **Client hierarchy, sub-entities, engagements** | One flat level only. Complexity nobody asked for |
+| **Cascading delete of a client's documents** | Wrong given statutory retention obligations |
+| **Per-client retrieval tuning knobs** | Exposes implementation detail and multiplies the configuration space the gate is already fragile against |
+| **Anything requiring auth** — per-user permissions, ethical walls, audit logs, a client portal | No auth this milestone, by decision |
+| **`text-embedding-3-large`** | Executed for real in v1.0 and reverted: worse on Bulgarian at 6.5× the cost. The model is not the lever |
+| **Scanned PDFs / OCR, XLSX, PPTX** | Unchanged from v1.0 — cost and complexity cliff, deferred |
+
+---
+
+## Traceability
+
+Populated during roadmap creation.
+
+| Requirement | Phase | Status |
+|---|---|---|
+| HARN-01 … HARN-07 | TBD | Pending |
+| LEX-01 … LEX-07 | TBD | Pending |
+| FUSE-01 … FUSE-09 | TBD | Pending |
+| REFUSE-01 … REFUSE-04 | TBD | Pending |
+| EVAL-01 … EVAL-07 | TBD | Pending |
+| SCOPE-01 … SCOPE-15 | TBD | Pending |
+
+**Coverage:**
+- v1.1 requirements: 49 total
+- Mapped to phases: 0 ⚠️ (roadmap not yet created)
+- Unmapped: 49
+
+---
+*Requirements defined: 2026-08-26*
+*Last updated: 2026-08-26 after milestone v1.1 definition*
