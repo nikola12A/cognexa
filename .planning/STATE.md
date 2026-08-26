@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
-status: Defining requirements
-stopped_at: Milestone v1.1 started — PROJECT.md updated, requirements not yet defined
-last_updated: "2026-08-25T00:00:00.000Z"
+status: Roadmap complete — Phase 5 not yet planned
+stopped_at: Roadmap for v1.1 written (Phases 5-6, 49/49 requirements mapped) — next is /gsd:plan-phase 5
+last_updated: "2026-08-26T00:00:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 2
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -16,27 +16,59 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-08-24 at the v1.0 milestone)
+See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Milestone v1.1 Retrieval Quality & Client Scoping — defining requirements.
+**Current focus:** Milestone v1.1 Retrieval Quality & Client Scoping — roadmap complete, Phase 5 awaiting planning.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument (not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-08-25 — Milestone v1.1 Retrieval Quality & Client Scoping started
+Status: Roadmap complete, phase not yet planned
+Last activity: 2026-08-26 — ROADMAP.md written for v1.1; REQUIREMENTS.md traceability populated, 49/49 mapped
+Progress: [--------------------] 0% (0/2 phases)
 
-**Milestone v1.1 scope, decided 2026-08-25.** Two phases, numbering continuing from v1.0 (Phases 5 and 6).
-Phase 5 = hybrid BM25 + vector retrieval fused with RRF, gated at **recall@5 ≥ 0.75** on the committed
-40 questions, opened by a **deterministic measurement harness** and closing **CHAT-04** by rebuilding
-refusal gate 1 on the hybrid score. Phase 6 = per-client scoping (`clients` table, `documents.client_id`,
-a `client_id` filter inside `match_chunks`, a client selector in chat; no selection = shared documents
-only, a selection = that client plus the shared set). Four decisions taken at milestone definition:
-the scoping default is **client + shared**; a sub-0.75 hybrid result pulls a **cross-encoder reranker into
-the same phase** rather than recording a failed gate; **CHAT-04 is in scope, in Phase 5**; and the
-harness is the **first plan of Phase 5**, not a separate phase.
+**v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
+
+- **Phase 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument** (34 requirements:
+  HARN-01…07, LEX-01…07, FUSE-01…09, REFUSE-01…04, EVAL-01…07). Gated at **recall@5 ≥ 0.75** on the
+  frozen 40 questions, reported as `N/40` with `b`/`c` discordant pairs, a McNemar p-value and the count
+  of configurations tried — never as a bare 0.750 — and **blocked additionally by a held-out set of ≥20
+  new Bulgarian questions authored after implementation freeze and run exactly once.**
+- **Phase 6 — Per-Client Document Scoping** (15 requirements: SCOPE-01…15). Closes with the Phase 5
+  fixtures re-run, because shared documents compete for the same top-k slots.
+
+**Phase 5 has a hard internal sequence and it is not a preference.** (1) harness → (2) **baseline
+re-confirmed on the new instrument, which blocks every retrieval change** → (3) lexical arm measured
+alone and past its positive control → (4) RRF fusion in SQL + refusal-signal measurement → (5) freeze,
+then author the held-out set, then gate. A plan order that violates this makes the phase's own numbers
+unreadable. `EVAL-02` (the declared configuration search space) is written at step 2, before any
+retrieval code exists, so it cannot be retrofitted; `EVAL-03` cannot be an early task, because a
+held-out set authored before freeze is not held out.
+
+**Two roadmap decisions recorded rather than applied silently:**
+
+1. **Phase count stayed at two.** Splitting the deterministic harness into its own phase was considered
+   (34 requirements exceeds anything v1.0 carried, and a phase boundary enforces "instrument before
+   change" harder than a plan boundary). It was **not** done, because the user decided this explicitly at
+   milestone definition on 2026-08-25: *the harness is the first plan of Phase 5, not a separate phase.*
+   The ordering a split would have protected lives in the Hard internal sequence instead.
+2. **`SCOPE-14` (client_id by join vs denormalised onto `chunks`) is left open on purpose.**
+   `research/STACK.md` and `research/ARCHITECTURE.md` reach opposite conclusions and both name the same
+   decider: an `explain (analyze, buffers)` probe against a seeded multi-client fixture. The roadmap
+   places that probe **before** the migration shape is committed and picks neither side. It is cheap
+   enough to run during Phase 5 step 2.
+
+**Wording constraint, load-bearing.** The mechanism is **"hybrid lexical + vector, fused with RRF."** The
+extension that would provide true term-frequency-saturated ranking (`pg_search` / ParadeDB) is absent from
+Supabase's build manifest and is not installable, so naming that algorithm in a plan, a commit message or
+outreach copy promises what the platform cannot deliver. See REQUIREMENTS.md § Wording note.
+
+**`REFUSE-04` has two passing outcomes, by design.** Gate 1 firing on real unanswerable questions without
+calling the model, **or** `CHAT-04` recorded as honestly unmet with the measured distributions as evidence.
+A success criterion that could only be met by the gate firing would silently delete the second half of the
+requirement. Phase 3 closed `gate: fail — accept`; that precedent stands.
 
 Everything platform-shaped — auth, RLS, session-derived `tenant_id`, persisted conversations, the
 background worker — is **deferred until a real paying accountant has used the product.** This is a
@@ -60,7 +92,7 @@ was never this phase's gate.**
 
 **Two requirements ship unmet and accepted** — `EMB-07` (Bulgarian recall@5 0.600 / 0.550 vs a gate of
 0.8) and `CHAT-04` (refusal works 6/6, but via the model's own abstention marker, so the "never call the
-model" clause is unmet). Both are the standing input to the next milestone.
+model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHAT-04` as `REFUSE-04`.
 
 ## Performance Metrics
 

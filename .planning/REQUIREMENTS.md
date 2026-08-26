@@ -144,22 +144,78 @@ Explicitly excluded. Anti-features carry the reason they are actively harmful, n
 
 ## Traceability
 
-Populated during roadmap creation.
+Populated at roadmap creation, 2026-08-26. Two phases, numbering continuing from v1.0.
+The **Sequence** column names the hard-ordering step inside each phase (see ROADMAP.md § Hard internal sequence)
+— those are dependencies, not preferences, and a plan order that violates them makes the phase's own numbers unreadable.
 
-| Requirement | Phase | Status |
-|---|---|---|
-| HARN-01 … HARN-07 | TBD | Pending |
-| LEX-01 … LEX-07 | TBD | Pending |
-| FUSE-01 … FUSE-09 | TBD | Pending |
-| REFUSE-01 … REFUSE-04 | TBD | Pending |
-| EVAL-01 … EVAL-07 | TBD | Pending |
-| SCOPE-01 … SCOPE-15 | TBD | Pending |
+| Requirement | Phase | Sequence | Status |
+|---|---|---|---|
+| HARN-01 | 5 | 5.1 harness | Pending |
+| HARN-02 | 5 | 5.1 harness | Pending |
+| HARN-03 | 5 | 5.1 harness | Pending |
+| HARN-04 | 5 | 5.1 harness | Pending |
+| HARN-05 | 5 | 5.1 harness | Pending |
+| HARN-06 | 5 | 5.1 harness | Pending |
+| EVAL-01 | 5 | 5.1 harness — the reporting format `eval:compare` emits | Pending |
+| EVAL-05 | 5 | 5.1 harness — reported on the baseline run | Pending |
+| EVAL-07 | 5 | 5.1 harness — fixture freeze declared | Pending |
+| HARN-07 | 5 | **5.2 baseline gate — blocks every retrieval change** | Pending |
+| EVAL-02 | 5 | **5.2 — declared in writing, dated, before the first gate run** | Pending |
+| LEX-01 | 5 | 5.3 lexical arm alone | Pending |
+| LEX-02 | 5 | 5.3 lexical arm alone | Pending |
+| LEX-03 | 5 | **5.3 — measured alone, before fusion exists** | Pending |
+| LEX-04 | 5 | **5.3 — positive control, gates fusion** | Pending |
+| LEX-05 | 5 | 5.3 lexical arm alone | Pending |
+| LEX-06 | 5 | 5.3 — swept on MRR, never on the gate metric | Pending |
+| LEX-07 | 5 | 5.3 lexical arm alone | Pending |
+| FUSE-05 | 5 | 5.3 — created here, not extended, not deferred to Phase 6 | Pending |
+| FUSE-01 | 5 | 5.4 fusion | Pending |
+| FUSE-02 | 5 | 5.4 fusion | Pending |
+| FUSE-03 | 5 | 5.4 fusion | Pending |
+| FUSE-04 | 5 | 5.4 fusion | Pending |
+| FUSE-06 | 5 | 5.4 fusion | Pending |
+| FUSE-07 | 5 | 5.4 fusion | Pending |
+| REFUSE-01 | 5 | 5.4 refusal-signal measurement | Pending |
+| REFUSE-02 | 5 | 5.4 refusal-signal measurement | Pending |
+| REFUSE-03 | 5 | 5.4 refusal-signal measurement | Pending |
+| FUSE-08 | 5 | 5.5 gate — in-phase lever, only if 5.4 falls short | Pending |
+| FUSE-09 | 5 | 5.5 gate | Pending |
+| REFUSE-04 | 5 | 5.5 gate — closes as met **or** as honestly unmet with the distributions as evidence | Pending |
+| EVAL-03 | 5 | **5.5 — authored after freeze, run once, BLOCKS the phase gate** | Pending |
+| EVAL-04 | 5 | 5.5 gate | Pending |
+| EVAL-06 | 5 | 5.5 gate | Pending |
+| SCOPE-14 | 6 | **6.1 — `explain (analyze, buffers)` probe before the migration shape is committed** | Pending |
+| SCOPE-04 | 6 | 6.2 enforcement | Pending |
+| SCOPE-05 | 6 | 6.2 enforcement | Pending |
+| SCOPE-06 | 6 | 6.2 enforcement — the read outside the retrieval function | Pending |
+| SCOPE-07 | 6 | 6.2 enforcement — against the deployed URL | Pending |
+| SCOPE-01 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-02 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-03 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-08 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-09 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-10 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-11 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-12 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-13 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-15 | 6 | **6.4 — necessarily the last thing in the milestone** | Pending |
 
 **Coverage:**
 - v1.1 requirements: 49 total
-- Mapped to phases: 0 ⚠️ (roadmap not yet created)
-- Unmapped: 49
+- Mapped to phases: 49 ✓ (Phase 5: 34 · Phase 6: 15)
+- Unmapped: 0
+- Duplicated across phases: 0
+
+**Note on the SCOPE-14 probe.** It is listed under Phase 6 step 1 because that is where its output is *consumed* —
+the migration shape is committed on its evidence. ROADMAP.md recommends *running* it during Phase 5 step 2, where
+the cost is near zero and it de-risks the Phase 6 migration well in advance. Running it early does not move the
+requirement to Phase 5.
+
+**Note on REFUSE-04.** Its Phase 5 success criterion is deliberately written so that "gate 1 fires without calling
+the model" and "recorded as honestly unmet with the measured distributions as evidence" are both passing outcomes.
+A criterion that could only be met by the gate firing would silently delete the second half of the requirement.
+Phase 3 closed `gate: fail — accept`; that precedent stands.
 
 ---
 *Requirements defined: 2026-08-26*
-*Last updated: 2026-08-26 after milestone v1.1 definition*
+*Last updated: 2026-08-26 — traceability populated at roadmap creation (Phases 5-6)*
