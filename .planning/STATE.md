@@ -329,8 +329,30 @@ the niche document against 0.600 on the parliamentary contract** — so 0.600 is
 retrieval at this chunk size, not about one document, and the document closest to the target market
 scores slightly *worse*.
 
-**Nothing is awaited.**
+**2026-08-25 — milestone v1.1 defined; `/gsd:new-milestone` is MID-RUN, stopped in the research step.**
 
-**2026-08-25 — milestone v1.1 defined.** `/gsd:new-milestone` ran: PROJECT.md carries a Current Milestone
-section, STATE.md is reset, and requirements + roadmap follow in the same run. Scope and the four
-definition decisions are recorded under Current Position above.
+PROJECT.md carries a Current Milestone section and STATE.md is reset (`3ce18e0`). The v1.0 research was
+archived to `.planning/milestones/v1.0-research/` (`970577b`) so the v1.1 researchers could write fresh
+files. **REQUIREMENTS.md and ROADMAP.md are NOT yet written** — ROADMAP.md still says "next milestone
+not yet planned". Scope and the four definition decisions are under Current Position above.
+
+**Research: 2 of 4 complete.** The first four researchers were all killed simultaneously by a session
+limit, not by a task error. Two had written their files first and those survive, verified complete
+(footers and source lists intact) and committed at `a48de49`:
+
+- ✅ `.planning/research/FEATURES.md` (483 lines)
+- ✅ `.planning/research/PITFALLS.md` (878 lines)
+- ⏳ `.planning/research/STACK.md` — re-launched 2026-08-25
+- ⏳ `.planning/research/ARCHITECTURE.md` — re-launched 2026-08-25
+
+The re-launched pair are instructed to write their output file EARLY and append as they go, so a second
+interruption loses partial work instead of all of it.
+
+**One finding already worth carrying forward, from PITFALLS.md:** BulStem (Nakov 2003) is an inflectional
+stemmer for Bulgarian with Python and C# ports — relevant because PostgreSQL ships no Bulgarian stemmer
+and Bulgarian has ~52 inflected verb forms. Whether its rules can reach Postgres as DATA (a dictionary
+file, or query expansion in TypeScript) rather than as an un-installable C extension is the open question
+STACK.md must answer.
+
+**Remaining steps of the workflow after research lands:** synthesize SUMMARY.md → scope requirements
+into REQUIREMENTS.md with REQ-IDs → spawn the roadmapper for Phases 5 and 6 → commit.
