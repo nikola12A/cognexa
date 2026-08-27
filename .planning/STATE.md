@@ -2,14 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
-status: Roadmap complete — Phase 5 not yet planned
-stopped_at: Roadmap for v1.1 written (Phases 5-6, 49/49 requirements mapped) — next is /gsd:plan-phase 5
-last_updated: "2026-08-26T00:00:00.000Z"
+status: completed
+stopped_at: Phase 5 context gathered
+last_updated: "2026-08-27T16:01:04.770Z"
+last_activity: 2026-08-26 — ROADMAP.md written for v1.1; REQUIREMENTS.md traceability populated, 49/49 mapped
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -36,6 +38,7 @@ Progress: [--------------------] 0% (0/2 phases)
   frozen 40 questions, reported as `N/40` with `b`/`c` discordant pairs, a McNemar p-value and the count
   of configurations tried — never as a bare 0.750 — and **blocked additionally by a held-out set of ≥20
   new Bulgarian questions authored after implementation freeze and run exactly once.**
+
 - **Phase 6 — Per-Client Document Scoping** (15 requirements: SCOPE-01…15). Closes with the Phase 5
   fixtures re-run, because shared documents compete for the same top-k slots.
 
@@ -54,6 +57,7 @@ held-out set authored before freeze is not held out.
    change" harder than a plan boundary). It was **not** done, because the user decided this explicitly at
    milestone definition on 2026-08-25: *the harness is the first plan of Phase 5, not a separate phase.*
    The ordering a split would have protected lives in the Hard internal sequence instead.
+
 2. **`SCOPE-14` (client_id by join vs denormalised onto `chunks`) is left open on purpose.**
    `research/STACK.md` and `research/ARCHITECTURE.md` reach opposite conclusions and both name the same
    decider: an `explain (analyze, buffers)` probe against a seeded multi-client fixture. The roadmap
@@ -341,13 +345,13 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-25
-Stopped at: **v1.0 RAG MVP archived and pushed.** Roadmap and requirements moved to
+Last session: 2026-08-27T16:01:04.765Z
+Stopped at: Phase 5 context gathered
 `.planning/milestones/`, `REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved,
 RETROSPECTIVE.md written, tagged `v1.0`. On 2026-08-25 `master` and the `v1.0` tag were pushed to
 `origin` — 81 commits that had never left the machine, including the whole of Phase 4. `origin/master`
 is now `ab1012f` with 0 unpushed commits.
-Resume file: None
+Resume file: .planning/phases/05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument/05-CONTEXT.md
 
 **One loose end, deliberately left:** local `gsd/phase-4` diverges from `origin/gsd/phase-4` because the
 archive commit's message was amended. `master` carries everything that branch had, so the remote branch
@@ -407,8 +411,10 @@ as a third arm in the already-agreed "choose by measurement" comparison.
   recommended fix for under-return) cannot compensate — therefore **denormalise `client_id` onto `chunks`**
   mirroring `tenant_id`. Settled by one `explain (analyze, buffers)`. **Decides the shape of the Phase 6
   migration.**
+
 - **`iterative_scan` mode.** PITFALLS recommends `relaxed_order`; STACK recommends `strict_order` because
   RRF consumes rank positions and approximate ranks corrupt the reciprocal curve where it is steepest.
+
 - **pgvector version** — STACK read 0.8.2 from the build manifest; confirm with
   `select extversion from pg_extension where extname='vector';`. `iterative_scan` needs ≥ 0.8.0.
 
@@ -417,10 +423,12 @@ as a third arm in the already-agreed "choose by measurement" comparison.
 1. **The `match_chunks` single-call-site boundary test does NOT exist.** `tests/llm-boundary.test.mjs`
    covers only generation- and embedding-SDK imports. PITFALLS said to "extend" it — it is a **create**
    task.
+
 2. **`scripts/retrieval-verify.mjs` assertion 1 already does the `pg_proc` check** PITFALLS asked for, and
    more — including a 4-fragment body-drift check whose fragment list contains
    `order by c.embedding <=> p_query_embedding`. **Fusion deletes that line, so the script will fail**, and
    the reflex to weaken it is exactly what its own docblock warns against.
+
 3. **The "required `tenantId` argument" pattern described in PROJECT.md is not what the code does** —
    `lib/rag/store/chunks.ts` resolves tenancy via `getTenantId()` and takes no tenant argument. So
    `clientScope` introduces a genuinely NEW parameter-passing pattern, which is more Phase 6 work than
@@ -432,6 +440,7 @@ as a third arm in the already-agreed "choose by measurement" comparison.
   already predicts retrieval success will raise the fixture score *by construction* — the fixtures were
   authored by paraphrasing, which is the very signal a lexical arm recovers. A falsification strategy has
   to be in the plan, not added afterwards.
+
 - **A threshold over an RRF fused score may be meaningless.** `fused = Σ 1/(k+rank)` depends on rank only,
   so a chunk topping both arms scores `2/61 = 0.0328` whether or not the question is answerable.
   ARCHITECTURE.md § 1.5 gives six options and NO recommendation, and names "close `CHAT-04` as still
