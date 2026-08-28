@@ -52,7 +52,24 @@ Full phase details, success criteria and the dated annotations are in
   4. RRF fusion in SQL (FUSE-01…07) and refusal-signal measurement (REFUSE-01…03). Fusion is computed in the SQL function, not in TypeScript, so Phase 6 has exactly one predicate location to enforce scoping in.
   5. Implementation freeze → held-out authoring → the statistical-honesty gate (FUSE-08 if needed, FUSE-09, REFUSE-04, EVAL-03, EVAL-04, EVAL-06). EVAL-03 cannot be an early task: a held-out set authored before freeze is not held out.
 
-**Plans**: TBD
+**Plans**: 15 plans in 13 waves (this phase is deliberately near-sequential: the Hard internal sequence is a dependency chain, not a preference)
+
+Plans:
+- [ ] 05-01-PLAN.md — relocate every eval asset to eval/, label and freeze the 40, eval tenant, one-command corpus rebuild
+- [ ] 05-02-PLAN.md — frozen query-embedding cache, corpus fingerprint vs config stamp, repeat-run identity, tiebreak declared
+- [ ] 05-03-PLAN.md — recall@10/@20 from one retrieval, hub histogram, McNemar/Wilson, eval:compare
+- [ ] 05-04-PLAN.md — platform capability probes, and the dated configuration search space (EVAL-02)
+- [ ] 05-05-PLAN.md — normalizeForLexical and the vendored Bulgarian stop-word list
+- [ ] 05-06-PLAN.md — baseline re-confirmed on the new instrument + lexical-overlap audit (CHECKPOINT, blocks all retrieval change)
+- [ ] 05-07-PLAN.md — content_norm / content_tsv / GIN index, live write path, backfill
+- [ ] 05-08-PLAN.md — the retrieval boundary test (FUSE-05, created not extended)
+- [ ] 05-09-PLAN.md — the lexical arm alone: positive control, mechanism choice, MRR sweep, complementarity ceiling
+- [ ] 05-10-PLAN.md — RRF fusion in SQL, the superseded signature dropped, TypeScript reference and rewire
+- [ ] 05-11-PLAN.md — drift assertions 4 to 6+, /search three-rank drill-down (CHECKPOINT)
+- [ ] 05-12-PLAN.md — four refusal signals measured side by side, judgeRelevance, false-refusal arm
+- [ ] 05-13-PLAN.md — tuning in the declared space, attribution, subgroup check, implementation freeze (CHECKPOINT)
+- [ ] 05-14-PLAN.md — held-out authoring plus the run-once and after-freeze machinery (CHECKPOINT)
+- [ ] 05-15-PLAN.md — the gate run once, reported in full, and the phase verdict (CHECKPOINT)
 **UI hint**: yes — limited to the `/search` three-rank debug drill-down (FUSE-04), a builder-facing page, not a customer-facing surface. Hybrid retrieval otherwise has no user-visible UI; its one user-visible consequence is that refusal behaviour changes.
 
 **Wording constraint**: the mechanism is **"hybrid lexical + vector, fused with RRF."** The extension that would provide true term-frequency-saturated ranking (`pg_search` / ParadeDB) is confirmed absent from Supabase's build manifest and is not installable, so naming that algorithm anywhere — plan, commit message or outreach copy — promises something the platform cannot deliver. See REQUIREMENTS.md § Wording note and `research/STACK.md` § 1.1.
@@ -93,7 +110,7 @@ Full phase details, success criteria and the dated annotations are in
 | 2. Text Extraction & Chunking | v1.0 | 5/5 | Complete | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | v1.0 | 6/6 | Complete — gate failed, accepted | 2026-08-20 |
 | 4. RAG Chat, Citations & the Refusal Gate | v1.0 | 11/11 | Complete — gate passed | 2026-08-24 |
-| 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 0/? | Not started | - |
+| 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 0/15 | Planned | - |
 | 6. Per-Client Document Scoping | v1.1 | 0/? | Not started | - |
 
 ---
