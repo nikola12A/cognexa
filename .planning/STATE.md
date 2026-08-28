@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: completed
-stopped_at: Phase 5 context gathered
-last_updated: "2026-08-27T16:01:04.770Z"
-last_activity: 2026-08-26 — ROADMAP.md written for v1.1; REQUIREMENTS.md traceability populated, 49/49 mapped
+stopped_at: Phase 5 planned — 15 plans, awaiting execution
+last_updated: "2026-08-28T00:00:00.000Z"
+last_activity: 2026-08-28 — Phase 5 planned: 15 PLAN.md files in 13 waves, 34/34 requirements covered, plan-checker PASSED
 progress:
   total_phases: 2
   completed_phases: 0
-  total_plans: 0
+  total_plans: 15
   completed_plans: 0
   percent: 0
 ---
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Milestone v1.1 Retrieval Quality & Client Scoping — roadmap complete, Phase 5 awaiting planning.
+**Current focus:** Milestone v1.1 Retrieval Quality & Client Scoping — Phase 5 planned, awaiting execution.
 
 ## Current Position
 
-Phase: 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument (not started)
-Plan: —
-Status: Roadmap complete, phase not yet planned
+Phase: 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument (planned, not started)
+Plan: 05-01 next (wave 1 of 13)
+Status: 15 plans written and verified; execution not begun
 Last activity: 2026-08-26 — ROADMAP.md written for v1.1; REQUIREMENTS.md traceability populated, 49/49 mapped
 Progress: [--------------------] 0% (0/2 phases)
 
@@ -346,14 +346,35 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-08-28 (resumed)
-Stopped at: Phase 5 researched — `/gsd:plan-phase 5` interrupted before any PLAN.md was written
+Stopped at: Phase 5 PLANNED — 15 plans committed at `f374582`, execution not started
 
-**2026-08-27/28 — Phase 5 research COMPLETE, planning NOT started.** `05-RESEARCH.md` (2218 lines) is
-committed at `309005a`. `/gsd:plan-phase 5` then spawned `gsd-planner`, which was killed by a session
-limit after 8 tool calls and **wrote nothing** — the phase directory holds `05-CONTEXT.md`,
-`05-DISCUSSION-LOG.md` and `05-RESEARCH.md`, and no `*-PLAN.md`. Nothing was lost; the planner must be
-re-run from scratch. The research doc is organised in the ROADMAP's hard-internal-sequence order with a
-requirement→section map at the top, so a fresh planner can consume it directly.
+**2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
+files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:
+34 unique IDs claimed, 34 required, no strays). `gsd-plan-checker` returned **VERIFICATION PASSED** on the
+first iteration, including all eight phase-specific checks — ordering integrity against the hard internal
+sequence, EVAL-02 declared before any retrieval code exists, the no-BM25/pg_search/ParadeDB wording
+constraint, checkpoint honesty on the five `autonomous: false` plans, and the honest-outcome terminal
+state for REFUSE-04.
+
+Waves 1–6 are strictly sequential by design; genuine parallelism exists only at 05-07 ‖ 05-08 (wave 7) and
+05-11 ‖ 05-12 (wave 10). Five plans are checkpointed and cannot run unattended: 05-06 (baseline gate,
+blocks all retrieval change), 05-11 (first human look at `/search`), 05-13 (implementation freeze),
+05-14 (held-out authoring — the user rewords 20 questions), 05-15 (the gate, run exactly once).
+
+Two deliberate deviations the planner recorded rather than hid: LEX-01/LEX-07 land at sequence step 5.2
+instead of 5.3, because the step-2 overlap audit must use the real `normalizeForLexical` rather than a
+throwaway copy; and HARN-04 / FUSE-05 / EVAL-01 / EVAL-03 are each split across two plans on the
+primitives-then-observability pattern, with the first plan's expected `Pending` state stated in its own
+output block.
+
+The planner's first attempt died mid-run to a connection error after reading all context but before
+writing anything; it was resumed from its own transcript rather than re-spawned cold, and instructed to
+write one file per call. That is why the work survived.
+
+*Prior entry, left as the record of the interrupted attempt:* `05-RESEARCH.md` (2218 lines) committed at
+`309005a`; the first `gsd-planner` spawn was killed by a session limit after 8 tool calls and wrote
+nothing. The research doc is organised in the ROADMAP's hard-internal-sequence order with a
+requirement→section map at the top.
 
 *Prior entry, left as the record of where the milestone stood before Phase 5 work began:*
 `.planning/milestones/`, `REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved,
