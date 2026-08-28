@@ -345,8 +345,17 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T16:01:04.765Z
-Stopped at: Phase 5 context gathered
+Last session: 2026-08-28 (resumed)
+Stopped at: Phase 5 researched — `/gsd:plan-phase 5` interrupted before any PLAN.md was written
+
+**2026-08-27/28 — Phase 5 research COMPLETE, planning NOT started.** `05-RESEARCH.md` (2218 lines) is
+committed at `309005a`. `/gsd:plan-phase 5` then spawned `gsd-planner`, which was killed by a session
+limit after 8 tool calls and **wrote nothing** — the phase directory holds `05-CONTEXT.md`,
+`05-DISCUSSION-LOG.md` and `05-RESEARCH.md`, and no `*-PLAN.md`. Nothing was lost; the planner must be
+re-run from scratch. The research doc is organised in the ROADMAP's hard-internal-sequence order with a
+requirement→section map at the top, so a fresh planner can consume it directly.
+
+*Prior entry, left as the record of where the milestone stood before Phase 5 work began:*
 `.planning/milestones/`, `REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved,
 RETROSPECTIVE.md written, tagged `v1.0`. On 2026-08-25 `master` and the `v1.0` tag were pushed to
 `origin` — 81 commits that had never left the machine, including the whole of Phase 4. `origin/master`
