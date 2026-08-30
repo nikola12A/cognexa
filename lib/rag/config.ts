@@ -163,6 +163,23 @@ export const EVAL_TOP_K = 5;
 export const EVAL_RECALL_AT_5_GATE = 0.8;
 
 // ============================================================================
+// Phase 5 — the deterministic retrieval instrument
+// ============================================================================
+
+/** HARN-04. The deterministic secondary sort key for every retrieval ordering site.
+ *  `(document_id, chunk_index)` and NOT `chunks.id`: `replaceChunks` re-inserts with
+ *  fresh uuids on every reprocess and D-01 rebuilds the corpus from git, so a uuid
+ *  tiebreak reorders ties on every rebuild. `chunks_doc_index_key unique
+ *  (document_id, chunk_index)` already exists, so the pair is a total order that
+ *  survives reprocessing.
+ *
+ *  NOT threaded into SQL yet, on purpose. The retrieval function is untouched until
+ *  the baseline is committed, and exact cosine ties are rare today. It closes in plan
+ *  05-10, where the fusion function must apply it at THREE ordering sites, because
+ *  the reciprocal-rank sum produces genuine exact ties constantly. */
+export const RETRIEVAL_TIEBREAK = 'document_id, chunk_index' as const;
+
+// ============================================================================
 // Phase 4 — Chat, citations & the refusal gate
 // (project rule: no call site may inline any of these values)
 // ============================================================================

@@ -33,6 +33,7 @@ import {
   EMBEDDING_MODEL,
   EVAL_TOP_K,
   MIN_SIMILARITY,
+  RETRIEVAL_TIEBREAK,
   SEARCH_DEFAULT_TOP_K,
 } from '../../lib/rag/config.ts';
 
@@ -221,6 +222,10 @@ select p.proconfig
     evalTopK: opts.evalTopK ?? EVAL_TOP_K,
     tenantId: opts.tenantId ?? null,
     retrievalFunction: RETRIEVAL_FUNCTION,
+    // HARN-04. Stamped from the day it is DECLARED, not from the day SQL starts
+    // applying it, so every results file says which tiebreak its ranks were produced
+    // under — including the files produced while the answer is "none yet".
+    retrievalTiebreak: RETRIEVAL_TIEBREAK,
     frozenVectors: Boolean(opts.frozenVectors),
     hnswEfSearch: Number.isFinite(efValue) ? efValue : null,
   };

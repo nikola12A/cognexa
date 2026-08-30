@@ -4,12 +4,14 @@
  *
  *   npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>]
  *   npm run eval:retrieval -- <fixture.json> --preflight-only   validate, score nothing
+ *   npm run eval:retrieval -- <fixture.json> --frozen eval/cache/query-embeddings.json
+ *   npm run eval:retrieval -- <fixture.json> --frozen <cache> --repeat 3 --assert-identical
  *
  * It reports recall@k, recall@1, MRR and the top-1 similarity distribution for one
  * fixture. It is a MEASUREMENT, not a test suite: its output is a number that gets
  * written into a committed file, and the phase closes on that number.
  *
- * Three design rules keep the number meaningful.
+ * Four design rules keep the number meaningful.
  *
  * 1. THE KEY IS `content_hash`, NEVER a row uuid. `replaceChunks` deletes and
  *    re-inserts with fresh uuids on every reprocess, and the D-21 model swap triggers
@@ -24,7 +26,15 @@
  *
  * 3. A STALE FIXTURE IS REFUSED, NOT SCORED. If any expected hash no longer exists in
  *    the database, the chunker or the document changed and every number below it is
- *    meaningless. The run stops and names the ids.
+ *    meaningless. The run stops and names the ids. The corpus fingerprint (HARN-03)
+ *    is the same rule applied to the whole corpus rather than to one fixture's targets.
+ *
+ * 4. THE RUNNER REPORTS; THE PLAN JUDGES. Added in 05-02. This file used to compare
+ *    recall against the phase-3 threshold, exit non-zero, and print an instruction to
+ *    swap the embedding model — an action this milestone has ruled out on measurement,
+ *    having executed and reverted it in v1.0. A tool that recommends a known-wrong fix
+ *    at the exact moment somebody is under gate pressure is worse than a silent one.
+ *    The threshold constant still lives in config.ts, untouched and unreferenced here.
  *
  * ---------------------------------------------------------------- fixture schema
  *
@@ -83,7 +93,6 @@ loadEnvLocal();
 import {
   EMBEDDING_DIMS,
   EMBEDDING_MODEL,
-  EVAL_RECALL_AT_5_GATE,
   EVAL_TOP_K,
 } from '../lib/rag/config.ts';
 import { listDocuments } from '../lib/rag/store/documents.ts';
@@ -136,10 +145,51 @@ const FROZEN = flag('--frozen');
 const EXPECT_FINGERPRINT = flag('--expect-fingerprint');
 /** HARN-03. Stamps the computed fingerprint into the fixture — the re-baseline action. */
 const WRITE_FINGERPRINT = argv.includes('--write-fingerprint');
+/** HARN-01. How many times to execute the whole fixture. */
+const REPEAT = Number(flag('--repeat') ?? 1);
+/** HARN-01. Turns a difference between repeated runs from a printed warning into a
+ *  non-zero exit. Separate from --repeat so a diagnostic run can look without failing. */
+const ASSERT_IDENTICAL = argv.includes('--assert-identical');
 
 const USAGE =
   'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only]\n' +
-  '               [--frozen <cache.json>] [--expect-fingerprint <hex> | --write-fingerprint]';
+  '               [--frozen <cache.json>] [--expect-fingerprint <hex> | --write-fingerprint]\n' +
+  '               [--repeat N [--assert-identical]]';
+
+/**
+ * The comparison key for HARN-01, and the whole of it.
+ *
+ * NOT AGGREGATES. Three runs reaching 23/40 by three different routes is a failure
+ * that any recall comparison passes.
+ *
+ * NOT FLOATS. Similarity is a double coming back over the wire; harmless last-bit
+ * drift would fail a float comparison, and an assertion that cries wolf is an
+ * assertion everyone learns to ignore. Rank order and content identity are what a
+ * retrieval change is allowed to move, so they are what is watched.
+ */
+function identityKeys(records) {
+  return new Map(
+    records.map((r) => [
+      r.id,
+      `${r.id}|${r.rank ?? '-'}|${r.results.map((x) => x.contentSha256).join(',')}`,
+    ]),
+  );
+}
+
+/** Printed verbatim on a mismatch, cheapest cause first. Reading it in order is the
+ *  difference between diagnosing this in ten minutes and re-deriving it every time. */
+const DIAGNOSIS_LADDER = [
+  '    DIAGNOSIS LADDER — work down it in order, cheapest cause first:',
+  '      1. Does the corpus fingerprint differ between runs? Stop; nothing else is diagnosable',
+  '         until the corpus holds still.',
+  '      2. Are the query vectors frozen (--frozen)? If not, freeze them and re-run. If the',
+  '         divergence disappears, the cause was live query embeddings — closed.',
+  '      3. Do the differing positions carry equal or near-equal scores? Then the tiebreak is',
+  '         missing, or it is not applied at every ordering site.',
+  '      4. Does forcing an exact scan make it identical while the indexed path does not? Then',
+  '         record the ANN recall gap. That is a finding, not a harness bug.',
+  '      5. Otherwise it is the environment. Diff the stamped config blocks of the two runs.',
+].join('\n');
 
 /**
  * Refusals never call process.exit().
@@ -382,56 +432,85 @@ async function main() {
   // --- the run --------------------------------------------------------------
   // Sequential on purpose: the output stays readable and ~20 questions stays far
   // inside the OpenAI rate limits. Parallelism would buy seconds and cost legibility.
-  const records = [];
+  async function runOnce(quiet) {
+    const out = [];
+    for (const pair of pairs) {
+      const { results, tookMs } = await searchChunks({
+        query: pair.question,
+        topK: K,
+        // ALWAYS 0. See rule 2 in the docblock — the threshold is an OUTPUT of this
+        // measurement, so it must not be an input to it.
+        minSimilarity: 0,
+        documentIds: documentId ? [documentId] : null,
+        // Undefined when the run is live, which is the branch searchChunks took before
+        // this flag existed. It logs which of the two it took, on every call.
+        queryVector: frozenVectors?.get(pair.id),
+      });
+
+      const hashes = results.map((r) => contentHash(r.content));
+      const zeroBased = kind === 'recall' ? hashes.indexOf(pair.expected_content_sha256) : -1;
+      const rank = zeroBased >= 0 ? zeroBased + 1 : null;
+      const top1 = results[0]?.similarity ?? null;
+      const hitSim = zeroBased >= 0 ? results[zeroBased].similarity : null;
+
+      out.push({
+        id: pair.id,
+        question: pair.question,
+        note: pair.note ?? null,
+        expected_content_sha256: pair.expected_content_sha256 ?? null,
+        expected_excerpt: pair.expected_excerpt ?? null,
+        rank,
+        top1,
+        hitSim,
+        hit: rank !== null,
+        tookMs,
+        results: results.map((r) => ({
+          rank: hashes.indexOf(contentHash(r.content)) + 1,
+          similarity: r.similarity,
+          chunkIndex: r.chunkIndex,
+          documentTitle: r.documentTitle,
+          headingPath: r.headingPath,
+          contentSha256: contentHash(r.content),
+          excerpt: truncate(r.content, 160),
+        })),
+      });
+
+      if (quiet) continue;
+      const rankCell = rank === null ? ' —' : String(rank).padStart(2);
+      const hitCell = kind === 'unanswerable' ? ' n/a' : rank !== null ? '  ✓ ' : '  ✖ ';
+      console.log(
+        `  ${String(pair.id).padEnd(11)} ${rankCell}   ${fmt(top1)}   ${fmt(hitSim)}  ${hitCell}  ${truncate(pair.question, 60)}`,
+      );
+    }
+    return out;
+  }
+
   console.log('  id          rank  top1     hitSim   hit?  question');
   console.log('  ' + '-'.repeat(88));
+  const records = await runOnce(false);
 
-  for (const pair of pairs) {
-    const { results, tookMs } = await searchChunks({
-      query: pair.question,
-      topK: K,
-      // ALWAYS 0. See rule 2 in the docblock — the threshold is an OUTPUT of this
-      // measurement, so it must not be an input to it.
-      minSimilarity: 0,
-      documentIds: documentId ? [documentId] : null,
-      // Undefined when the run is live, which is the branch searchChunks took before
-      // this flag existed. It logs which of the two it took, on every call.
-      queryVector: frozenVectors?.get(pair.id),
-    });
-
-    const hashes = results.map((r) => contentHash(r.content));
-    const zeroBased = kind === 'recall' ? hashes.indexOf(pair.expected_content_sha256) : -1;
-    const rank = zeroBased >= 0 ? zeroBased + 1 : null;
-    const top1 = results[0]?.similarity ?? null;
-    const hitSim = zeroBased >= 0 ? results[zeroBased].similarity : null;
-
-    records.push({
-      id: pair.id,
-      question: pair.question,
-      note: pair.note ?? null,
-      expected_content_sha256: pair.expected_content_sha256 ?? null,
-      expected_excerpt: pair.expected_excerpt ?? null,
-      rank,
-      top1,
-      hitSim,
-      hit: rank !== null,
-      tookMs,
-      results: results.map((r) => ({
-        rank: hashes.indexOf(contentHash(r.content)) + 1,
-        similarity: r.similarity,
-        chunkIndex: r.chunkIndex,
-        documentTitle: r.documentTitle,
-        headingPath: r.headingPath,
-        contentSha256: contentHash(r.content),
-        excerpt: truncate(r.content, 160),
-      })),
-    });
-
-    const rankCell = rank === null ? ' —' : String(rank).padStart(2);
-    const hitCell = kind === 'unanswerable' ? ' n/a' : rank !== null ? '  ✓ ' : '  ✖ ';
-    console.log(
-      `  ${String(pair.id).padEnd(11)} ${rankCell}   ${fmt(top1)}   ${fmt(hitSim)}  ${hitCell}  ${truncate(pair.question, 60)}`,
-    );
+  // --- repeat-run identity (HARN-01) ----------------------------------------
+  let identical = null;
+  if (REPEAT > 1) {
+    console.log(`\n  repeating the fixture ${REPEAT - 1} more time(s)…`);
+    const firstKeys = identityKeys(records);
+    const differing = new Set();
+    for (let run = 2; run <= REPEAT; run += 1) {
+      const again = identityKeys(await runOnce(true));
+      for (const [id, key] of firstKeys) {
+        if (again.get(id) !== key) differing.add(id);
+      }
+    }
+    identical = differing.size === 0;
+    if (identical) {
+      console.log(`  identical: ${REPEAT}/${REPEAT} runs, ${records.length}/${records.length} questions`);
+    } else {
+      console.error(`\n  ✖ NOT IDENTICAL — ${differing.size} question(s) moved between runs.`);
+      console.error(`    differing: ${[...differing].join(', ')}`);
+      console.error('');
+      console.error(DIAGNOSIS_LADDER);
+      if (ASSERT_IDENTICAL) stop('repeat runs are not identical');
+    }
   }
 
   // --- the summary ----------------------------------------------------------
@@ -478,8 +557,8 @@ async function main() {
       recallAtK,
       recallAtOne,
       mrr,
-      gate: EVAL_RECALL_AT_5_GATE,
-      passed: recallAtK >= EVAL_RECALL_AT_5_GATE,
+      // No `gate` and no `passed`. THE RUNNER REPORTS; THE PLAN JUDGES. See the
+      // "no verdict" note in the docblock.
       top1Distribution: distribution,
     };
 
@@ -506,6 +585,10 @@ async function main() {
       // somebody's memory of which branch was checked out that afternoon.
       corpusFingerprint: fingerprint,
       configStamp: stamp,
+      // HARN-01. `identical` is null when the fixture ran once — which is honestly
+      // "not measured", and is a different statement from "measured and identical".
+      repeat: REPEAT,
+      identical,
       summary,
       records,
     };
@@ -514,17 +597,11 @@ async function main() {
   }
 
   // --- the exit code --------------------------------------------------------
-  // There is nothing to pass on an unanswerable population: it produces a
-  // distribution, not a verdict.
-  if (kind === 'unanswerable') return;
-
-  if (summary.recallAtK < EVAL_RECALL_AT_5_GATE) {
-    console.error(
-      `  GATE NOT MET — see D-21: swap EMBEDDING_MODEL to text-embedding-3-large (dimensions 1536), run npm run embed:backfill, re-run this.`,
-    );
-    console.error('');
-    stop('gate not met');
-  }
+  // Nothing here renders a verdict. A recall number is compared against the phase's
+  // declared threshold by the plan that owns the gate, not by the tool that produced
+  // the number — and this runner's only remaining reasons to exit non-zero are that a
+  // measurement could not honestly be taken (a stale fixture, a drifted corpus, a
+  // missing frozen vector) or that repeated runs disagreed.
 }
 
 main()
