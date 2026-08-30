@@ -56,7 +56,7 @@ Full phase details, success criteria and the dated annotations are in
 
 Plans:
 - [x] 05-01-PLAN.md — relocate every eval asset to eval/, label and freeze the 40, eval tenant, one-command corpus rebuild
-- [ ] 05-02-PLAN.md — frozen query-embedding cache, corpus fingerprint vs config stamp, repeat-run identity, tiebreak declared
+- [x] 05-02-PLAN.md — frozen query-embedding cache, corpus fingerprint vs config stamp, repeat-run identity, tiebreak declared
 - [ ] 05-03-PLAN.md — recall@10/@20 from one retrieval, hub histogram, McNemar/Wilson, eval:compare
 - [ ] 05-04-PLAN.md — platform capability probes, and the dated configuration search space (EVAL-02)
 - [ ] 05-05-PLAN.md — normalizeForLexical and the vendored Bulgarian stop-word list

@@ -15,9 +15,9 @@
 
 The instrument comes before the change. Every number in this milestone is unreadable without it, and v1.0 recorded an unexplained case of the same question producing a fluent wrong-document answer once and a refusal minutes later.
 
-- [ ] **HARN-01**: An evaluation run repeated N times on an unchanged corpus and unchanged code produces bit-identical results, compared on ranks and `content_hash` values rather than on floats or aggregates
-- [ ] **HARN-02**: Query embeddings are frozen in a committed cache, so an eval run does not depend on the embedding API returning identical vectors for identical input
-- [ ] **HARN-03**: A run asserts a corpus fingerprint before scoring and refuses to produce a number if the corpus has drifted
+- [x] **HARN-01**: An evaluation run repeated N times on an unchanged corpus and unchanged code produces bit-identical results, compared on ranks and `content_hash` values rather than on floats or aggregates
+- [x] **HARN-02**: Query embeddings are frozen in a committed cache, so an eval run does not depend on the embedding API returning identical vectors for identical input
+- [x] **HARN-03**: A run asserts a corpus fingerprint before scoring and refuses to produce a number if the corpus has drifted
 - [ ] **HARN-04**: Retrieval ordering has a deterministic secondary sort key, threaded through fusion, so rank ties cannot reorder between runs
 - [ ] **HARN-05**: `eval:compare` reports a named A/B comparison between two committed baseline result files
 - [ ] **HARN-06**: recall@10 and recall@20 are reported alongside recall@5, establishing whether a reranker fallback can possibly work

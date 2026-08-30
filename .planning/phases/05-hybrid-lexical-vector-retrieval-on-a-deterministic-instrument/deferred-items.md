@@ -25,6 +25,23 @@ one-line change to `CORPUS` whenever a later plan decides the unscoped fixtures 
 **Decide this in 05-06**, where the baseline is re-confirmed on the new instrument — that is the
 plan that first has to say which fixtures it is re-running.
 
+### The stamped fingerprint describes the DEFAULT tenant, not the eval tenant
+
+Every number in this phase so far — including the two 05-02 identity runs — was measured against
+`DEFAULT_TENANT_ID`, whose corpus is the live v1.0 one: **6 documents / 144 chunks**, fingerprint
+`474e2cc87853…`. That is what both fixtures are now stamped with, because it is the corpus the
+`0.600` / `0.550` baselines were taken on and re-baselining before re-confirming them would have
+destroyed the comparison this phase exists to make.
+
+`EVAL_TENANT_ID`'s rebuilt corpus is 4 documents / 138 chunks and has a **different** fingerprint.
+The moment a run is pointed at it, both fixtures must be re-stamped with `--write-fingerprint` and
+the baseline re-measured — the fingerprint gate will refuse to score until that happens, which is
+the mechanism working, not an obstacle.
+
+`eval-retrieval.mjs` has no `--tenant` flag; `searchChunks` takes the seam but the runner passes
+nothing. **Decide in 05-06** along with the 4-vs-6-document question above: they are the same
+decision seen from two sides.
+
 ### `npm run eval:seed` output is buried under pdf.js warnings
 
 Seeding three PDFs emits ~60 lines of `Warning: TypeError: Math.sumPrecise is not a function` and

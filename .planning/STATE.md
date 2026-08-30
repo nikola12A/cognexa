@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-08-30T17:12:40.655Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-08-30T17:29:04.682Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 
 **v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
 
@@ -136,6 +136,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 04 P08 | 13min | 3 tasks tasks | 5 files files |
 | Phase 04 P10 | 16min | 2 tasks | 3 files |
 | Phase 05 P01 | 13min | 3 tasks tasks | 54 files files |
+| Phase 05 P02 | 12min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -285,6 +286,11 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-FREEZE.md § 5: injection-bg-en.md STAYS in the frozen corpus and un-bg-08 / un-en-07 are excluded at the point of use instead. Every unanswerable population is therefore 7 BG and 6 EN, not 8 and 7 — a run reporting the larger counts has not applied the decision
 - [Phase 05]: EVAL-07 CLOSED: all 40 gate pairs carry question_type (prilojenie-6 11 concrete / 9 conceptual, niche 13 / 7; combined 24/16) with no question text changed. HARN-03 and HARN-07 stay open — the eval tenant is plumbed and populated but nothing has been measured against it, and no caller passes searchChunks a tenantId yet
 - [Phase 05]: The plan misnamed chat-ttft.mjs's fixture (chat-language-pairs.json); the script reads chat-unanswerable.json's answerable/unanswerable arrays, which chat-language-pairs.json does not have. Repointed to preserve behaviour, so that ONE acceptance criterion is deliberately unmet. Occurrences 13 and 14 of prescribed-prose-defeats-its-own-grep also appeared (embed/client.ts naming the tenant env var, the seed docblock naming the exit call it forbids) — both reworded, neither grep weakened
+- [Phase 05]: Both eval fixtures are stamped with the DEFAULT tenant's corpus fingerprint (6 documents / 144 chunks, 474e2cc87853...), NOT the eval tenant's rebuilt 4 / 138 — the 0.600 / 0.550 baselines were taken on the live corpus and re-baselining before HARN-07 re-confirms them would have destroyed the comparison. Pointing a run at EVAL_TENANT_ID will trip the fingerprint gate, correctly; 05-06 owns that decision
+- [Phase 05]: HARN-02 proved by breaking the live path, not by inspection: a full scoring run with a deliberately invalid OPENAI_API_KEY and --frozen reproduced recall@5 0.600 / MRR 0.337 exactly. A single fall-through to a live embed would have died on a 401. The frozen cache is therefore a faithful stand-in for the live embed, not a new measurement wearing the old one's name
+- [Phase 05]: The corpus fingerprint (halts) and the config stamp (records) are separate functions on purpose — a fingerprint that halted on RRF_K 60->50 would make the 05-05..05-10 tuning loop unusable and somebody would disable it. hnswEfSearch is READ from pg_proc.proconfig on every run, never written as a constant, so a redeploy of match_chunks without its SET clause is visible instead of silent
+- [Phase 05]: eval-retrieval.mjs no longer renders a verdict: the recall-vs-gate comparison, the non-zero exit and the message instructing a swap to the ruled-out larger embedding model are all DELETED. EVAL_RECALL_AT_5_GATE = 0.8 stays in config.ts untouched and is now referenced by nothing in the runner — 05-04 declares the v1.1 gate and 05-15 renders the verdict
+- [Phase 05]: HARN-04 left PENDING on purpose after 05-02 (tenth instance of the primitives-then-observability precedent): RETRIEVAL_TIEBREAK = 'document_id, chunk_index' is declared, documented and stamped into every results file, but no SQL ordering site applies it and none can until the fusion function exists. The requirement's own wording is 'threaded through fusion'. It closes in 05-10 at THREE ordering sites
 
 ### Pending Todos
 
@@ -345,8 +351,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-30T17:12:26.022Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-08-30T17:28:48.305Z
+Stopped at: Completed 05-02-PLAN.md
 
 **2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
 files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:
