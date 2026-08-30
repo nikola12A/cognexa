@@ -50,3 +50,36 @@ and the character counts match the v1.0 record exactly — but the script's own 
 hard to find without `2>/dev/null`. The same filter `scripts/retrieval-verify.mjs` applies to
 `MaxListenersExceededWarning` would work here. Cosmetic; not fixed because it is not this plan's
 task and swallowing warnings from an extraction library is a decision worth making deliberately.
+
+### `eval:compare`'s per-document subgroup is a FIXTURE-level label, not a per-question one
+
+One `eval:retrieval --json` file is one fixture scoped to one document, so `eval-compare.mjs`
+takes the document group from the file's own `documentTitle ?? corpus`. That is exact today and
+gives one document row per comparison.
+
+It stops being exact the moment anything produces a **combined 40-question file** spanning both
+`prilojenie-6` and the НАП document — which is what the milestone gate is actually scored on.
+At that point the by-document `b`/`c` split silently becomes one group of 40 and the
+"a change that helps parliamentary legalese and hurts tax prose" check (05-RESEARCH § 6.4) stops
+covering anything, without erroring.
+
+The fix is small and belongs wherever the combined file is first produced: put the target
+document on each record (the runner knows it — it resolves `documentId` from
+`fixture.document_title` before the loop) and have the compare tool prefer the record-level label
+over the file-level one. **Decide in 05-13**, which owns the first real before/after.
+
+### The reranker ceiling is 0.300 / 0.350, measured — FUSE-08 is not pre-empted
+
+First measurement of `recall@20 - recall@5`, on the frozen vectors and the v1.0 corpus:
+prilojenie-6 **0.300** (6 of 20 questions retrieved but ranked 6-20), niche **0.350** (7 of 20).
+HARN-06 existed to find out whether it is 0, in which case D-13 applies immediately and a
+reranker session is wasted. It is not 0. Recorded here rather than acted on: this plan reports,
+and 05-13/05-14 decide.
+
+### Measured and not yet acted on: the niche document's conceptual subgroup is 0.143
+
+`eval-bg-niche` splits **concrete 13 @ 0.769 / conceptual 7 @ 0.143** — one hit in seven. The
+prilojenie-6 split is far flatter (0.636 / 0.556). The v1.0 claim that "misses cluster on
+conceptual" is therefore not uniform across documents; on the НАП document it is close to total.
+The conceptual subgroup is 7 questions, below the >= 10 threshold the non-regression clause uses,
+so it cannot block — worth knowing before anyone reads a conceptual improvement there as signal.
