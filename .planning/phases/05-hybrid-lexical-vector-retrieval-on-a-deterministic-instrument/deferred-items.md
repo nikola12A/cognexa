@@ -83,3 +83,21 @@ prilojenie-6 split is far flatter (0.636 / 0.556). The v1.0 claim that "misses c
 conceptual" is therefore not uniform across documents; on the НАП document it is close to total.
 The conceptual subgroup is 7 questions, below the >= 10 threshold the non-regression clause uses,
 so it cannot block — worth knowing before anyone reads a conceptual improvement there as signal.
+
+### `pgroonga` and `pg_trgm` are installed on the hosted project and no migration declares them
+
+`npm run probes:platform` (05-04 task 1) ran `create extension if not exists pgroonga with schema
+extensions` and the same for `pg_trgm`, both of which succeeded. P3 was taken **before** those two
+statements and recorded `installed_version: null` for each, so the probe output itself is the proof
+that the run installed them.
+
+That is real schema drift: `supabase/migrations/` contains no `create extension` for either, so a
+replay from zero would produce a database the hosted project no longer matches. It is deliberate —
+the probes exist to find out whether the extensions can be created at all, and the answer is only
+obtainable by creating them — but it must not survive unnoticed.
+
+Reconcile it in the migration that adopts whichever arm wins LEX-05 (plans 05-07 / 05-09): that
+migration should carry the `create extension if not exists` for the arm it uses, and the losing
+arm's extension should either be dropped or have its presence declared. `db-verify.mjs` is the
+natural place to assert the final state. **Not fixed here: 05-04 writes no migration and touches
+nothing under `supabase/`.**
