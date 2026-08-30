@@ -66,7 +66,7 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 - [ ] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
 - [ ] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
 - [ ] **EVAL-06**: Every hit is attributed to the lexical arm, the vector arm or fusion-only, so the mechanism choice rests on data
-- [ ] **EVAL-07**: The 40-question fixture set is **frozen for the milestone** — not expanded, reworded or replaced mid-flight, because it is the only valid before/after instrument
+- [x] **EVAL-07**: The 40-question fixture set is **frozen for the milestone** — not expanded, reworded or replaced mid-flight, because it is the only valid before/after instrument
 
 ### Per-Client Document Scoping
 

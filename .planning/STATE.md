@@ -2,16 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
-status: completed
-stopped_at: Phase 5 planned — 15 plans, awaiting execution
-last_updated: "2026-08-28T00:00:00.000Z"
-last_activity: 2026-08-28 — Phase 5 planned: 15 PLAN.md files in 13 waves, 34/34 requirements covered, plan-checker PASSED
+status: Ready to execute
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-08-30T17:12:40.655Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
 ---
 
 # Project State
@@ -21,82 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Milestone v1.1 Retrieval Quality & Client Scoping — Phase 5 planned, awaiting execution.
+**Current focus:** Phase 05 — hybrid-lexical-vector-retrieval-on-a-deterministic-instrument
 
 ## Current Position
 
-Phase: 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument (planned, not started)
-Plan: 05-01 next (wave 1 of 13)
-Status: 15 plans written and verified; execution not begun
-Last activity: 2026-08-26 — ROADMAP.md written for v1.1; REQUIREMENTS.md traceability populated, 49/49 mapped
-Progress: [--------------------] 0% (0/2 phases)
-
-**v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
-
-- **Phase 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument** (34 requirements:
-  HARN-01…07, LEX-01…07, FUSE-01…09, REFUSE-01…04, EVAL-01…07). Gated at **recall@5 ≥ 0.75** on the
-  frozen 40 questions, reported as `N/40` with `b`/`c` discordant pairs, a McNemar p-value and the count
-  of configurations tried — never as a bare 0.750 — and **blocked additionally by a held-out set of ≥20
-  new Bulgarian questions authored after implementation freeze and run exactly once.**
-
-- **Phase 6 — Per-Client Document Scoping** (15 requirements: SCOPE-01…15). Closes with the Phase 5
-  fixtures re-run, because shared documents compete for the same top-k slots.
-
-**Phase 5 has a hard internal sequence and it is not a preference.** (1) harness → (2) **baseline
-re-confirmed on the new instrument, which blocks every retrieval change** → (3) lexical arm measured
-alone and past its positive control → (4) RRF fusion in SQL + refusal-signal measurement → (5) freeze,
-then author the held-out set, then gate. A plan order that violates this makes the phase's own numbers
-unreadable. `EVAL-02` (the declared configuration search space) is written at step 2, before any
-retrieval code exists, so it cannot be retrofitted; `EVAL-03` cannot be an early task, because a
-held-out set authored before freeze is not held out.
-
-**Two roadmap decisions recorded rather than applied silently:**
-
-1. **Phase count stayed at two.** Splitting the deterministic harness into its own phase was considered
-   (34 requirements exceeds anything v1.0 carried, and a phase boundary enforces "instrument before
-   change" harder than a plan boundary). It was **not** done, because the user decided this explicitly at
-   milestone definition on 2026-08-25: *the harness is the first plan of Phase 5, not a separate phase.*
-   The ordering a split would have protected lives in the Hard internal sequence instead.
-
-2. **`SCOPE-14` (client_id by join vs denormalised onto `chunks`) is left open on purpose.**
-   `research/STACK.md` and `research/ARCHITECTURE.md` reach opposite conclusions and both name the same
-   decider: an `explain (analyze, buffers)` probe against a seeded multi-client fixture. The roadmap
-   places that probe **before** the migration shape is committed and picks neither side. It is cheap
-   enough to run during Phase 5 step 2.
-
-**Wording constraint, load-bearing.** The mechanism is **"hybrid lexical + vector, fused with RRF."** The
-extension that would provide true term-frequency-saturated ranking (`pg_search` / ParadeDB) is absent from
-Supabase's build manifest and is not installable, so naming that algorithm in a plan, a commit message or
-outreach copy promises what the platform cannot deliver. See REQUIREMENTS.md § Wording note.
-
-**`REFUSE-04` has two passing outcomes, by design.** Gate 1 firing on real unanswerable questions without
-calling the model, **or** `CHAT-04` recorded as honestly unmet with the measured distributions as evidence.
-A success criterion that could only be met by the gate firing would silently delete the second half of the
-requirement. Phase 3 closed `gate: fail — accept`; that precedent stands.
-
-Everything platform-shaped — auth, RLS, session-derived `tenant_id`, persisted conversations, the
-background worker — is **deferred until a real paying accountant has used the product.** This is a
-deliberate inversion of the user's previous project's failure (built first, sold later), not an oversight.
-
-**Business trigger, stated explicitly by the user:** the day Phase 6 deploys to production and passes
-measurement, the outreach emails to accounting firms go out. The prospect list is already built; the
-demo video and email copy proceed in parallel with the build.
-
-**v1.0 RAG MVP — SHIPPED AND ARCHIVED 2026-08-24.** 4 phases, 26 plans, 67 tasks, 173 commits over 17 days.
-39 / 41 v1 requirements complete.
-
-- Milestone summary, known gaps and key decisions: `.planning/MILESTONES.md`
-- Archived roadmap and requirements: `.planning/milestones/v1.0-ROADMAP.md`, `.planning/milestones/v1.0-REQUIREMENTS.md`
-- Lessons carried forward: `.planning/RETROSPECTIVE.md`
-
-Phase 4 closed on `gate: pass` (04-RESULTS.md §8) — the FIRST phase in this project to close on a pass;
-Phase 3 closed `fail — accept`. All five criteria measured on the deployed preview, human UAT 15 pass /
-0 blocking / 1 not reachable. **The pass is on the criteria as written: retrieval did not improve, and
-was never this phase's gate.**
-
-**Two requirements ship unmet and accepted** — `EMB-07` (Bulgarian recall@5 0.600 / 0.550 vs a gate of
-0.8) and `CHAT-04` (refusal works 6/6, but via the model's own abstention marker, so the "never call the
-model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHAT-04` as `REFUSE-04`.
+Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
+Plan: 2 of 15
 
 ## Performance Metrics
 
@@ -140,6 +68,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 04 P07 | 6min | 3 tasks | 6 files |
 | Phase 04 P08 | 13min | 3 tasks tasks | 5 files files |
 | Phase 04 P10 | 16min | 2 tasks | 3 files |
+| Phase 05 P01 | 13min | 3 tasks tasks | 54 files files |
 
 ## Accumulated Context
 
@@ -285,6 +214,10 @@ Recent decisions affecting current work:
 - [Phase 04]: MEASURED — scoped recall is immune to corpus growth (bit-identical at 143 chunks) while EVERY unscoped fixture fell (EN→BG 0.600→0.300, EN→EN 0.750→0.500). Direct evidence for per-client document scoping in Milestone 2, and a rule: no unscoped recall figure may be carried across a corpus change
 - [Phase 04]: MEASURED — the Phase 3 negative population is contaminated **by our own committed fixture**. `injection-bg-en.md` states a ten-year retention period, making `un-bg-08` and `un-en-07` answerable; max(EN unanswerable) went 0.2714 → 0.5214, above the highest EN answerable top-1. `MIN_SIMILARITY = 0.16`'s English calibration is VOID. Gate 2 is now the only net in BOTH languages, not just Bulgarian
 - [Phase 04]: **CHAT-04 deliberately NOT ticked at a passing gate.** 6/6 refused in both languages, but all six via gate 2 — gate 1 fired 0/6 on real questions in either language and exists only as a synthetic control. "Does not call the model at all" describes a branch that works and that nothing reaches
+- [Phase 05]: The corpus PDFs were NOT in git — prilojenie-6.pdf was gitignored and MAP_Guidance_BG.pdf / p516.pdf existed ONLY as Supabase Storage objects, the exact single point of failure D-01 was written to remove on a database already found empty once. Recovered from Storage and committed to eval/corpus/; the prilojenie-6.pdf Storage copy is byte-identical (sha256 99f67e6d...51bbbe) to the local copy that produced the v1.0 baseline, and the rebuild reproduces the v1.0 per-document chunk counts exactly (55/42/35/6)
+- [Phase 05]: 05-FREEZE.md § 5: injection-bg-en.md STAYS in the frozen corpus and un-bg-08 / un-en-07 are excluded at the point of use instead. Every unanswerable population is therefore 7 BG and 6 EN, not 8 and 7 — a run reporting the larger counts has not applied the decision
+- [Phase 05]: EVAL-07 CLOSED: all 40 gate pairs carry question_type (prilojenie-6 11 concrete / 9 conceptual, niche 13 / 7; combined 24/16) with no question text changed. HARN-03 and HARN-07 stay open — the eval tenant is plumbed and populated but nothing has been measured against it, and no caller passes searchChunks a tenantId yet
+- [Phase 05]: The plan misnamed chat-ttft.mjs's fixture (chat-language-pairs.json); the script reads chat-unanswerable.json's answerable/unanswerable arrays, which chat-language-pairs.json does not have. Repointed to preserve behaviour, so that ONE acceptance criterion is deliberately unmet. Occurrences 13 and 14 of prescribed-prose-defeats-its-own-grep also appeared (embed/client.ts naming the tenant env var, the seed docblock naming the exit call it forbids) — both reworded, neither grep weakened
 
 ### Pending Todos
 
@@ -345,8 +278,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28 (resumed)
-Stopped at: Phase 5 PLANNED — 15 plans committed at `f374582`, execution not started
+Last session: 2026-08-30T17:12:26.022Z
+Stopped at: Completed 05-01-PLAN.md
 
 **2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
 files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:
@@ -381,7 +314,7 @@ requirement→section map at the top.
 RETROSPECTIVE.md written, tagged `v1.0`. On 2026-08-25 `master` and the `v1.0` tag were pushed to
 `origin` — 81 commits that had never left the machine, including the whole of Phase 4. `origin/master`
 is now `ab1012f` with 0 unpushed commits.
-Resume file: .planning/phases/05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument/05-CONTEXT.md
+Resume file: None
 
 **One loose end, deliberately left:** local `gsd/phase-4` diverges from `origin/gsd/phase-4` because the
 archive commit's message was amended. `master` carries everything that branch had, so the remote branch
