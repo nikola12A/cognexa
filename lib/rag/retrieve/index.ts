@@ -29,7 +29,8 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   console.log('[SEARCH] tenant', tenantId, opts.tenantId ? '(explicit)' : '(default)');
 
   // D-07: normalised, no heading prefix. Same representation as the corpus.
-  const vector = await embedQuery(opts.query);
+  const vector = opts.queryVector ?? (await embedQuery(opts.query));
+  console.log('[SEARCH] vector', opts.queryVector ? 'frozen' : 'live');
   if (vector.length !== EMBEDDING_DIMS) {
     console.error('[EMBEDDING] query vector dims', vector.length, 'expected', EMBEDDING_DIMS);
     throw new RagError('EMBEDDING', MESSAGES.embeddingFailed);

@@ -34,6 +34,9 @@ export type SearchOptions = {
    * inherits a deliberate difference rather than an optional field it has to tighten.
    */
   tenantId?: string;
+  /** Evaluation-only bypass of the embedding call (HARN-02). Production NEVER sets it.
+   *  `query` stays required because the lexical arm needs the raw text. */
+  queryVector?: number[];
 };
 
 export type SearchResult = {

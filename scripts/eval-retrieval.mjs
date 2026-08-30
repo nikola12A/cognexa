@@ -89,6 +89,7 @@ import {
 import { listDocuments } from '../lib/rag/store/documents.ts';
 import { findExistingContentHashes } from '../lib/rag/store/chunks.ts';
 import { searchChunks } from '../lib/rag/retrieve/index.ts';
+import { loadFrozenVectors, resolveFrozenPairs } from './eval-freeze-queries.mjs';
 
 const REQUIRED_ENV = [
   'OPENAI_API_KEY',
@@ -118,9 +119,16 @@ const JSON_OUT = flag('--json');
  * It also spends nothing at OpenAI.
  */
 const PREFLIGHT_ONLY = argv.includes('--preflight-only');
+/**
+ * HARN-02. Path to the committed query-vector cache. When set, every question's
+ * vector is read from that file and NOTHING in this run reaches the embeddings API,
+ * so a repeated run cannot differ because the query side moved. When absent the run
+ * behaves exactly as it did before and says so in its own header.
+ */
+const FROZEN = flag('--frozen');
 
 const USAGE =
-  'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only]';
+  'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only] [--frozen <cache.json>]';
 
 /**
  * Refusals never call process.exit().
@@ -261,8 +269,22 @@ async function main() {
       console.error('');
       stop('fixture is stale');
     }
-    console.log(`  preflight  OK — all ${pairs.length} expected chunks resolve to real rows\n`);
+    console.log(`  preflight  OK — all ${pairs.length} expected chunks resolve to real rows`);
   }
+
+  // --- the frozen query vectors (HARN-02) -----------------------------------
+  // Resolved for EVERY pair before the first search, so a cache that is missing one
+  // question stops the run at zero cost instead of at question fifteen. Both loaders
+  // throw named errors; neither falls back to a live embed.
+  let frozenVectors = null;
+  if (FROZEN) {
+    const cache = loadFrozenVectors(FROZEN);
+    frozenVectors = resolveFrozenPairs(cache, pairs);
+    console.log(`  frozen: ${frozenVectors.size}/${pairs.length}  — ${FROZEN}`);
+  } else {
+    console.log('  frozen: off (live embeddings)');
+  }
+  console.log('');
 
   if (PREFLIGHT_ONLY) {
     console.log('  --preflight-only: the fixture is valid. Nothing was scored, nothing was spent.\n');
@@ -284,6 +306,9 @@ async function main() {
       // measurement, so it must not be an input to it.
       minSimilarity: 0,
       documentIds: documentId ? [documentId] : null,
+      // Undefined when the run is live, which is the branch searchChunks took before
+      // this flag existed. It logs which of the two it took, on every call.
+      queryVector: frozenVectors?.get(pair.id),
     });
 
     const hashes = results.map((r) => contentHash(r.content));
