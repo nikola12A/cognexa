@@ -101,3 +101,16 @@ migration should carry the `create extension if not exists` for the arm it uses,
 arm's extension should either be dropped or have its presence declared. `db-verify.mjs` is the
 natural place to assert the final state. **Not fixed here: 05-04 writes no migration and touches
 nothing under `supabase/`.**
+
+### REQUIREMENTS.md's traceability table says `Pending` for every one of its 49 rows
+
+The checkbox list at the top of `.planning/REQUIREMENTS.md` is maintained correctly — HARN-01,
+-02, -03, -05, -06, EVAL-05, EVAL-07 and now EVAL-02 are all `[x]`. The **traceability table**
+further down carries a `Status` column, and `grep -oE "\| (Pending|Complete|In Progress) \|"`
+returns **49 × Pending** and nothing else. `requirements mark-complete` ticks the checkbox and
+leaves the table row alone.
+
+So the two halves of the same file disagree, and the table is the half a reader scans when asking
+"what is actually done in Phase 5?". Not caused by this plan and not fixed by it (05-04 changed
+one requirement; rewriting 49 rows is a different edit). Worth doing in one pass — most cheaply at
+05-15, where the phase's requirement state is being stated for the record anyway.

@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-08-30T17:44:45.864Z"
+stopped_at: Completed 05-04-PLAN.md
+last_updated: "2026-08-30T17:55:36.220Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 
 **v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
 
@@ -138,6 +138,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P01 | 13min | 3 tasks tasks | 54 files files |
 | Phase 05 P02 | 12min | 3 tasks | 12 files |
 | Phase 05 P03 | 27min | 3 tasks tasks | 7 files files |
+| Phase 05 P04 | 9min | 2 tasks tasks | 6 files files |
 
 ## Accumulated Context
 
@@ -297,6 +298,10 @@ Recent decisions affecting current work:
 - [Phase 05]: MEASURED and new: eval-bg-niche splits concrete 13 @ 0.769 / conceptual 7 @ 0.143 — one hit in seven on the conceptual half of the NAP document. prilojenie-6 is far flatter (0.636 / 0.556). The v1.0 claim that misses cluster on conceptual is NOT uniform across documents. The niche conceptual subgroup is 7 questions, below the >=10 threshold the non-regression clause uses, so the weakest measured half of the corpus is the half the rule cannot protect
 - [Phase 05]: mrr keeps its depth-5 truncated definition and mrrAt20 is a NEW field — redefining mrr at depth 20 would have produced 0.373 under the same name as v1.0's 0.337, and the next reader would have seen a 0.036 improvement that is entirely a harness artefact. Same rule applied to the config stamp, which now records topK 20 (the depth searched) rather than the requested --k, or a 05-02 and a 05-03 baseline would compare as 'config stamp: identical in every field' across a genuinely different retrieval
 - [Phase 05]: EVAL-01 left PENDING after 05-03 despite being in the plan's frontmatter — the reporting machinery exists and is unit-tested against the values PITFALLS.md computed, but no gate result has been produced to report and the requirement is about how the RESULT is stated. Closes in 05-15. Tenth-plus instance of the primitives-then-observability precedent. EVAL-04's tooling (the subgroup block, the non-regression clause) also lands here and closes in 05-13
+- [Phase 05]: 05-04 MEASURED, and the phase's one genuinely open platform question went the good way: PGroonga DOES bigram-split Cyrillic on the default TokenBigram — 44 tokens for 'договорът за възлагане на обществена поръчка', 33 of them overlapping two-character Cyrillic pairs (до/ог/го/ов/во). Research rated this MEDIUM because Groonga's docs give Japanese as their only worked example and never name Cyrillic. The fallback tokeniser was never needed. LEX-05's third arm stays alive for its time-boxed session; it is NOT thereby the winner, and it still costs one configuration whether it wins or loses
+- [Phase 05]: 05-04 MEASURED: pgvector extversion = 0.8.2 on the hosted project (read, not assumed), Postgres 17.6. >= 0.8.0 means hnsw.iterative_scan EXISTS here — Phase 5 still leaves it unset, but Phase 6 has the option rather than having to plan around its absence. P1 returned 29 text-search configurations including russian and serbian and NO bulgarian; the Bulgarian dictionary branch is closed by F0000 naming the exact file it tried to open (/usr/lib/postgresql/share/postgresql/tsearch_data/bg_bg.dict); pg_trgm on Cyrillic gives 8 hashed trigrams and strict_word_similarity = 1 at the documented 0.5 threshold
+- [Phase 05]: 05-04: the probe run INSTALLED pgroonga (3.2.5) and pg_trgm (1.6) on the hosted project — P3 was deliberately read BEFORE P5/P6 and recorded installed_version null for both, so the same run carries the before-state and the proof it changed. No migration declares either, which is real schema drift; recorded in deferred-items.md rather than reverted, because dropping them would discard the capability the next three plans measure. Reconciled by the LEX-05 migration in 05-07/05-09. unaccent was NOT installed and must not be: two Cyrillic rules, Ё→Е and ё→е, and ё is not a Bulgarian letter
+- [Phase 05]: 05-04: EVAL-02 CLOSED — 05-SEARCH-SPACE.md is dated **Declared: 2026-08-30** and committed at 5d582e7, before lib/rag/text/lexical.ts or supabase/migrations/0002* exist at all (checkable with git log, not asserted). m <= 5 recall@5 measurements for the whole phase; 3 mechanisms x 3 truncation N x 2 bitmasks = 18 reachable, 13 of them scored on MRR/recall@10 only. Twelve knobs: 4 IN THE SPACE, 8 FIXED, and anything unlisted is FIXED by omission. ts_rank_cd bitmask 0 FORBIDDEN. EVAL_RECALL_AT_5_GATE = 0.8 named as stale and explicitly NOT lowered. eval/baselines/gate-runs.md opens append-only with zero rows: a gate run that is not logged did not happen
 
 ### Pending Todos
 
@@ -357,8 +362,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-30T17:44:28.857Z
-Stopped at: Completed 05-03-PLAN.md
+Last session: 2026-08-30T17:55:14.354Z
+Stopped at: Completed 05-04-PLAN.md
 
 **2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
 files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:

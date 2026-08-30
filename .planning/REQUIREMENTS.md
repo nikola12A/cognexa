@@ -61,7 +61,7 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 `research/PITFALLS.md` computed, rather than asserted, that recall@5 ≥ 0.75 on 40 questions is a fragile instrument: one question is worth 2.5 points, the before/after confidence intervals overlap substantially, and a system whose true recall is 0.625 passes the gate 76% of the time if 20 configurations are tried. These requirements are the defence.
 
 - [ ] **EVAL-01**: The gate result is reported as `N/40` with the discordant-pair counts (miss→hit `b`, hit→miss `c`) and the McNemar p-value — never as a bare `0.750`
-- [ ] **EVAL-02**: The configuration search space is declared **in writing before the first gate run**, and every gate re-run is logged with its configuration and date, so the number of configurations tried is a known quantity rather than a forgotten one
+- [x] **EVAL-02**: The configuration search space is declared **in writing before the first gate run**, and every gate re-run is logged with its configuration and date, so the number of configurations tried is a known quantity rather than a forgotten one
 - [ ] **EVAL-03**: **A held-out set of at least 20 new Bulgarian questions, authored after the implementation is frozen and reviewed by the user, is run exactly once — and it BLOCKS the phase gate.** This is the only defence that works at this sample size
 - [ ] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
 - [x] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
