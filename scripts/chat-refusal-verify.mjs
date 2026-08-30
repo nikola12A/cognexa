@@ -99,7 +99,7 @@ const NO_SUCH_DOCUMENT_ID = '00000000-0000-4000-8000-0000000000ff';
 const KEYLESS_GENERATION_BODY = /за отговори \(OPENAI_API_KEY\)/;
 
 const FIXTURE_URL = new URL(
-  '../.planning/phases/04-rag-chat-citations-the-refusal-gate/eval/chat-unanswerable.json',
+  '../eval/fixtures/chat-unanswerable.json',
   import.meta.url,
 );
 

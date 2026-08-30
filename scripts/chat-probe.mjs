@@ -76,7 +76,7 @@ const JSON_OUT = flag('--json');
 const REQUEST_TIMEOUT_MS = 180_000;
 
 const DEFAULT_FIXTURE = new URL(
-  '../.planning/phases/04-rag-chat-citations-the-refusal-gate/eval/chat-language-pairs.json',
+  '../eval/fixtures/chat-language-pairs.json',
   import.meta.url,
 );
 const FIXTURE = flag('--fixture');

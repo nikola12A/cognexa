@@ -80,7 +80,7 @@ const REQUEST_TIMEOUT_MS = 120_000;
 const TTFT_CRITERION_MS = 2000;
 
 const FIXTURE_URL = new URL(
-  '../.planning/phases/04-rag-chat-citations-the-refusal-gate/eval/chat-unanswerable.json',
+  '../eval/fixtures/chat-unanswerable.json',
   import.meta.url,
 );
 
