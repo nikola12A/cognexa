@@ -179,6 +179,22 @@ export const EVAL_RECALL_AT_5_GATE = 0.8;
  *  the reciprocal-rank sum produces genuine exact ties constantly. */
 export const RETRIEVAL_TIEBREAK = 'document_id, chunk_index' as const;
 
+/** HARN-06. Every scored run retrieves this many candidates ONCE and slices the same
+ *  list for the 1/5/10/20 cutoffs, so the metrics are nested by construction. Three
+ *  separate searches under an approximate index need not be nested, and once fusion
+ *  exists an arm depth derived from `match_count` would make the 5 and 20 figures
+ *  describe two different retrieval systems: Supabase's reference recipe sizes each
+ *  arm `least(match_count, 30) * 2`, so the fused ranking at position 3 is not the
+ *  same ranking in a depth-5 run as in a depth-20 one. `--k` therefore chooses only
+ *  which cutoff is the HEADLINE; it never changes what is retrieved. */
+export const EVAL_REPORT_TOP_K = 20;
+
+/** HARN-06. The cutoffs every scored run reports, sliced from the one result list
+ *  above. `recall@20 - recall@5` is the reranker's ceiling — the whole reason @10 and
+ *  @20 are measured at all. A ceiling of 0 means FUSE-08 cannot recover anything and
+ *  D-13 applies without spending a session finding that out. */
+export const EVAL_RECALL_CUTOFFS = [1, 5, 10, 20] as const;
+
 // ============================================================================
 // Phase 4 — Chat, citations & the refusal gate
 // (project rule: no call site may inline any of these values)

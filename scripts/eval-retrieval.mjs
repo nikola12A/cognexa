@@ -7,11 +7,12 @@
  *   npm run eval:retrieval -- <fixture.json> --frozen eval/cache/query-embeddings.json
  *   npm run eval:retrieval -- <fixture.json> --frozen <cache> --repeat 3 --assert-identical
  *
- * It reports recall@k, recall@1, MRR and the top-1 similarity distribution for one
+ * It reports recall@1/@5/@10/@20, the reranker ceiling, MRR, the concrete/conceptual
+ * subgroup split, the hub-chunk histogram and the top-1 similarity distribution for one
  * fixture. It is a MEASUREMENT, not a test suite: its output is a number that gets
  * written into a committed file, and the phase closes on that number.
  *
- * Four design rules keep the number meaningful.
+ * Five design rules keep the number meaningful.
  *
  * 1. THE KEY IS `content_hash`, NEVER a row uuid. `replaceChunks` deletes and
  *    re-inserts with fresh uuids on every reprocess, and the D-21 model swap triggers
@@ -35,6 +36,13 @@
  *    having executed and reverted it in v1.0. A tool that recommends a known-wrong fix
  *    at the exact moment somebody is under gate pressure is worse than a silent one.
  *    The threshold constant still lives in config.ts, untouched and unreferenced here.
+ *
+ * 5. ONE RETRIEVAL PER QUESTION, SLICED. Added in 05-03 (HARN-06). Every scored run
+ *    fetches EVAL_REPORT_TOP_K candidates once and every cutoff is a slice of that one
+ *    ordered list, so the figures are nested by construction. `--k` chooses the
+ *    headline cutoff and nothing else. Two searches at two depths are two retrieval
+ *    systems the moment an approximate index or a fusion arm depth is involved, and
+ *    "recall@5 = X, recall@20 = Y" would then be describing both of them at once.
  *
  * ---------------------------------------------------------------- fixture schema
  *
@@ -93,6 +101,8 @@ loadEnvLocal();
 import {
   EMBEDDING_DIMS,
   EMBEDDING_MODEL,
+  EVAL_RECALL_CUTOFFS,
+  EVAL_REPORT_TOP_K,
   EVAL_TOP_K,
 } from '../lib/rag/config.ts';
 import { listDocuments } from '../lib/rag/store/documents.ts';
@@ -101,6 +111,7 @@ import { searchChunks } from '../lib/rag/retrieve/index.ts';
 import { resolveTenantId } from '../lib/rag/tenant.ts';
 import { loadFrozenVectors, resolveFrozenPairs } from './eval-freeze-queries.mjs';
 import { configStamp, corpusFingerprint, diffParts, openDatabase } from './lib/fingerprint.mjs';
+import { hubHistogram } from './lib/stats.mjs';
 
 const REQUIRED_ENV = [
   'OPENAI_API_KEY',
@@ -121,6 +132,15 @@ function flag(name) {
 }
 
 const FIXTURE_PATH = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'));
+/**
+ * HARN-06. `--k` now chooses only which cutoff is the HEADLINE. It does NOT change
+ * what is retrieved: every scored run fetches `EVAL_REPORT_TOP_K` candidates once and
+ * the 1/5/10/20 figures are slices of that one ordered list. Before this, `--k 20`
+ * and `--k 5` were two different searches, and under an approximate index (and, from
+ * 05-10, under a fusion function whose arm depth would otherwise track the requested
+ * count) they are two different retrieval systems whose recalls cannot be compared or
+ * nested. Defaults to 5, which is the milestone's gate cutoff.
+ */
 const K = Number(flag('--k') ?? EVAL_TOP_K);
 const JSON_OUT = flag('--json');
 /**
@@ -263,6 +283,13 @@ async function main() {
 
   if (!FIXTURE_PATH) fail(`no fixture given.\n        ${USAGE}`);
   if (!Number.isInteger(K) || K < 1) fail(`--k must be a positive integer, got ${K}`);
+  if (K > EVAL_REPORT_TOP_K) {
+    fail(
+      `--k ${K} exceeds the retrieval depth (${EVAL_REPORT_TOP_K}). Raising the depth is a\n` +
+        '        change to what is measured, not to how it is reported: raise the constant in\n' +
+        '        lib/rag/config.ts, re-run every baseline, and record it as a re-baseline event.',
+    );
+  }
 
   const absolute = resolvePath(process.cwd(), FIXTURE_PATH);
   let fixture;
@@ -289,7 +316,10 @@ async function main() {
   db = await openDatabase();
   const fingerprint = await corpusFingerprint(db.sql, tenantId);
   const stamp = await configStamp(db.sql, {
-    topK: K,
+    // The depth actually searched, NOT the headline cutoff. The stamp records HOW the
+    // run searched; recording 5 while retrieving 20 would make every comparison of two
+    // baseline files read as "same configuration" across a real difference.
+    topK: EVAL_REPORT_TOP_K,
     // The runner always searches with the floor at 0 — see rule 2 in the docblock.
     minSimilarity: 0,
     evalTopK: EVAL_TOP_K,
@@ -305,7 +335,7 @@ async function main() {
   console.log(`  kind       ${kind}`);
   console.log(`  languages  ${pairLabel}`);
   console.log(`  pairs      ${pairs.length}`);
-  console.log(`  k          ${K}`);
+  console.log(`  k          ${K}  (headline cutoff; retrieval depth ${EVAL_REPORT_TOP_K})`);
   console.log(`  model      ${EMBEDDING_MODEL} @ ${EMBEDDING_DIMS} dims`);
   console.log(`  tenant     ${tenantId}`);
   console.log(
@@ -437,7 +467,8 @@ async function main() {
     for (const pair of pairs) {
       const { results, tookMs } = await searchChunks({
         query: pair.question,
-        topK: K,
+        // HARN-06. ONE retrieval, at the declared reporting depth, for every cutoff.
+        topK: EVAL_REPORT_TOP_K,
         // ALWAYS 0. See rule 2 in the docblock — the threshold is an OUTPUT of this
         // measurement, so it must not be an input to it.
         minSimilarity: 0,
@@ -459,10 +490,16 @@ async function main() {
         note: pair.note ?? null,
         expected_content_sha256: pair.expected_content_sha256 ?? null,
         expected_excerpt: pair.expected_excerpt ?? null,
+        // The rank within the FULL retrieved list (1..EVAL_REPORT_TOP_K), null if the
+        // expected chunk was not retrieved at all. Every cutoff downstream — here and
+        // in eval:compare — is derived from this one number, which is what makes the
+        // per-question hit/miss table EVAL-01 requires auditable at any cutoff.
         rank,
         top1,
         hitSim,
-        hit: rank !== null,
+        // At the HEADLINE cutoff, so this field keeps meaning what it meant before
+        // HARN-06 widened the retrieval. `rank` is the field to reason from.
+        hit: rank !== null && rank <= K,
         tookMs,
         results: results.map((r) => ({
           rank: hashes.indexOf(contentHash(r.content)) + 1,
@@ -477,7 +514,11 @@ async function main() {
 
       if (quiet) continue;
       const rankCell = rank === null ? ' —' : String(rank).padStart(2);
-      const hitCell = kind === 'unanswerable' ? ' n/a' : rank !== null ? '  ✓ ' : '  ✖ ';
+      // Three states, not two. `~` is "retrieved, but below the headline cutoff" — the
+      // exact population a reranker could recover, so seeing it per question is what
+      // makes the aggregate reranker ceiling below readable rather than merely printed.
+      const hitCell =
+        kind === 'unanswerable' ? ' n/a' : rank === null ? '  ✖ ' : rank <= K ? '  ✓ ' : '  ~ ';
       console.log(
         `  ${String(pair.id).padEnd(11)} ${rankCell}   ${fmt(top1)}   ${fmt(hitSim)}  ${hitCell}  ${truncate(pair.question, 60)}`,
       );
@@ -523,6 +564,25 @@ async function main() {
     max: top1s[top1s.length - 1] ?? null,
   };
 
+  // EVAL-05. Computed for EVERY scored run, answerable or not, and at the headline
+  // cutoff — the concentration of top-k slots on a handful of chunks caps recall no
+  // matter what else improves, and reporting it before and after is how you find out
+  // which lever moved it rather than guessing.
+  const hubs = hubHistogram(records, K);
+
+  function printHubs() {
+    console.log(`  hub chunks (top-${K} slots over ${records.length} questions)`);
+    if (hubs.length === 0) {
+      console.log('    (none — no result carried a content hash)');
+      return;
+    }
+    hubs.forEach((h, i) => {
+      const title = h.documentTitle ?? '—';
+      const idx = h.chunkIndex === null ? '—' : `#${h.chunkIndex}`;
+      console.log(`    ${i + 1}. ${title} ${idx}  x${h.count}   ${truncate(h.excerpt ?? '', 70)}`);
+    });
+  }
+
   console.log('');
   let summary;
 
@@ -531,40 +591,126 @@ async function main() {
       kind,
       pairs: pairs.length,
       k: K,
+      reportTopK: EVAL_REPORT_TOP_K,
       model: EMBEDDING_MODEL,
       dims: EMBEDDING_DIMS,
       top1Distribution: distribution,
+      hubHistogram: hubs,
     };
     console.log('  top-1 similarity distribution');
     console.log(`    min ${fmt(distribution.min)}  p25 ${fmt(distribution.p25)}  median ${fmt(distribution.median)}  p75 ${fmt(distribution.p75)}  max ${fmt(distribution.max)}`);
     console.log('');
     console.log('  this is the NEGATIVE population for the MIN_SIMILARITY separator (D-15)');
     console.log('');
+    printHubs();
+    console.log('');
   } else {
-    const hits = records.filter((r) => r.rank !== null).length;
-    const atOne = records.filter((r) => r.rank === 1).length;
-    const recallAtK = hits / records.length;
-    const recallAtOne = atOne / records.length;
-    const mrr = records.reduce((acc, r) => acc + (r.rank ? 1 / r.rank : 0), 0) / records.length;
+    const n = records.length;
+    // HARN-06. Every cutoff is a slice of the SAME ordered list, so the figures are
+    // nested by construction: recall@1 <= recall@5 <= recall@10 <= recall@20 cannot be
+    // violated by an approximate index, because no second search was ever made.
+    const cutoffs = [...new Set([...EVAL_RECALL_CUTOFFS, K])].sort((a, b) => a - b);
+    const hitsAt = (cutoff) => records.filter((r) => r.rank !== null && r.rank <= cutoff).length;
+    const recallAt = {};
+    for (const cutoff of cutoffs) recallAt[String(cutoff)] = hitsAt(cutoff) / n;
+
+    const hits = hitsAt(K);
+    const atOne = hitsAt(1);
+    const recallAtK = recallAt[String(K)];
+    const recallAtOne = recallAt['1'];
+
+    // TWO MRRs, and the distinction is load-bearing. `mrr` truncates at the headline
+    // cutoff, which is what every figure recorded before this plan meant (v1.0's 0.337
+    // was taken from a depth-5 run) — redefining it at depth 20 would silently make an
+    // old number and a new number incomparable while both were called "MRR".
+    // `mrrAt20` is the full-depth figure, and it is the one to TUNE on: PITFALLS § 0.6
+    // recommends a development signal that is not the gate metric, because MRR moves
+    // continuously where recall@5 has a one-question cliff.
+    const mrr =
+      records.reduce((acc, r) => acc + (r.rank !== null && r.rank <= K ? 1 / r.rank : 0), 0) / n;
+    const mrrAt20 = records.reduce((acc, r) => acc + (r.rank ? 1 / r.rank : 0), 0) / n;
+
+    // The reranker's ceiling. HARN-06 exists to produce this one number in advance of
+    // FUSE-08: it is every question the retriever already finds and merely ranks too
+    // low, so it is the most a reordering of the same candidates could ever recover.
+    const rerankerCeiling = recallAt[String(EVAL_REPORT_TOP_K)] - recallAt[String(K)];
+
+    // EVAL-04. Read from the fixture's own labels; never inferred. If a single pair is
+    // unlabelled the block is omitted entirely rather than guessed — the unanswerable
+    // and cross-lingual fixtures carry no `question_type`, and a subgroup table with a
+    // silent "other" bucket is how a non-regression rule stops covering half its rows.
+    const typeById = new Map(pairs.map((p) => [p.id, p.question_type ?? null]));
+    const unlabelled = records.filter((r) => !typeById.get(r.id)).length;
+    let subgroups = null;
+    if (unlabelled === 0) {
+      subgroups = {};
+      for (const label of ['concrete', 'conceptual']) {
+        const group = records.filter((r) => typeById.get(r.id) === label);
+        const gHits = group.filter((r) => r.rank !== null && r.rank <= 5).length;
+        subgroups[label] = {
+          n: group.length,
+          hits: gHits,
+          recallAt5: group.length ? gHits / group.length : 0,
+          recallAt10:
+            group.length
+              ? group.filter((r) => r.rank !== null && r.rank <= 10).length / group.length
+              : 0,
+          // Truncated at the headline cutoff, exactly like the top-level `mrr`, so the
+          // two are the same statistic at two scopes rather than two statistics.
+          mrr: group.length
+            ? group.reduce((acc, r) => acc + (r.rank !== null && r.rank <= K ? 1 / r.rank : 0), 0) /
+              group.length
+            : 0,
+        };
+      }
+    }
 
     summary = {
       kind,
       pairs: pairs.length,
       k: K,
+      reportTopK: EVAL_REPORT_TOP_K,
       model: EMBEDDING_MODEL,
       dims: EMBEDDING_DIMS,
       hits,
       recallAtK,
       recallAtOne,
+      recallAt,
+      rerankerCeiling,
       mrr,
+      mrrAt20,
+      subgroups,
+      hubHistogram: hubs,
       // No `gate` and no `passed`. THE RUNNER REPORTS; THE PLAN JUDGES. See the
       // "no verdict" note in the docblock.
       top1Distribution: distribution,
     };
 
-    console.log(`  recall@${K}   ${recallAtK.toFixed(3)}   (${hits}/${records.length})`);
-    console.log(`  recall@1   ${recallAtOne.toFixed(3)}   (${atOne}/${records.length})`);
-    console.log(`  MRR        ${mrr.toFixed(3)}`);
+    for (const cutoff of cutoffs) {
+      const label = `recall@${cutoff}`.padEnd(11);
+      console.log(
+        `  ${label}${recallAt[String(cutoff)].toFixed(3)}   (${hitsAt(cutoff)}/${n})` +
+          (cutoff === K ? '   <- headline' : ''),
+      );
+    }
+    console.log(`  reranker ceiling (@${EVAL_REPORT_TOP_K} - @${K})   ${rerankerCeiling.toFixed(3)}   (${hitsAt(EVAL_REPORT_TOP_K) - hits}/${n} questions)`);
+    console.log(
+      rerankerCeiling === 0
+        ? '    a reranker over these candidates can recover NOTHING: every miss is absent from the list, not merely low'
+        : `    the most any reordering of these same candidates could add to recall@${K}`,
+    );
+    console.log(`  MRR        ${mrr.toFixed(3)}   (at @${EVAL_REPORT_TOP_K}: ${mrrAt20.toFixed(3)})`);
+
+    if (subgroups) {
+      console.log(
+        `  subgroup   concrete  n=${subgroups.concrete.n} recall@5=${subgroups.concrete.recallAt5.toFixed(3)}` +
+          `    conceptual  n=${subgroups.conceptual.n} recall@5=${subgroups.conceptual.recallAt5.toFixed(3)}`,
+      );
+    } else {
+      console.log(`  subgroup   omitted — ${unlabelled}/${n} pairs carry no question_type`);
+    }
+    console.log('');
+    printHubs();
     console.log('');
     console.log('  top-1 similarity distribution');
     console.log(`    min ${fmt(distribution.min)}  p25 ${fmt(distribution.p25)}  median ${fmt(distribution.median)}  p75 ${fmt(distribution.p75)}  max ${fmt(distribution.max)}`);
