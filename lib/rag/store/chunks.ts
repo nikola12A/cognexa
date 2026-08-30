@@ -9,7 +9,7 @@ import {
 } from '../config';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
-import { getTenantId } from '../tenant';
+import { getTenantId, resolveTenantId } from '../tenant';
 import type { ChunkEmbeddingStatus, ChunkForEmbedding, ChunkListItem } from '../types';
 import { ragClient, type ChunkInsert } from './client';
 
@@ -19,7 +19,11 @@ import { ragClient, type ChunkInsert } from './client';
  * `ragClient()` uses the service-role key and bypasses RLS, so the
  * `.eq('tenant_id', tenantId)` on every query below IS the tenancy boundary — it
  * is application code, not a database guarantee, until Milestone 2 adds policies.
- * No function here accepts a tenant argument; each resolves it via `getTenantId()`.
+ * Every function here resolves the tenant itself. Two of them — the pair an
+ * evaluation run reaches — take an OPTIONAL trailing tenant argument and resolve it
+ * through `resolveTenantId()`, which falls back to `getTenantId()` when it is
+ * omitted (D-03). A product call site therefore still cannot pass the wrong tenant
+ * by accident, because it passes nothing at all.
  *
  * Wildcard column selection is banned here, exactly as in documents.ts: `content`
  * alone is large, and `embedding` is 1536 floats that must never travel to a
@@ -331,9 +335,11 @@ export async function countEmbeddedChunks(documentId: string): Promise<ChunkEmbe
  */
 export async function findExistingContentHashes(
   hashes: readonly string[],
+  /** D-03 evaluation seam. Omitted in the product; supplied by an evaluation run. */
+  explicitTenantId?: string,
 ): Promise<Set<string>> {
   if (hashes.length === 0) return new Set();
-  const tenantId = await getTenantId();
+  const tenantId = await resolveTenantId(explicitTenantId);
   const { data, error } = await ragClient()
     .from('chunks')
     .select('content_hash')
@@ -359,9 +365,11 @@ export async function findExistingContentHashes(
  */
 export async function listChunkHeadingPaths(
   chunkIds: readonly string[],
+  /** D-03 evaluation seam. `searchChunks` forwards the tenant it actually queried. */
+  explicitTenantId?: string,
 ): Promise<Map<string, string | null>> {
   if (chunkIds.length === 0) return new Map();
-  const tenantId = await getTenantId();
+  const tenantId = await resolveTenantId(explicitTenantId);
 
   const { data, error } = await ragClient()
     .from('chunks')

@@ -3,7 +3,7 @@ import 'server-only';
 import { PROCESSING_STALE_AFTER_MS, STORAGE_BUCKET } from '../config';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
-import { getTenantId } from '../tenant';
+import { getTenantId, resolveTenantId } from '../tenant';
 import type { DocumentSummary } from '../types';
 import { ragClient, type DocumentRow } from './client';
 import { buildStoragePath } from './paths';
@@ -13,9 +13,11 @@ import { buildStoragePath } from './paths';
  *
  * `ragClient()` uses the service-role key, so it bypasses RLS entirely and there
  * is no database safety net until Milestone 2. The `.eq('tenant_id', tenantId)`
- * on every query below IS the tenancy boundary. No function here accepts a
- * tenant argument — each resolves it through `getTenantId()` — so a call site
- * cannot pass the wrong one or forget it.
+ * on every query below IS the tenancy boundary. Every function resolves the tenant
+ * itself; `listDocuments` and `deleteDocumentRow` take an OPTIONAL trailing tenant
+ * argument and resolve it through `resolveTenantId()`, which falls back to
+ * `getTenantId()` when it is omitted (D-03, the evaluation seam). A product call
+ * site passes nothing, so it still cannot pass the wrong one or forget it.
  *
  * `select('*')` is banned here: an explicit column list means a future column
  * (an API key, a raw extraction blob) cannot silently start flowing to the UI.
@@ -132,8 +134,11 @@ export async function createDocument(input: {
   return { id, storagePath };
 }
 
-export async function listDocuments(): Promise<DocumentSummary[]> {
-  const tenantId = await getTenantId();
+export async function listDocuments(
+  /** D-03 evaluation seam. Omitted in the product; supplied by an evaluation run. */
+  explicitTenantId?: string,
+): Promise<DocumentSummary[]> {
+  const tenantId = await resolveTenantId(explicitTenantId);
   const { data, error } = await ragClient()
     .from('documents')
     .select(SUMMARY_COLUMNS)
@@ -294,8 +299,12 @@ export async function markFailed(id: string, message: string): Promise<void> {
 }
 
 /** Deletes the row only. `chunks` cascade; the Storage object does NOT — see storage.ts. */
-export async function deleteDocumentRow(id: string): Promise<void> {
-  const tenantId = await getTenantId();
+export async function deleteDocumentRow(
+  id: string,
+  /** D-03 evaluation seam. The corpus rebuild deletes only in the eval tenant. */
+  explicitTenantId?: string,
+): Promise<void> {
+  const tenantId = await resolveTenantId(explicitTenantId);
   const { error } = await ragClient()
     .from('documents')
     .delete()

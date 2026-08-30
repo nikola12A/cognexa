@@ -21,6 +21,7 @@
     "retrieval:verify": "node scripts/retrieval-verify.mjs",
     "eval:dump": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-corpus-dump.mjs",
     "eval:retrieval": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-retrieval.mjs",
+    "eval:seed": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-seed-corpus.mjs",
     "chat:preflight": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/chat-preflight.mjs",
     "chat:refusal": "node scripts/chat-refusal-verify.mjs",
     "chat:ttft": "node scripts/chat-ttft.mjs",

@@ -5,7 +5,7 @@ import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
 import { listChunkHeadingPaths } from '../store/chunks';
 import { ragClient } from '../store/client';
-import { getTenantId } from '../tenant';
+import { resolveTenantId } from '../tenant';
 import type { RetrievedChunk, SearchOptions, SearchResult } from './types';
 
 /**
@@ -21,7 +21,12 @@ import type { RetrievedChunk, SearchOptions, SearchResult } from './types';
  */
 export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   const startedAt = Date.now();
-  const tenantId = await getTenantId();
+  const tenantId = await resolveTenantId(opts.tenantId);
+  // Not decoration. A probe that hides which request it actually sent produces
+  // numbers describing a configuration nobody chose (the 260822-rk7 lesson), and
+  // the difference between the eval tenant and the UI tenant is invisible in every
+  // other output this function produces.
+  console.log('[SEARCH] tenant', tenantId, opts.tenantId ? '(explicit)' : '(default)');
 
   // D-07: normalised, no heading prefix. Same representation as the corpus.
   const vector = await embedQuery(opts.query);
@@ -55,7 +60,13 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   // adds NO migration — changing the RPC's RETURNS TABLE would also change
   // MatchChunksResult, which Phase 4 consumes. One extra tenant-filtered read on an
   // operator-only page is the cheaper trade.
-  const headings = await listChunkHeadingPaths(rows.map((r) => r.chunk_id));
+  // The SAME tenantId the RPC was given, never re-resolved: re-resolving would read
+  // the ambient tenant while the search read the explicit one, and the join would
+  // silently return no heading for every row.
+  const headings = await listChunkHeadingPaths(
+    rows.map((r) => r.chunk_id),
+    tenantId,
+  );
 
   const results: RetrievedChunk[] = rows.map((r) => ({
     chunkId: r.chunk_id,

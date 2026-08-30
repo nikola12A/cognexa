@@ -18,6 +18,15 @@ happened to author it.
   read-only history: add a new directory, never edit an old file. Result files carried over
   from the Phase 4 run are prefixed `p4-` because their original names are byte-identical to
   fixture filenames and a baseline that looks like a fixture is a trap.
+- **`corpus/`** — the document bytes the frozen corpus is rebuilt from. Committed
+  deliberately: before plan 05-01, `prilojenie-6.pdf` was gitignored and
+  `MAP_Guidance_BG.pdf` / `p516.pdf` existed only inside Supabase Storage — the exact
+  single point of failure D-01 was written to remove, on a database that has been
+  found empty once already. All three are public government documents. The authority
+  on **which** of them the frozen corpus contains is the `CORPUS` constant at the top
+  of `scripts/eval-seed-corpus.mjs`, not this directory listing;
+  `corpus/not-declared/` holds bytes recovered for safekeeping that the constant does
+  **not** name.
 - **`cache/`** — the frozen query-embedding cache. Keeps a repeat run from re-embedding the
   same question text, which is what makes repeat-run identity assertable.
 - **`receipts/`** — run-once receipts. A record that a specific run actually happened, against

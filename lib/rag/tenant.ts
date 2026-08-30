@@ -15,3 +15,19 @@ export async function getTenantId(): Promise<string> {
   if (!id) throw new RagError('CONFIG', 'DEFAULT_TENANT_ID is not set');
   return id;
 }
+
+/**
+ * D-03. Resolves a tenant a caller named explicitly, falling back to the ambient one.
+ *
+ * The evaluation seam. An evaluation run points at its own tenant so that a demo
+ * upload into the UI's tenant cannot move a baseline, and so that a corpus rebuild
+ * cannot delete a document the user is about to show a prospect. Passing `undefined`
+ * is the ordinary product path and behaves exactly as before.
+ *
+ * Keeping the fallback HERE, rather than at each call site, is what preserves this
+ * file's standing as the only reader of the environment variable naming the tenant.
+ */
+export async function resolveTenantId(explicit?: string): Promise<string> {
+  if (explicit) return explicit;
+  return getTenantId();
+}

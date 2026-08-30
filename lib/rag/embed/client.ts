@@ -6,7 +6,8 @@ import { MESSAGES } from '../messages';
 
 /**
  * The ONLY OpenAI client in the codebase, and the only reader of OPENAI_API_KEY —
- * the same rule `tenant.ts` applies to DEFAULT_TENANT_ID.
+ * the same one-file-owns-one-secret rule `tenant.ts` applies to the environment
+ * variable naming the tenant.
  *
  * `import 'server-only'` turns an accidental client-component import into a build
  * error rather than a leaked API key.

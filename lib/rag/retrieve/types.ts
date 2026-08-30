@@ -24,6 +24,16 @@ export type SearchOptions = {
   topK?: number;
   minSimilarity?: number;
   documentIds?: string[] | null;
+  /**
+   * D-03, the evaluation seam. Omitted everywhere in the product; supplied only by
+   * an evaluation run that must not read the tenant the UI writes to. Optional, so
+   * the default path is unchanged.
+   *
+   * Phase 6's `clientScope` is the same shape and will be REQUIRED (SCOPE-05) — a
+   * scope that can be forgotten is a scope that leaks. Written down here so Phase 6
+   * inherits a deliberate difference rather than an optional field it has to tighten.
+   */
+  tenantId?: string;
 };
 
 export type SearchResult = {
