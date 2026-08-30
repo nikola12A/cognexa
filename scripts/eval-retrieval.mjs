@@ -487,6 +487,13 @@ async function main() {
       out.push({
         id: pair.id,
         question: pair.question,
+        // EVAL-04. Copied onto every record, not left only in the fixture and only as
+        // an aggregate in the summary. `eval:compare` is a pure function of two
+        // committed results files, so a label that lives anywhere else cannot reach it
+        // — and naming which questions flipped WITH their type beside them is the whole
+        // point of the discordant block: nine conceptual gains and nine concrete gains
+        // are the same `b` and opposite findings.
+        questionType: pair.question_type ?? null,
         note: pair.note ?? null,
         expected_content_sha256: pair.expected_content_sha256 ?? null,
         expected_excerpt: pair.expected_excerpt ?? null,
