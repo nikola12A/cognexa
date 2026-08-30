@@ -89,13 +89,19 @@ import {
 import { listDocuments } from '../lib/rag/store/documents.ts';
 import { findExistingContentHashes } from '../lib/rag/store/chunks.ts';
 import { searchChunks } from '../lib/rag/retrieve/index.ts';
+import { resolveTenantId } from '../lib/rag/tenant.ts';
 import { loadFrozenVectors, resolveFrozenPairs } from './eval-freeze-queries.mjs';
+import { configStamp, corpusFingerprint, diffParts, openDatabase } from './lib/fingerprint.mjs';
 
 const REQUIRED_ENV = [
   'OPENAI_API_KEY',
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
   'DEFAULT_TENANT_ID',
+  // HARN-03 reads the corpus fingerprint over a direct Postgres connection: the
+  // aggregates it needs (string_agg, md5 over every chunk hash) are not expressible
+  // through PostgREST without shipping the whole corpus to the client.
+  'SUPABASE_DB_URL',
 ];
 
 const argv = process.argv.slice(2);
@@ -126,9 +132,14 @@ const PREFLIGHT_ONLY = argv.includes('--preflight-only');
  * behaves exactly as it did before and says so in its own header.
  */
 const FROZEN = flag('--frozen');
+/** HARN-03. Overrides the fixture's own declared value from the command line. */
+const EXPECT_FINGERPRINT = flag('--expect-fingerprint');
+/** HARN-03. Stamps the computed fingerprint into the fixture — the re-baseline action. */
+const WRITE_FINGERPRINT = argv.includes('--write-fingerprint');
 
 const USAGE =
-  'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only] [--frozen <cache.json>]';
+  'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only]\n' +
+  '               [--frozen <cache.json>] [--expect-fingerprint <hex> | --write-fingerprint]';
 
 /**
  * Refusals never call process.exit().
@@ -178,7 +189,22 @@ function truncate(s, n) {
   return flat.length <= n ? flat : `${flat.slice(0, n - 1)}…`;
 }
 
+/** Rewrites a fixture in place, preserving its line endings. eval-bg-niche.json is
+ *  CRLF and eval-bg-prilojenie6.json is LF; normalising either would turn a one-key
+ *  stamp into a whole-file diff. */
+function writeFixture(absolute, fixture) {
+  const original = readFileSync(absolute, 'utf8');
+  const crlf = original.includes('\r\n');
+  let text = `${JSON.stringify(fixture, null, 2)}\n`;
+  if (crlf) text = text.replace(/\n/g, '\r\n');
+  writeFileSync(absolute, text, 'utf8');
+}
+
 // ----------------------------------------------------------------------- main
+
+/** The direct Postgres connection the two stamps read through. Closed on every exit
+ *  path by the runner at the bottom, including the failing ones. */
+let db = null;
 
 async function main() {
   for (const key of REQUIRED_ENV) {
@@ -205,6 +231,22 @@ async function main() {
     fixture.document_language ?? '?',
   ).toUpperCase()}`;
 
+  // --- the two stamps (HARN-03) ---------------------------------------------
+  // Taken BEFORE anything is scored, and the corpus one is checked before the
+  // --preflight-only exit: a preflight against a drifted corpus is as meaningless as
+  // a score against one, and it is the cheaper place to find out.
+  const tenantId = await resolveTenantId();
+  db = await openDatabase();
+  const fingerprint = await corpusFingerprint(db.sql, tenantId);
+  const stamp = await configStamp(db.sql, {
+    topK: K,
+    // The runner always searches with the floor at 0 — see rule 2 in the docblock.
+    minSimilarity: 0,
+    evalTopK: EVAL_TOP_K,
+    tenantId,
+    frozenVectors: Boolean(FROZEN),
+  });
+
   // The model belongs in the output because a recall number is only meaningful next
   // to the model that produced it. A log without it is unattributable six weeks later.
   console.log(`\neval:retrieval`);
@@ -214,7 +256,53 @@ async function main() {
   console.log(`  languages  ${pairLabel}`);
   console.log(`  pairs      ${pairs.length}`);
   console.log(`  k          ${K}`);
-  console.log(`  model      ${EMBEDDING_MODEL} @ ${EMBEDDING_DIMS} dims\n`);
+  console.log(`  model      ${EMBEDDING_MODEL} @ ${EMBEDDING_DIMS} dims`);
+  console.log(`  tenant     ${tenantId}`);
+  console.log(
+    `  corpus fp  ${fingerprint.hex.slice(0, 12)}  (${fingerprint.parts.nChunks} chunks, ` +
+      `${fingerprint.parts.nEmbedded} embedded)\n`,
+  );
+
+  // --- the corpus fingerprint gate ------------------------------------------
+  const expectedHex = EXPECT_FINGERPRINT ?? fixture.expected_corpus_fingerprint ?? null;
+  if (WRITE_FINGERPRINT) {
+    const previous = fixture.expected_corpus_fingerprint ?? null;
+    fixture.expected_corpus_fingerprint = fingerprint.hex;
+    fixture.expected_corpus_fingerprint_parts = fingerprint.parts;
+    writeFixture(absolute, fixture);
+    console.log(`  --write-fingerprint: stamped ${fingerprint.hex}`);
+    console.log(`    previous: ${previous ?? '(none — this fixture had no fingerprint)'}\n`);
+  } else if (expectedHex && expectedHex !== fingerprint.hex) {
+    const changed = diffParts(fixture.expected_corpus_fingerprint_parts, fingerprint.parts);
+    console.error('  ✖ CORPUS FINGERPRINT MISMATCH — nothing was scored.');
+    console.error(`    expected  ${expectedHex}`);
+    console.error(`    actual    ${fingerprint.hex}`);
+    if (changed.length > 0) {
+      console.error(`    differing fields: ${changed.join(', ')}`);
+      for (const field of changed) {
+        const was = String(fixture.expected_corpus_fingerprint_parts?.[field] ?? '');
+        const now = String(fingerprint.parts[field] ?? '');
+        console.error(`      ${field}`);
+        console.error(`        was  ${truncate(was, 120) || '(empty)'}`);
+        console.error(`        now  ${truncate(now, 120) || '(empty)'}`);
+      }
+    } else {
+      console.error('    no field-level diff is available: the expected side is a hash only.');
+      console.error(`    the corpus now reads: ${JSON.stringify(fingerprint.parts, null, 2).replace(/\n/g, '\n    ')}`);
+    }
+    console.error('');
+    console.error('    The corpus this fixture was measured against is not the corpus in the database.');
+    console.error('    A rebuild (`npm run eval:seed`) re-extracts and re-embeds, so it produces new');
+    console.error('    chunk ids and new vectors: it is a RE-BASELINE EVENT, not a restoration.');
+    console.error('    Re-run the baseline, commit a new baseline file, and record the divergence.');
+    console.error('    Then stamp the new value with --write-fingerprint.');
+    console.error('');
+    stop('corpus fingerprint mismatch');
+  } else if (expectedHex) {
+    console.log(`  corpus fingerprint matches the declared value (${expectedHex.slice(0, 12)}…)\n`);
+  } else {
+    console.log('  corpus fingerprint: the fixture declares none — nothing to compare against\n');
+  }
 
   // --- blocked fixtures -----------------------------------------------------
   // A fixture that could not be authored must never be silently scored as 0, and must
@@ -414,6 +502,10 @@ async function main() {
       documentTitle: fixture.document_title ?? null,
       documentId,
       ranAt: new Date().toISOString(),
+      // HARN-03. WHAT was searched and HOW, travelling with the number rather than in
+      // somebody's memory of which branch was checked out that afternoon.
+      corpusFingerprint: fingerprint,
+      configStamp: stamp,
       summary,
       records,
     };
@@ -435,15 +527,21 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  // A StopRun has already printed its own explanation — re-announcing it as an
-  // "abort" would read like a crash rather than the deliberate refusal it is.
-  if (!(err instanceof StopRun)) {
-    console.error('\n  FAIL  eval:retrieval aborted');
-    console.error(`        ${err?.message ?? err}`);
-    if (err?.cause) console.error('        cause:', err.cause);
-  }
-  // Never process.exit() here: see the StopRun docblock. Setting the code and
-  // letting the loop drain is what makes the shell see 1 instead of 127.
-  process.exitCode = 1;
-});
+main()
+  .catch((err) => {
+    // A StopRun has already printed its own explanation — re-announcing it as an
+    // "abort" would read like a crash rather than the deliberate refusal it is.
+    if (!(err instanceof StopRun)) {
+      console.error('\n  FAIL  eval:retrieval aborted');
+      console.error(`        ${err?.message ?? err}`);
+      if (err?.cause) console.error('        cause:', err.cause);
+    }
+    // Never process.exit() here: see the StopRun docblock. Setting the code and
+    // letting the loop drain is what makes the shell see 1 instead of 127.
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    // The pool holds the event loop open, so a run that forgot this would hang after
+    // printing a perfectly good result — which reads as a broken measurement.
+    if (db) await db.close().catch(() => {});
+  });
