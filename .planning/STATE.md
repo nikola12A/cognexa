@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-08-30T17:29:04.682Z"
+stopped_at: Completed 05-03-PLAN.md
+last_updated: "2026-08-30T17:44:45.864Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 3 of 15
+Plan: 4 of 15
 
 **v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
 
@@ -137,6 +137,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 04 P10 | 16min | 2 tasks | 3 files |
 | Phase 05 P01 | 13min | 3 tasks tasks | 54 files files |
 | Phase 05 P02 | 12min | 3 tasks | 12 files |
+| Phase 05 P03 | 27min | 3 tasks tasks | 7 files files |
 
 ## Accumulated Context
 
@@ -291,6 +292,11 @@ Recent decisions affecting current work:
 - [Phase 05]: The corpus fingerprint (halts) and the config stamp (records) are separate functions on purpose — a fingerprint that halted on RRF_K 60->50 would make the 05-05..05-10 tuning loop unusable and somebody would disable it. hnswEfSearch is READ from pg_proc.proconfig on every run, never written as a constant, so a redeploy of match_chunks without its SET clause is visible instead of silent
 - [Phase 05]: eval-retrieval.mjs no longer renders a verdict: the recall-vs-gate comparison, the non-zero exit and the message instructing a swap to the ruled-out larger embedding model are all DELETED. EVAL_RECALL_AT_5_GATE = 0.8 stays in config.ts untouched and is now referenced by nothing in the runner — 05-04 declares the v1.1 gate and 05-15 renders the verdict
 - [Phase 05]: HARN-04 left PENDING on purpose after 05-02 (tenth instance of the primitives-then-observability precedent): RETRIEVAL_TIEBREAK = 'document_id, chunk_index' is declared, documented and stamped into every results file, but no SQL ordering site applies it and none can until the fusion function exists. The requirement's own wording is 'threaded through fusion'. It closes in 05-10 at THREE ordering sites
+- [Phase 05]: HARN-06 MEASURED: the reranker ceiling (recall@20 - recall@5) is 0.300 on prilojenie-6 and 0.350 on the niche document — NOT 0. Six and seven of twenty questions respectively are retrieved and merely ranked 6-20. FUSE-08 is therefore not pre-empted and D-13 does not apply on the ceiling alone. Full depth picture on prilojenie-6: @1 0.200 -> @5 0.600 -> @10 0.800 -> @20 0.900
+- [Phase 05]: Widening retrieval from depth 5 to depth 20 moved NO reported number: 0.600/0.200/0.337 and 0.550/0.200/0.348 reproduce digit for digit, and --repeat 3 --assert-identical still passes while now comparing 20 content hashes per question instead of 5. The one-retrieval-sliced change is a pure widening of what is observed, not of what is measured
+- [Phase 05]: MEASURED and new: eval-bg-niche splits concrete 13 @ 0.769 / conceptual 7 @ 0.143 — one hit in seven on the conceptual half of the NAP document. prilojenie-6 is far flatter (0.636 / 0.556). The v1.0 claim that misses cluster on conceptual is NOT uniform across documents. The niche conceptual subgroup is 7 questions, below the >=10 threshold the non-regression clause uses, so the weakest measured half of the corpus is the half the rule cannot protect
+- [Phase 05]: mrr keeps its depth-5 truncated definition and mrrAt20 is a NEW field — redefining mrr at depth 20 would have produced 0.373 under the same name as v1.0's 0.337, and the next reader would have seen a 0.036 improvement that is entirely a harness artefact. Same rule applied to the config stamp, which now records topK 20 (the depth searched) rather than the requested --k, or a 05-02 and a 05-03 baseline would compare as 'config stamp: identical in every field' across a genuinely different retrieval
+- [Phase 05]: EVAL-01 left PENDING after 05-03 despite being in the plan's frontmatter — the reporting machinery exists and is unit-tested against the values PITFALLS.md computed, but no gate result has been produced to report and the requirement is about how the RESULT is stated. Closes in 05-15. Tenth-plus instance of the primitives-then-observability precedent. EVAL-04's tooling (the subgroup block, the non-regression clause) also lands here and closes in 05-13
 
 ### Pending Todos
 
@@ -351,8 +357,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-30T17:28:48.305Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-08-30T17:44:28.857Z
+Stopped at: Completed 05-03-PLAN.md
 
 **2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
 files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:

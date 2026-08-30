@@ -19,8 +19,8 @@ The instrument comes before the change. Every number in this milestone is unread
 - [x] **HARN-02**: Query embeddings are frozen in a committed cache, so an eval run does not depend on the embedding API returning identical vectors for identical input
 - [x] **HARN-03**: A run asserts a corpus fingerprint before scoring and refuses to produce a number if the corpus has drifted
 - [ ] **HARN-04**: Retrieval ordering has a deterministic secondary sort key, threaded through fusion, so rank ties cannot reorder between runs
-- [ ] **HARN-05**: `eval:compare` reports a named A/B comparison between two committed baseline result files
-- [ ] **HARN-06**: recall@10 and recall@20 are reported alongside recall@5, establishing whether a reranker fallback can possibly work
+- [x] **HARN-05**: `eval:compare` reports a named A/B comparison between two committed baseline result files
+- [x] **HARN-06**: recall@10 and recall@20 are reported alongside recall@5, establishing whether a reranker fallback can possibly work
 - [ ] **HARN-07**: The 0.600 / 0.550 baseline is re-confirmed on the new instrument, with the same questions failing, before any retrieval code is changed
 
 ### Bulgarian Lexical Retrieval Arm
@@ -64,7 +64,7 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 - [ ] **EVAL-02**: The configuration search space is declared **in writing before the first gate run**, and every gate re-run is logged with its configuration and date, so the number of configurations tried is a known quantity rather than a forgotten one
 - [ ] **EVAL-03**: **A held-out set of at least 20 new Bulgarian questions, authored after the implementation is frozen and reviewed by the user, is run exactly once — and it BLOCKS the phase gate.** This is the only defence that works at this sample size
 - [ ] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
-- [ ] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
+- [x] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
 - [ ] **EVAL-06**: Every hit is attributed to the lexical arm, the vector arm or fusion-only, so the mechanism choice rests on data
 - [x] **EVAL-07**: The 40-question fixture set is **frozen for the milestone** — not expanded, reworded or replaced mid-flight, because it is the only valid before/after instrument
 
