@@ -20,6 +20,7 @@
     "embed:backfill": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/embed-backfill.mjs",
     "probes:platform": "node scripts/platform-probes.mjs",
     "retrieval:verify": "node scripts/retrieval-verify.mjs",
+    "lexical:stopwords": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/lexical-stopwords.mjs",
     "eval:dump": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-corpus-dump.mjs",
     "eval:freeze": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-freeze-queries.mjs",
     "eval:compare": "node scripts/eval-compare.mjs",
