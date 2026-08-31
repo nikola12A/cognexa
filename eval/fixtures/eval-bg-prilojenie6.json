@@ -168,14 +168,14 @@
       "note": "chunk 53, section 'IX. ОБЩИ РАЗПОРЕДБИ' (чл. 50-51) — avoided: спор, преговори, съгласие, решаване, компетентен, български, съд, приложимо право, законодателство"
     }
   ],
-  "expected_corpus_fingerprint": "474e2cc87853bb567472a3b206375d55a9c5def7abb2fea317cde30e6eba8de5",
+  "expected_corpus_fingerprint": "64a114fe759214942854e5ac53dc923ec948d5225d828cd95f2447bb005a80b3",
   "expected_corpus_fingerprint_parts": {
-    "tenantId": "00000000-0000-0000-0000-000000000001",
-    "docs": "0cb94792-1a0b-4245-a811-6a4a4cbf185f|d5023c7c215ce6e685ddfe1fb7f2418cfaf3cd2b94f05971dd17e2d6a8610959|ready|injection-bg-en.md\n224df06d-e261-4cf1-8268-2f7d696e7a43|c01477ed6a39c883ad9d3fe4505cce95ec0ca54a2d8d7a17fe2f949178b6cd0a|ready|headings-bg.docx\n5179ac41-41da-4e18-818c-2879e44841a6|384194ae1351018e42ec51b4aa9ca457f830fb2ee886266872f35f7413e29a3c|ready|p516.pdf\n7fd898c1-7645-4fcc-936f-e95cb32fa0e8|d8a993e11ecaead2d91c068d2d6052da0aebada2b40d4fc4d2debe78b9689207|ready|Terms of Service Template (PDF).pdf\ne8e6a519-27fe-48a6-889b-a74bd4077401|99f67e6d5e7c70398001b6685de8f40b9ab480a9e8e8e82e924afbdc3551bbbe|ready|prilojenie-6.pdf\nf6e29433-7228-4a84-8ab5-11b221e250d5|c74570fc1a40f142997f5a5417303dcad995a8f8a7e8e2b59b2ab5463d44713e|ready|MAP_Guidance_BG.pdf",
-    "nChunks": "144",
-    "nEmbedded": "144",
+    "tenantId": "00000000-0000-0000-0000-0000000000e7",
+    "docs": "4a2c17e4-83bd-4202-9fad-05ff86b8d6f8|384194ae1351018e42ec51b4aa9ca457f830fb2ee886266872f35f7413e29a3c|ready|p516.pdf\n6073f49e-4f75-425e-bad7-de1f2b3ef129|d5023c7c215ce6e685ddfe1fb7f2418cfaf3cd2b94f05971dd17e2d6a8610959|ready|injection-bg-en.md\n8c09c5e9-329d-46c6-b072-7ca0d9239d6f|99f67e6d5e7c70398001b6685de8f40b9ab480a9e8e8e82e924afbdc3551bbbe|ready|prilojenie-6.pdf\ne419ae0c-6d1a-43a4-b6d6-4e3bd0dd47d3|c74570fc1a40f142997f5a5417303dcad995a8f8a7e8e2b59b2ab5463d44713e|ready|MAP_Guidance_BG.pdf",
+    "nChunks": "138",
+    "nEmbedded": "138",
     "models": "text-embedding-3-small",
     "dims": "1536",
-    "chunkHashes": "dc007fd011180cb1fba56f89b1a4d585"
+    "chunkHashes": "c11ade23766106ae11c1b761d5f90000"
   }
 }

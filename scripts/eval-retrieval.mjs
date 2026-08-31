@@ -101,7 +101,6 @@ loadEnvLocal();
 import {
   EMBEDDING_DIMS,
   EMBEDDING_MODEL,
-  EVAL_RECALL_CUTOFFS,
   EVAL_REPORT_TOP_K,
   EVAL_TOP_K,
 } from '../lib/rag/config.ts';
@@ -112,6 +111,9 @@ import { resolveTenantId } from '../lib/rag/tenant.ts';
 import { loadFrozenVectors, resolveFrozenPairs } from './eval-freeze-queries.mjs';
 import { configStamp, corpusFingerprint, diffParts, openDatabase } from './lib/fingerprint.mjs';
 import { hubHistogram } from './lib/stats.mjs';
+// The recall arithmetic lives in one file so that this runner and the combined-baseline
+// merge (05-06) cannot compute the milestone's number two different ways.
+import { recallSummary, top1Distribution } from './lib/summarize.mjs';
 
 const REQUIRED_ENV = [
   'OPENAI_API_KEY',
@@ -170,11 +172,27 @@ const REPEAT = Number(flag('--repeat') ?? 1);
 /** HARN-01. Turns a difference between repeated runs from a printed warning into a
  *  non-zero exit. Separate from --repeat so a diagnostic run can look without failing. */
 const ASSERT_IDENTICAL = argv.includes('--assert-identical');
+/**
+ * D-03, the evaluation seam, reaching the runner at last (added in 05-06).
+ *
+ *   --tenant eval    read EVAL_TENANT_ID from the environment
+ *   --tenant <uuid>  read that tenant literally
+ *   (omitted)        the ambient tenant, exactly as before
+ *
+ * `searchChunks`, `listDocuments` and `findExistingContentHashes` have all taken an
+ * explicit tenant argument since 05-01, and until now this file passed none of them
+ * one — so every number the phase produced was measured against the tenant the UI
+ * writes to, which is precisely the corpus D-01 exists to stop depending on. The
+ * value is threaded to ALL FOUR readers (the three above plus the corpus
+ * fingerprint), because a fingerprint taken of one tenant beside ranks taken from
+ * another is a stamp that certifies the wrong corpus.
+ */
+const TENANT_ARG = flag('--tenant');
 
 const USAGE =
   'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only]\n' +
   '               [--frozen <cache.json>] [--expect-fingerprint <hex> | --write-fingerprint]\n' +
-  '               [--repeat N [--assert-identical]]';
+  '               [--repeat N [--assert-identical]] [--tenant eval|<uuid>]';
 
 /**
  * The comparison key for HARN-01, and the whole of it.
@@ -243,13 +261,6 @@ function contentHash(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
-/** Nearest-rank percentile over an already-sorted ascending array. */
-function percentile(sorted, p) {
-  if (sorted.length === 0) return null;
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1));
-  return sorted[idx];
-}
-
 function fmt(n) {
   return n === null || n === undefined ? '  —   ' : n.toFixed(4);
 }
@@ -312,7 +323,24 @@ async function main() {
   // Taken BEFORE anything is scored, and the corpus one is checked before the
   // --preflight-only exit: a preflight against a drifted corpus is as meaningless as
   // a score against one, and it is the cheaper place to find out.
-  const tenantId = await resolveTenantId();
+  // `undefined` means "the ambient tenant" and is what every reader below already
+  // defaults to, so the seam adds a branch in exactly one place.
+  let explicitTenant;
+  if (TENANT_ARG) {
+    if (TENANT_ARG === 'eval') {
+      explicitTenant = process.env.EVAL_TENANT_ID;
+      if (!explicitTenant) {
+        fail('--tenant eval was given but EVAL_TENANT_ID is not set (environment or .env.local)');
+      }
+    } else {
+      explicitTenant = TENANT_ARG;
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(explicitTenant)) {
+      fail(`--tenant must resolve to a uuid, got ${JSON.stringify(explicitTenant)}`);
+    }
+  }
+
+  const tenantId = await resolveTenantId(explicitTenant);
   db = await openDatabase();
   const fingerprint = await corpusFingerprint(db.sql, tenantId);
   const stamp = await configStamp(db.sql, {
@@ -337,7 +365,7 @@ async function main() {
   console.log(`  pairs      ${pairs.length}`);
   console.log(`  k          ${K}  (headline cutoff; retrieval depth ${EVAL_REPORT_TOP_K})`);
   console.log(`  model      ${EMBEDDING_MODEL} @ ${EMBEDDING_DIMS} dims`);
-  console.log(`  tenant     ${tenantId}`);
+  console.log(`  tenant     ${tenantId}  ${explicitTenant ? '(explicit, --tenant)' : '(ambient, DEFAULT_TENANT_ID)'}`);
   console.log(
     `  corpus fp  ${fingerprint.hex.slice(0, 12)}  (${fingerprint.parts.nChunks} chunks, ` +
       `${fingerprint.parts.nEmbedded} embedded)\n`,
@@ -403,7 +431,7 @@ async function main() {
   // --- scope to one document, when the fixture names one --------------------
   let documentId = null;
   if (fixture.document_title) {
-    const documents = await listDocuments();
+    const documents = await listDocuments(explicitTenant);
     const match = documents.find((d) => d.title === fixture.document_title);
     if (!match) {
       console.error(`\n  FAIL  no document titled "${fixture.document_title}" exists for this tenant.`);
@@ -423,7 +451,7 @@ async function main() {
     if (expected.some((h) => typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h))) {
       fail('every pair must carry a 64-lowercase-hex expected_content_sha256');
     }
-    const present = await findExistingContentHashes(expected);
+    const present = await findExistingContentHashes(expected, explicitTenant);
     for (const p of pairs) {
       if (!present.has(p.expected_content_sha256)) missingIds.push(p.id);
     }
@@ -473,6 +501,9 @@ async function main() {
         // measurement, so it must not be an input to it.
         minSimilarity: 0,
         documentIds: documentId ? [documentId] : null,
+        // The SAME tenant the fingerprint, the preflight and the document lookup used.
+        // Undefined on the ordinary path, which is the product's own behaviour.
+        tenantId: explicitTenant,
         // Undefined when the run is live, which is the branch searchChunks took before
         // this flag existed. It logs which of the two it took, on every call.
         queryVector: frozenVectors?.get(pair.id),
@@ -562,14 +593,7 @@ async function main() {
   }
 
   // --- the summary ----------------------------------------------------------
-  const top1s = records.map((r) => r.top1).filter((v) => typeof v === 'number').sort((a, b) => a - b);
-  const distribution = {
-    min: top1s[0] ?? null,
-    p25: percentile(top1s, 0.25),
-    median: percentile(top1s, 0.5),
-    p75: percentile(top1s, 0.75),
-    max: top1s[top1s.length - 1] ?? null,
-  };
+  const distribution = top1Distribution(records);
 
   // EVAL-05. Computed for EVERY scored run, answerable or not, and at the headline
   // cutoff — the concentration of top-k slots on a handful of chunks caps recall no
@@ -613,85 +637,17 @@ async function main() {
     console.log('');
   } else {
     const n = records.length;
-    // HARN-06. Every cutoff is a slice of the SAME ordered list, so the figures are
-    // nested by construction: recall@1 <= recall@5 <= recall@10 <= recall@20 cannot be
-    // violated by an approximate index, because no second search was ever made.
-    const cutoffs = [...new Set([...EVAL_RECALL_CUTOFFS, K])].sort((a, b) => a - b);
-    const hitsAt = (cutoff) => records.filter((r) => r.rank !== null && r.rank <= cutoff).length;
-    const recallAt = {};
-    for (const cutoff of cutoffs) recallAt[String(cutoff)] = hitsAt(cutoff) / n;
-
-    const hits = hitsAt(K);
-    const atOne = hitsAt(1);
-    const recallAtK = recallAt[String(K)];
-    const recallAtOne = recallAt['1'];
-
-    // TWO MRRs, and the distinction is load-bearing. `mrr` truncates at the headline
-    // cutoff, which is what every figure recorded before this plan meant (v1.0's 0.337
-    // was taken from a depth-5 run) — redefining it at depth 20 would silently make an
-    // old number and a new number incomparable while both were called "MRR".
-    // `mrrAt20` is the full-depth figure, and it is the one to TUNE on: PITFALLS § 0.6
-    // recommends a development signal that is not the gate metric, because MRR moves
-    // continuously where recall@5 has a one-question cliff.
-    const mrr =
-      records.reduce((acc, r) => acc + (r.rank !== null && r.rank <= K ? 1 / r.rank : 0), 0) / n;
-    const mrrAt20 = records.reduce((acc, r) => acc + (r.rank ? 1 / r.rank : 0), 0) / n;
-
-    // The reranker's ceiling. HARN-06 exists to produce this one number in advance of
-    // FUSE-08: it is every question the retriever already finds and merely ranks too
-    // low, so it is the most a reordering of the same candidates could ever recover.
-    const rerankerCeiling = recallAt[String(EVAL_REPORT_TOP_K)] - recallAt[String(K)];
-
-    // EVAL-04. Read from the fixture's own labels; never inferred. If a single pair is
-    // unlabelled the block is omitted entirely rather than guessed — the unanswerable
-    // and cross-lingual fixtures carry no `question_type`, and a subgroup table with a
-    // silent "other" bucket is how a non-regression rule stops covering half its rows.
-    const typeById = new Map(pairs.map((p) => [p.id, p.question_type ?? null]));
-    const unlabelled = records.filter((r) => !typeById.get(r.id)).length;
-    let subgroups = null;
-    if (unlabelled === 0) {
-      subgroups = {};
-      for (const label of ['concrete', 'conceptual']) {
-        const group = records.filter((r) => typeById.get(r.id) === label);
-        const gHits = group.filter((r) => r.rank !== null && r.rank <= 5).length;
-        subgroups[label] = {
-          n: group.length,
-          hits: gHits,
-          recallAt5: group.length ? gHits / group.length : 0,
-          recallAt10:
-            group.length
-              ? group.filter((r) => r.rank !== null && r.rank <= 10).length / group.length
-              : 0,
-          // Truncated at the headline cutoff, exactly like the top-level `mrr`, so the
-          // two are the same statistic at two scopes rather than two statistics.
-          mrr: group.length
-            ? group.reduce((acc, r) => acc + (r.rank !== null && r.rank <= K ? 1 / r.rank : 0), 0) /
-              group.length
-            : 0,
-        };
-      }
-    }
-
-    summary = {
-      kind,
-      pairs: pairs.length,
+    // HARN-06 and EVAL-04, both computed by scripts/lib/summarize.mjs — the one owner of
+    // this arithmetic, so the combined 40-question baseline the milestone is scored on
+    // cannot be summarised by a second implementation that drifts from this one.
+    const { summary: recall, cutoffs, hitsAt, unlabelled } = recallSummary(records, {
       k: K,
       reportTopK: EVAL_REPORT_TOP_K,
       model: EMBEDDING_MODEL,
       dims: EMBEDDING_DIMS,
-      hits,
-      recallAtK,
-      recallAtOne,
-      recallAt,
-      rerankerCeiling,
-      mrr,
-      mrrAt20,
-      subgroups,
-      hubHistogram: hubs,
-      // No `gate` and no `passed`. THE RUNNER REPORTS; THE PLAN JUDGES. See the
-      // "no verdict" note in the docblock.
-      top1Distribution: distribution,
-    };
+    });
+    summary = recall;
+    const { recallAt, rerankerCeiling, mrr, mrrAt20, subgroups, hits } = recall;
 
     for (const cutoff of cutoffs) {
       const label = `recall@${cutoff}`.padEnd(11);

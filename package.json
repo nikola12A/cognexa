@@ -24,6 +24,7 @@
     "eval:dump": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-corpus-dump.mjs",
     "eval:freeze": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-freeze-queries.mjs",
     "eval:compare": "node scripts/eval-compare.mjs",
+    "eval:merge": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-merge.mjs",
     "eval:retrieval": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-retrieval.mjs",
     "eval:seed": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-seed-corpus.mjs",
     "chat:preflight": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/chat-preflight.mjs",
