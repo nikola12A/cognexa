@@ -38,6 +38,7 @@ import {
   RETRIEVAL_TIEBREAK,
   SEARCH_DEFAULT_TOP_K,
 } from '../../lib/rag/config.ts';
+import { LEXICAL_NORMALIZER_VERSION } from '../../lib/rag/text/lexical.ts';
 
 /** The retrieval function the stamp describes. One string, so 05-10's fusion function
  *  replaces it in one place and every results file says which one produced it. */
@@ -234,7 +235,8 @@ select p.proconfig
     // applying it, so every results file says which tiebreak its ranks were produced
     // under — including the files produced while the answer is "none yet".
     retrievalTiebreak: RETRIEVAL_TIEBREAK,
-    // LEX-06 / LEX-07.
+    // LEX-01 / LEX-06 / LEX-07.
+    lexicalNormalizerVersion: LEXICAL_NORMALIZER_VERSION,
     lexicalTruncationN: LEXICAL_TRUNCATION_N,
     stopwordListSha256: LEXICAL_STOPWORDS_SHA256,
     frozenVectors: Boolean(opts.frozenVectors),

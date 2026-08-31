@@ -192,10 +192,13 @@ test('the function is idempotent on its own output', () => {
 });
 
 test('NFC composition happens before anything else', () => {
-  // The same word written with a combining breve versus the precomposed character.
-  const decomposed = 'кратък'.normalize('NFD');
-  assert.notEqual(decomposed, 'кратък');
-  assert.deepEqual(normalizeForLexical(decomposed), normalizeForLexical('кратък'));
+  // `й` is `и` plus a combining breve, and the breve is a mark — neither a letter nor a
+  // digit — so an un-composed input would SPLIT INSIDE THE WORD rather than merely spell
+  // it differently. Without step 1, `дейност` normalises to ['деи', 'ност'].
+  const decomposed = 'дейност'.normalize('NFD');
+  assert.notEqual(decomposed, 'дейност');
+  assert.deepEqual(normalizeForLexical(decomposed), normalizeForLexical('дейност'));
+  assert.deepEqual(normalizeForLexical('дейност'), ['дейно']);
 });
 
 // --- the one-implementation guarantee ---------------------------------------
