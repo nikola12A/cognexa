@@ -4,6 +4,29 @@ Discovered during execution, deliberately not fixed in the plan that found them.
 
 ## From 05-01
 
+### ✅ RESOLVED in 05-06 — the frozen corpus is 4 documents; v1.0 was measured on 6
+
+**Decision: the corpus stays at four documents, and the unscoped fixtures are NOT re-run here.**
+Recorded with its reasoning in `05-BASELINE.md` § 0.3. In short: the frozen 40 are
+`document_title`-scoped, so the haystack size cannot move them — and the re-measured baseline
+proves it, reproducing every v1.0 rank on a 138-chunk corpus against the 143/144-chunk one it was
+taken on. `eval-crosslingual-bg-en.json` targets the Terms-of-Service template that this decision
+leaves out and would correctly refuse its preflight; the unanswerable fixtures are REFUSE-04's
+negative population and **05-12 owns them**. Phase 4's rule — no unscoped recall figure may be
+carried across a corpus change — is why re-running them here would have produced four numbers
+comparable to nothing. The original text is kept below as the record of the open question.
+
+### ✅ RESOLVED in 05-06 — the baseline is measured on the EVAL tenant
+
+**Decision: `eval-retrieval.mjs` gained `--tenant eval|<uuid>` and the baseline is measured on
+`EVAL_TENANT_ID`.** The flag threads the D-03 seam through all four readers that accept it — the
+corpus fingerprint, `listDocuments`, `findExistingContentHashes` and `searchChunks` — because a
+fingerprint taken of one tenant beside ranks taken from another certifies the wrong corpus. Both
+fixtures were re-stamped with `--write-fingerprint` to
+`64a114fe759214942854e5ac53dc923ec948d5225d828cd95f2447bb005a80b3`, and the fingerprint gate was
+fired as a negative control first (exit 1, naming all five drifted fields) before it was satisfied.
+The original text is kept below.
+
 ### The frozen corpus is 4 documents; v1.0 was measured on 6
 
 `scripts/eval-seed-corpus.mjs` seeds exactly the four documents plan 05-01 declared:
@@ -40,7 +63,7 @@ the mechanism working, not an obstacle.
 
 `eval-retrieval.mjs` has no `--tenant` flag; `searchChunks` takes the seam but the runner passes
 nothing. **Decide in 05-06** along with the 4-vs-6-document question above: they are the same
-decision seen from two sides.
+decision seen from two sides. — **DONE; see the two RESOLVED entries at the top of this file.**
 
 ### `npm run eval:seed` output is buried under pdf.js warnings
 
@@ -164,3 +187,53 @@ worth carrying forward:
 2. The pass is committed and ready. If the corpus grows to the point where function words separate
    from domain terms by frequency, re-running `npm run lexical:stopwords` fills the array and the
    config stamp moves, which is exactly the signal that a backfill is owed.
+
+## From 05-06
+
+### Live query embeddings are NOT bit-reproducible — measured, 1 question in 20
+
+**For 05-13 (error analysis) and for anyone tempted to read `b=0, c=0` as "freezing was
+unnecessary".** The live-vector control run against the frozen baseline moved no gold-chunk rank on
+any of the 20 prilojenie-6 questions and no reported figure (`b=0, c=0, p=1.0000`). But comparing
+the two runs on the HARN-01 identity key rather than on aggregates, **the ordered candidate list
+differs on 2 of 20 questions**, and one of them is not float noise:
+
+    p6-17   cosine(frozen vector, fresh live vector) = 0.99138787
+            4 of 1536 dimensions bit-identical, max per-dimension delta 1.59e-2
+            14 of its 20 candidate positions reorder
+    p6-06   cosine = 1.00005315, 395/1536 dims bit-identical, max delta 9.16e-5
+
+Per-question maximum similarity delta: `p6-17` at 0.014302, then `p6-18` at 0.000449, and the other
+eighteen between 0.000037 and 0.000221. **`p6-17` is 32x the next largest.** So
+`text-embedding-3-small` is usually reproducible for the same input and is not always. It cost
+nothing this time; at a gate that turns on one question, that is the draw, not a property.
+
+### A missing tiebreak is already reachable at depth 20 — HARN-04 has its first evidence
+
+`p6-18`'s chunks `#29` and `#9` score `0.3111` and `0.3116` — equal to four decimals in both runs —
+and swap positions 18 and 19 between the live and frozen runs. Nothing is wrong with the vectors;
+`match_chunks` has no secondary sort. `RETRIEVAL_TIEBREAK = 'document_id, chunk_index'` has been
+declared and stamped since 05-02 and no SQL ordering site applies it. **This is the first observed
+instance of the failure HARN-04 exists for**, and it is currently harmless only because the tie
+sits at position 18. 05-10's `Sum 1/(k+rank)` produces exact ties constantly, at every position.
+
+### The audit's arithmetic ceiling on the lexical arm — carry this into 05-13
+
+From `05-OVERLAP-AUDIT.md`: only **5** of the 17 misses have any lexical purchase at all, and the
+gate needs **+7**. A lexical arm that perfectly retrieved all five reaches 28/40 = 0.700 and does
+not pass. Two consequences for 05-13's reading of its own numbers:
+
+1. **`c` (hit -> miss) is the number to watch, not `b`.** For the 12 zero-overlap misses, RRF cannot
+   promote a chunk the lexical arm never ranks, and it *can* demote one the vector arm had correctly
+   placed at 6-11 by lifting chunks that do share the question's terms above it.
+2. **The subgroup non-regression clause is more likely to fire than the gate is to pass**, and the
+   conceptual subgroup (mean overlap 0.0229, 62.5% miss rate) is where it will fire.
+
+### `eval:merge` attaches `documentTitle` to every record — half of the 05-13 fix is already done
+
+The combined-file problem recorded above ("`eval:compare`'s per-document subgroup is a FIXTURE-level
+label") has its producer half closed: `scripts/eval-merge.mjs` writes `documentTitle` onto each
+merged record, taken from that record's own source file, and `eval/baselines/base-40.json` carries
+it on all 40. **`eval-compare.mjs` still prefers the file-level label**, so the by-document `b`/`c`
+split on a combined file is still one group of 40. That remaining half is a one-line preference
+change in the compare tool and stays **05-13's** to make, unchanged.
