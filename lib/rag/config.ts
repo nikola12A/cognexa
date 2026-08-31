@@ -2,6 +2,7 @@
  * Every tunable constant for the RAG pipeline lives here.
  * No call site may inline any of these values (PITFALLS Pitfall 1).
  */
+import { STOPWORDS_BG_SHA256 } from './text/stopwords-bg';
 
 export const STORAGE_BUCKET = 'documents';
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB (DOC-06)
@@ -194,6 +195,55 @@ export const EVAL_REPORT_TOP_K = 20;
  *  @20 are measured at all. A ceiling of 0 means FUSE-08 cannot recover anything and
  *  D-13 applies without spending a session finding that out. */
 export const EVAL_RECALL_CUTOFFS = [1, 5, 10, 20] as const;
+
+// --- The lexical arm's TypeScript morphology (LEX-01, LEX-06, LEX-07) --------
+// PostgreSQL's `simple` configuration lowercases and tokenises Cyrillic correctly and
+// then does zero morphology, no Bulgarian dictionary can be installed here (probe P2),
+// no maintained Bulgarian stemmer exists on npm and Snowball has no Bulgarian algorithm.
+// So morphology happens in `lib/rag/text/lexical.ts` or nowhere.
+
+/** LEX-06. Truncation stemming length. N = 5 is the Slavic-IR convention (4 for the most
+ *  heavily inflected languages, 6 for the least); Bulgarian is heavily suffixal in
+ *  definiteness and number, which argues for the short end. The value is CHOSEN BY THE
+ *  DECLARED MRR SWEEP over {4,5,6} in plan 05-09 — never by recall@5, which is reserved
+ *  for gating. 5 is the starting value, not the answer.
+ *
+ *  MEASURED INPUT TO THAT SWEEP, from tests/lexical.test.mjs: of the four inflection
+ *  groups committed there, N = 4 collapses all four, while 5 and 6 both split the
+ *  `данък` group on the velar alternation (`данъци`, not `данъки`). That is evidence
+ *  about morphology, not about retrieval, and it does not pre-empt the sweep. */
+export const LEXICAL_TRUNCATION_N = 5;
+
+/** LEX-07. The hash of every term the normaliser filters through, re-exported under a
+ *  language-neutral name because both languages' lists feed it. It enters the config
+ *  stamp, so changing a list without re-running the backfill shows up as a different
+ *  stamp rather than as an unexplained recall movement. */
+export const LEXICAL_STOPWORDS_SHA256 = STOPWORDS_BG_SHA256;
+
+/** LEX-07. The auto-add band for the corpus-derived pass (`npm run lexical:stopwords`),
+ *  declared here rather than buried in the script because it decides the CONTENT of a
+ *  committed list that `05-SEARCH-SPACE.md` fixes by omission and no later plan may sweep.
+ *
+ *  A candidate must appear in at least 40 % of chunks to be treated as function-word-like
+ *  on frequency alone, and in at most 50 % — above which it is printed and flagged for a
+ *  human instead of added, because a term in half the corpus is at least as likely to be
+ *  the domain as it is to be noise.
+ *
+ *  THE BAND IS DELIBERATELY NARROW AND IT IS EMPTY ON THIS CORPUS. Measured 2026-08-30
+ *  over 144 chunks: the highest document frequency of any token outside the vendored
+ *  lists is 0.333 (`договора`), and every token above ~0.15 is either an English function
+ *  word the conservative vendored list misses (`not` 0.222, `may` 0.201) or a Bulgarian
+ *  domain term (`сиддо` 0.194, `страна` 0.208). Document frequency cannot tell them apart
+ *  at this corpus size and language mix. The floor sits above every measured domain term
+ *  on purpose: the cost of adding a domain term to a stop list is deleting it from the
+ *  lexical arm entirely, and the cost of missing a function word is a broader OR-match
+ *  that the length-normalisation bitmask still ranks. See lib/rag/text/stopwords-bg.ts. */
+export const LEXICAL_STOPWORD_MIN_DF = 0.4;
+export const LEXICAL_STOPWORD_FLAG_DF = 0.5;
+
+/** LEX-07. How many corpus-derived terms may be written at most, once the band above has
+ *  filtered the candidates. */
+export const LEXICAL_STOPWORD_TOP_N = 150;
 
 // ============================================================================
 // Phase 4 — Chat, citations & the refusal gate

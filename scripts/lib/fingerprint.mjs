@@ -32,6 +32,8 @@ import {
   EMBEDDING_DIMS,
   EMBEDDING_MODEL,
   EVAL_TOP_K,
+  LEXICAL_STOPWORDS_SHA256,
+  LEXICAL_TRUNCATION_N,
   MIN_SIMILARITY,
   RETRIEVAL_TIEBREAK,
   SEARCH_DEFAULT_TOP_K,
@@ -199,9 +201,15 @@ export function diffParts(expected, actual) {
  * function without the SET clause — which loses recall silently and is exactly the
  * class of drift this stamp exists to make visible.
  *
- * TODO(05-05/05-07/05-10): these join as their plans land —
- *   rrfK, lexicalArmDepth, semanticArmDepth, tsRankNormalization,
- *   lexicalTruncationN, lexicalNormalizerVersion, stopwordListSha256.
+ * The lexical fields below are stamped from the day they are DECLARED, exactly as
+ * `retrievalTiebreak` is, and for the same reason: 05-05 wires the normaliser into
+ * nothing, so every results file produced before the backfill exists still says which
+ * stop lists and which truncation length were in the tree when it was measured. Changing
+ * `N` or an entry in a stop list without re-running the backfill is then a visible stamp
+ * difference rather than an unexplained recall movement.
+ *
+ * Still to join, as their plans land (05-07 / 05-10):
+ *   rrfK, lexicalArmDepth, semanticArmDepth, tsRankNormalization.
  */
 export async function configStamp(sql, opts = {}) {
   const rows = await sql(`
@@ -226,6 +234,9 @@ select p.proconfig
     // applying it, so every results file says which tiebreak its ranks were produced
     // under — including the files produced while the answer is "none yet".
     retrievalTiebreak: RETRIEVAL_TIEBREAK,
+    // LEX-06 / LEX-07.
+    lexicalTruncationN: LEXICAL_TRUNCATION_N,
+    stopwordListSha256: LEXICAL_STOPWORDS_SHA256,
     frozenVectors: Boolean(opts.frozenVectors),
     hnswEfSearch: Number.isFinite(efValue) ? efValue : null,
   };
