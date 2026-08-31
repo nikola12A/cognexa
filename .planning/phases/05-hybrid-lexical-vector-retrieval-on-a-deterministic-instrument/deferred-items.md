@@ -114,3 +114,53 @@ So the two halves of the same file disagree, and the table is the half a reader 
 "what is actually done in Phase 5?". Not caused by this plan and not fixed by it (05-04 changed
 one requirement; rewriting 49 rows is a different edit). Worth doing in one pass — most cheaply at
 05-15, where the phase's requirement state is being stated for the record anyway.
+
+### Occurrence #16 of prescribed-text-defeats-its-own-grep — and the first that is arithmetically unsatisfiable
+
+Plan 05-05 Task 1 prescribes the npm script string **verbatim**:
+
+    "lexical:stopwords": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/lexical-stopwords.mjs"
+
+and, in the same task, the acceptance criterion `grep -c "stopwords-bg" package.json` **returns 1**.
+That string contains `lexical-stopwords.mjs` and `lexical:stopwords`; it does not contain
+`stopwords-bg` by any route. The two cannot both hold.
+
+Closed in the stronger form the criterion's own sentence states — "not a dependency". The package
+name appears in `package.json` **zero** times, so it cannot be a dependency by any route, and the
+prescribed `node -e` dependency assertion exits 0. The literal count is recorded as **0**, not 1,
+and the check was not weakened.
+
+This is the sixteenth recorded instance in this project of a plan mandating prose or code in one
+criterion and forbidding it by grep in another (Phase 3: 2; Phase 4: 13; Phase 5: this one). It is
+the first where the conflict is between two criteria of the *same task* rather than between a
+docblock and a grep, and therefore the first that no rewording could have satisfied.
+
+### Document frequency alone cannot separate function words from domain terms in a small mixed-language corpus
+
+**For 05-09 (the LEX-06 sweep and the arm's own measurement) and 05-13 (error analysis).**
+
+`npm run lexical:stopwords`, run on the eval tenant (6 documents, 144 chunks, 4258 distinct tokens)
+at plan 05-05, selected **zero** corpus-derived stop words. That is a result, not a skipped step,
+and the reason is in the table the run prints:
+
+    0.333 договора   0.264 договор   0.236 tax           0.208 страна
+    0.319 срок       0.257 споразум… 0.229 взаимно       0.201 may
+    0.257 изпълнителя 0.250 възложителя 0.222 information 0.194 сиддо
+                                     0.222 not           0.181 see
+
+English function words the conservative vendored list misses (`not` 0.222, `may` 0.201, `see`
+0.181) are interleaved with the most discriminative domain terms in the corpus (`сиддо` 0.194,
+`страна` 0.208, `облагане` 0.174). No document-frequency threshold separates them. The declared
+auto-add band `[LEXICAL_STOPWORD_MIN_DF, LEXICAL_STOPWORD_FLAG_DF] = [0.40, 0.50]` sits above
+every measured token and is empty by construction.
+
+**This is a property of corpus size and language mix, not a defect in the pass.** Two consequences
+worth carrying forward:
+
+1. The residual English function words are still in the index and still in query terms. Under an
+   OR-joined `tsquery` they broaden the match on English questions. If the lexical arm
+   underperforms on the English subgroup specifically, this is the first thing to look at — and
+   the fix is a wider vendored English list, not a lower floor.
+2. The pass is committed and ready. If the corpus grows to the point where function words separate
+   from domain terms by frequency, re-running `npm run lexical:stopwords` fills the array and the
+   config stamp moves, which is exactly the signal that a backfill is owed.

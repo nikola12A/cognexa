@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-04-PLAN.md
-last_updated: "2026-08-30T17:55:36.220Z"
+stopped_at: Completed 05-05-PLAN.md
+last_updated: "2026-08-31T16:39:27.703Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 5 of 15
+Plan: 6 of 15
 
 **v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
 
@@ -139,6 +139,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P02 | 12min | 3 tasks | 12 files |
 | Phase 05 P03 | 27min | 3 tasks tasks | 7 files files |
 | Phase 05 P04 | 9min | 2 tasks tasks | 6 files files |
+| Phase 05 P05 | 75min | 2 tasks tasks | 8 files files |
 
 ## Accumulated Context
 
@@ -302,6 +303,13 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-04 MEASURED: pgvector extversion = 0.8.2 on the hosted project (read, not assumed), Postgres 17.6. >= 0.8.0 means hnsw.iterative_scan EXISTS here — Phase 5 still leaves it unset, but Phase 6 has the option rather than having to plan around its absence. P1 returned 29 text-search configurations including russian and serbian and NO bulgarian; the Bulgarian dictionary branch is closed by F0000 naming the exact file it tried to open (/usr/lib/postgresql/share/postgresql/tsearch_data/bg_bg.dict); pg_trgm on Cyrillic gives 8 hashed trigrams and strict_word_similarity = 1 at the documented 0.5 threshold
 - [Phase 05]: 05-04: the probe run INSTALLED pgroonga (3.2.5) and pg_trgm (1.6) on the hosted project — P3 was deliberately read BEFORE P5/P6 and recorded installed_version null for both, so the same run carries the before-state and the proof it changed. No migration declares either, which is real schema drift; recorded in deferred-items.md rather than reverted, because dropping them would discard the capability the next three plans measure. Reconciled by the LEX-05 migration in 05-07/05-09. unaccent was NOT installed and must not be: two Cyrillic rules, Ё→Е and ё→е, and ё is not a Bulgarian letter
 - [Phase 05]: 05-04: EVAL-02 CLOSED — 05-SEARCH-SPACE.md is dated **Declared: 2026-08-30** and committed at 5d582e7, before lib/rag/text/lexical.ts or supabase/migrations/0002* exist at all (checkable with git log, not asserted). m <= 5 recall@5 measurements for the whole phase; 3 mechanisms x 3 truncation N x 2 bitmasks = 18 reachable, 13 of them scored on MRR/recall@10 only. Twelve knobs: 4 IN THE SPACE, 8 FIXED, and anything unlisted is FIXED by omission. ts_rank_cd bitmask 0 FORBIDDEN. EVAL_RECALL_AT_5_GATE = 0.8 named as stale and explicitly NOT lowered. eval/baselines/gate-runs.md opens append-only with zero rows: a gate run that is not logged did not happen
+- [Phase 05]: The plan's 'top 150 tokens by document frequency' stop-word rule was MEASURED BEFORE IT WAS APPLIED and would have deleted the domain vocabulary from the lexical arm — договора 0.333, срок 0.319, договор 0.264, изпълнителя, възложителя, споразумение, сиддо, облагане, процедура — including the head noun of the product's own shipped example question. Its 0.5 guard rail can never fire: zero non-vendored tokens reach df 0.5, because the vendored Bulgarian list already absorbs every true function word. Replaced by user decision with a declared auto-add band [0.40, 0.50] in config.ts, which is EMPTY on this corpus. STOPWORDS_BG_CORPUS ships empty as a RESULT, with the ranked table committed in its own docblock
+- [Phase 05]: Document frequency alone cannot separate function words from domain terms in a small mixed-language corpus: English function words the conservative vendored list misses (not 0.222, may 0.201, see 0.181) interleave with the corpus's most discriminative terms (страна 0.208, сиддо 0.194, облагане 0.174). This is a property of corpus size and language mix, not a defect in the pass — the pass is committed and re-runnable if the corpus grows
+- [Phase 05]: A conservative 108-term English stop list (stopword@3.1.5, MIT) was vendored rather than the 1298-term stopwords-iso sibling of the Bulgarian list, which strips information, state, order, number, use, work and year — content words in a tax or contract document, and measured to delete 'information' (df 0.222) from the arm. Its known gaps (not, will, when, may, does, during, until) are recorded for 05-09
+- [Phase 05]: The plan's own inflection table does NOT collapse at the shipped N: данък/данъка truncate to данък while данъци/данъците truncate to данъц, because the velar alternation moves the stem. Measured across the whole declared sweep — N=4 collapses all four groups, N=5 collapses three, N=6 collapses three and degrades the fourth to a three-way split. The test pins the measured behaviour at every value rather than weakening the assertion; LEXICAL_TRUNCATION_N stays 5 and 05-09's MRR sweep still chooses
+- [Phase 05]: Stop-word removal runs on the UNTRUNCATED token (step 4 before step 6), which is why a half-applied stop list is worse than none: договор removed and договорът kept both truncate to догов, so the same concept is a term or not depending on the author's inflection. This is the 'looks like it works' asymmetry failure mode, arrived at by execution rather than by reading about it
+- [Phase 05]: LEX-01/LEX-07 closed but NOTHING IMPORTS EITHER YET — no chunk carries content_norm, the column does not exist, no query builds terms and ts_rank_cd has never returned a non-zero value on this corpus. The correct statement is 'the normaliser exists', never 'the lexical arm works'; LEX-03/LEX-04 prove that in 05-09. Ninth instance of the primitives-then-observability precedent
+- [Phase 05]: Occurrence #16 of prescribed-text-defeats-its-own-grep, and the FIRST that no rewording could satisfy: 05-05 Task 1 prescribes the npm-script string verbatim and, in the same task, requires grep -c 'stopwords-bg' package.json to return 1 — that string contains no such substring. Closed in the stronger form the criterion's own sentence states: the package name appears in package.json ZERO times, so it cannot be a dependency by any route. Literal count recorded as 0, check never weakened
 
 ### Pending Todos
 
@@ -362,8 +370,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-30T17:55:14.354Z
-Stopped at: Completed 05-04-PLAN.md
+Last session: 2026-08-31T16:38:12.337Z
+Stopped at: Completed 05-05-PLAN.md
 
 **2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
 files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:

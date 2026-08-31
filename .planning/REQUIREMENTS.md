@@ -27,13 +27,13 @@ The instrument comes before the change. Every number in this milestone is unread
 
 PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed on Supabase, and no maintained Bulgarian stemmer exists on npm. Morphology is therefore supplied by the application.
 
-- [ ] **LEX-01**: A single normalisation function produces both the indexed lexemes and the query terms, so index-time and query-time processing cannot drift apart
+- [x] **LEX-01**: A single normalisation function produces both the indexed lexemes and the query terms, so index-time and query-time processing cannot drift apart
 - [ ] **LEX-02**: Chunks carry a stored normalised text column and a `tsvector` column with a GIN index, backfilled for every existing chunk
 - [ ] **LEX-03**: The lexical arm is measured **alone**, before fusion, so an index that silently matches nothing is not mistaken for "hybrid did not help"
 - [ ] **LEX-04**: A positive control proves the lexical index matches at all — a query copied verbatim from a chunk retrieves that chunk at rank 1
 - [ ] **LEX-05**: The lexical mechanism is chosen by measurement between `tsvector` + `ts_rank_cd` and `pg_trgm` via `strict_word_similarity`, with **PGroonga as a third arm, time-boxed to one session and dropped immediately if its Cyrillic tokeniser fails the positive control**
 - [ ] **LEX-06**: Truncation-stemming length is chosen by a declared sweep scored on MRR, never on the recall@5 gate metric
-- [ ] **LEX-07**: A Bulgarian stop-word list is vendored into the repository as data, merged with a corpus-derived list, not added as a runtime dependency
+- [x] **LEX-07**: A Bulgarian stop-word list is vendored into the repository as data, merged with a corpus-derived list, not added as a runtime dependency
 
 ### Hybrid Fusion
 
