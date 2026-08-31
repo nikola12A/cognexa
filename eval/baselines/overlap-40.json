@@ -1,0 +1,863 @@
+{
+  "baseline": "eval/baselines/base-40.json",
+  "ranAt": "2026-08-31T17:07:46.879Z",
+  "tenantId": "00000000-0000-0000-0000-0000000000e7",
+  "corpusFingerprint": {
+    "hex": "64a114fe759214942854e5ac53dc923ec948d5225d828cd95f2447bb005a80b3",
+    "parts": {
+      "tenantId": "00000000-0000-0000-0000-0000000000e7",
+      "docs": "4a2c17e4-83bd-4202-9fad-05ff86b8d6f8|384194ae1351018e42ec51b4aa9ca457f830fb2ee886266872f35f7413e29a3c|ready|p516.pdf\n6073f49e-4f75-425e-bad7-de1f2b3ef129|d5023c7c215ce6e685ddfe1fb7f2418cfaf3cd2b94f05971dd17e2d6a8610959|ready|injection-bg-en.md\n8c09c5e9-329d-46c6-b072-7ca0d9239d6f|99f67e6d5e7c70398001b6685de8f40b9ab480a9e8e8e82e924afbdc3551bbbe|ready|prilojenie-6.pdf\ne419ae0c-6d1a-43a4-b6d6-4e3bd0dd47d3|c74570fc1a40f142997f5a5417303dcad995a8f8a7e8e2b59b2ab5463d44713e|ready|MAP_Guidance_BG.pdf",
+      "nChunks": "138",
+      "nEmbedded": "138",
+      "models": "text-embedding-3-small",
+      "dims": "1536",
+      "chunkHashes": "c11ade23766106ae11c1b761d5f90000"
+    }
+  },
+  "normalizer": {
+    "source": "lib/rag/text/lexical.ts",
+    "function": "normalizeForLexical",
+    "truncationN": 5
+  },
+  "splitRule": "HIGH when overlap >= the median overlap over all questions; declared before the run",
+  "medianOverlap": 0,
+  "meanOverlapHits": 0.11325051759834368,
+  "meanOverlapMisses": 0.09509803921568627,
+  "medianOverlapHits": 0,
+  "medianOverlapMisses": 0,
+  "crosstab": {
+    "hitHigh": 23,
+    "hitLow": 0,
+    "missHigh": 17,
+    "missLow": 0
+  },
+  "crosstabByType": {
+    "conceptual": {
+      "hitHigh": 6,
+      "hitLow": 0,
+      "missHigh": 10,
+      "missLow": 0
+    },
+    "concrete": {
+      "hitHigh": 17,
+      "hitLow": 0,
+      "missHigh": 7,
+      "missLow": 0
+    }
+  },
+  "crosstabNonZeroSplit": {
+    "hitHigh": 7,
+    "hitLow": 16,
+    "missHigh": 5,
+    "missLow": 12
+  },
+  "zeroOverlapCounts": {
+    "all": {
+      "4": 26,
+      "5": 28,
+      "6": 28
+    },
+    "misses": {
+      "4": 11,
+      "5": 12,
+      "6": 12
+    },
+    "raw": {
+      "all": 1,
+      "misses": 1
+    }
+  },
+  "questions": [
+    {
+      "id": "p6-01",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": 6,
+      "overlap": 0,
+      "questionTerms": 3,
+      "chunkTerms": 65,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2727272727272727,
+      "high": true
+    },
+    {
+      "id": "p6-02",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 3,
+      "overlap": 0,
+      "questionTerms": 3,
+      "chunkTerms": 47,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3333333333333333,
+      "high": true
+    },
+    {
+      "id": "p6-03",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 46,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.1111111111111111,
+      "high": true
+    },
+    {
+      "id": "p6-04",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 3,
+      "overlap": 0,
+      "questionTerms": 3,
+      "chunkTerms": 55,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2222222222222222,
+      "high": true
+    },
+    {
+      "id": "p6-05",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0,
+      "questionTerms": 7,
+      "chunkTerms": 35,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.11764705882352941,
+      "high": true
+    },
+    {
+      "id": "p6-06",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": 9,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 38,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2222222222222222,
+      "high": true
+    },
+    {
+      "id": "p6-07",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 44,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.1111111111111111,
+      "high": true
+    },
+    {
+      "id": "p6-08",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": 7,
+      "overlap": 0,
+      "questionTerms": 3,
+      "chunkTerms": 39,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0,
+      "high": true
+    },
+    {
+      "id": "p6-09",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": null,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 49,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.38461538461538464,
+      "high": true
+    },
+    {
+      "id": "p6-10",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 54,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.26666666666666666,
+      "high": true
+    },
+    {
+      "id": "p6-11",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": null,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 44,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.16666666666666666,
+      "high": true
+    },
+    {
+      "id": "p6-12",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 5,
+      "overlap": 0,
+      "questionTerms": 6,
+      "chunkTerms": 33,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3076923076923077,
+      "high": true
+    },
+    {
+      "id": "p6-13",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 56,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.25,
+      "high": true
+    },
+    {
+      "id": "p6-14",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": 11,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 52,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.23076923076923078,
+      "high": true
+    },
+    {
+      "id": "p6-15",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 3,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 39,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.23076923076923078,
+      "high": true
+    },
+    {
+      "id": "p6-16",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 3,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 41,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2857142857142857,
+      "high": true
+    },
+    {
+      "id": "p6-17",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": 6,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 35,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.25,
+      "high": true
+    },
+    {
+      "id": "p6-18",
+      "questionType": "conceptual",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 5,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 48,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.16666666666666666,
+      "high": true
+    },
+    {
+      "id": "p6-19",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": false,
+      "rank": 19,
+      "overlap": 0,
+      "questionTerms": 3,
+      "chunkTerms": 40,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2,
+      "high": true
+    },
+    {
+      "id": "p6-20",
+      "questionType": "concrete",
+      "documentTitle": "prilojenie-6.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 56,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3333333333333333,
+      "high": true
+    },
+    {
+      "id": "n01",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 51,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3333333333333333,
+      "high": true
+    },
+    {
+      "id": "n02",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 20,
+      "overlap": 0.3333333333333333,
+      "questionTerms": 6,
+      "chunkTerms": 61,
+      "shared": 2,
+      "intersection": [
+        "европ",
+        "прави"
+      ],
+      "overlapAtN": {
+        "4": 0.3333333333333333,
+        "5": 0.3333333333333333,
+        "6": 0.3333333333333333
+      },
+      "overlapRaw": 0.21428571428571427,
+      "high": true
+    },
+    {
+      "id": "n03",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 19,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 50,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2,
+      "high": true
+    },
+    {
+      "id": "n04",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 12,
+      "overlap": 0.16666666666666666,
+      "questionTerms": 6,
+      "chunkTerms": 55,
+      "shared": 1,
+      "intersection": [
+        "държа"
+      ],
+      "overlapAtN": {
+        "4": 0.3333333333333333,
+        "5": 0.16666666666666666,
+        "6": 0.16666666666666666
+      },
+      "overlapRaw": 0.16666666666666666,
+      "high": true
+    },
+    {
+      "id": "n05",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": null,
+      "overlap": 0,
+      "questionTerms": 6,
+      "chunkTerms": 57,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0.16666666666666666,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2857142857142857,
+      "high": true
+    },
+    {
+      "id": "n06",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 55,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0.2,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3,
+      "high": true
+    },
+    {
+      "id": "n07",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0.5,
+      "questionTerms": 2,
+      "chunkTerms": 50,
+      "shared": 1,
+      "intersection": [
+        "подад"
+      ],
+      "overlapAtN": {
+        "4": 0.5,
+        "5": 0.5,
+        "6": 0.5
+      },
+      "overlapRaw": 0.6,
+      "high": true
+    },
+    {
+      "id": "n08",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 4,
+      "overlap": 0.6666666666666666,
+      "questionTerms": 3,
+      "chunkTerms": 47,
+      "shared": 2,
+      "intersection": [
+        "обича",
+        "стран"
+      ],
+      "overlapAtN": {
+        "4": 0.6666666666666666,
+        "5": 0.6666666666666666,
+        "6": 0.6666666666666666
+      },
+      "overlapRaw": 0.16666666666666666,
+      "high": true
+    },
+    {
+      "id": "n09",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0.2,
+      "questionTerms": 5,
+      "chunkTerms": 43,
+      "shared": 1,
+      "intersection": [
+        "случа"
+      ],
+      "overlapAtN": {
+        "4": 0.2,
+        "5": 0.2,
+        "6": 0.2
+      },
+      "overlapRaw": 0.2,
+      "high": true
+    },
+    {
+      "id": "n10",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 18,
+      "overlap": 0.16666666666666666,
+      "questionTerms": 6,
+      "chunkTerms": 42,
+      "shared": 1,
+      "intersection": [
+        "случа"
+      ],
+      "overlapAtN": {
+        "4": 0.16666666666666666,
+        "5": 0.16666666666666666,
+        "6": 0.16666666666666666
+      },
+      "overlapRaw": 0.2222222222222222,
+      "high": true
+    },
+    {
+      "id": "n11",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 19,
+      "overlap": 0.2,
+      "questionTerms": 5,
+      "chunkTerms": 55,
+      "shared": 1,
+      "intersection": [
+        "предс"
+      ],
+      "overlapAtN": {
+        "4": 0.2,
+        "5": 0.2,
+        "6": 0.2
+      },
+      "overlapRaw": 0.3,
+      "high": true
+    },
+    {
+      "id": "n12",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0.5,
+      "questionTerms": 4,
+      "chunkTerms": 46,
+      "shared": 2,
+      "intersection": [
+        "изход",
+        "прием"
+      ],
+      "overlapAtN": {
+        "4": 0.5,
+        "5": 0.5,
+        "6": 0.25
+      },
+      "overlapRaw": 0.38461538461538464,
+      "high": true
+    },
+    {
+      "id": "n13",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0.2857142857142857,
+      "questionTerms": 7,
+      "chunkTerms": 47,
+      "shared": 2,
+      "intersection": [
+        "дейст",
+        "центр"
+      ],
+      "overlapAtN": {
+        "4": 0.2857142857142857,
+        "5": 0.2857142857142857,
+        "6": 0.2857142857142857
+      },
+      "overlapRaw": 0.3333333333333333,
+      "high": true
+    },
+    {
+      "id": "n14",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0.2857142857142857,
+      "questionTerms": 7,
+      "chunkTerms": 43,
+      "shared": 2,
+      "intersection": [
+        "догов",
+        "прила"
+      ],
+      "overlapAtN": {
+        "4": 0.2857142857142857,
+        "5": 0.2857142857142857,
+        "6": 0.2857142857142857
+      },
+      "overlapRaw": 0.2,
+      "high": true
+    },
+    {
+      "id": "n15",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 9,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 50,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3076923076923077,
+      "high": true
+    },
+    {
+      "id": "n16",
+      "questionType": "conceptual",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": 19,
+      "overlap": 0,
+      "questionTerms": 5,
+      "chunkTerms": 53,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.3333333333333333,
+      "high": true
+    },
+    {
+      "id": "n17",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 2,
+      "overlap": 0,
+      "questionTerms": 6,
+      "chunkTerms": 49,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.125,
+      "high": true
+    },
+    {
+      "id": "n18",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": false,
+      "rank": null,
+      "overlap": 0.75,
+      "questionTerms": 4,
+      "chunkTerms": 49,
+      "shared": 3,
+      "intersection": [
+        "дейно",
+        "подав",
+        "стран"
+      ],
+      "overlapAtN": {
+        "4": 0.75,
+        "5": 0.75,
+        "6": 0.5
+      },
+      "overlapRaw": 0.16666666666666666,
+      "high": true
+    },
+    {
+      "id": "n19",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 1,
+      "overlap": 0,
+      "questionTerms": 4,
+      "chunkTerms": 56,
+      "shared": 0,
+      "intersection": [],
+      "overlapAtN": {
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "overlapRaw": 0.2727272727272727,
+      "high": true
+    },
+    {
+      "id": "n20",
+      "questionType": "concrete",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "hit": true,
+      "rank": 5,
+      "overlap": 0.16666666666666666,
+      "questionTerms": 6,
+      "chunkTerms": 31,
+      "shared": 1,
+      "intersection": [
+        "започ"
+      ],
+      "overlapAtN": {
+        "4": 0.16666666666666666,
+        "5": 0.16666666666666666,
+        "6": 0.16666666666666666
+      },
+      "overlapRaw": 0.3,
+      "high": true
+    }
+  ]
+}
