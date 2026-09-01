@@ -12,6 +12,7 @@
  *   npm run lexical:backfill -- --tenant default     DEFAULT_TENANT_ID (the tenant the UI writes to)
  *   npm run lexical:backfill -- --tenant <uuid>      that tenant literally
  *   npm run lexical:backfill -- --all                re-normalise EVERY row, not only the NULL ones
+ *   npm run lexical:backfill -- --all --n 4          re-normalise every row at truncation length 4
  *   npm run lexical:backfill -- --limit 20           stop after N rows
  *   npm run lexical:backfill -- --dry-run            report only, write nothing
  *
@@ -29,6 +30,16 @@
  * the default run will correctly report zero rows and be COMPLETELY WRONG about the corpus.
  * `--all` is what re-runs it. The first four lines of every run print all three values for
  * exactly this reason.
+ *
+ * `--n <4|5|6>` OVERRIDES THE TRUNCATION LENGTH FOR THIS RUN ONLY, AND IT REQUIRES `--all`.
+ * Plan 05-09's LEX-06 sweep has to measure the arm at each declared truncation length, and a
+ * measurement at N=4 against a column produced at N=5 is the "both normalised, different N"
+ * asymmetry — which is NOT zero (it matches wherever the shorter prefix equals the longer)
+ * and therefore looks like it works. The override exists so the sweep re-normalises through
+ * the SHIPPED backfill instead of growing a second normalise-and-write path, and it is
+ * refused without `--all` because a partial run at a foreign N would leave the column split
+ * between two truncation lengths, which is that same asymmetry inside one corpus. The
+ * printed `truncation N` line always names the value actually used.
  *
  * THE FIRST FOUR LINES ARE THE 260822-rk7 LESSON. A probe that hides which configuration it
  * actually ran produces numbers describing a configuration nobody chose. The resolved tenant,
@@ -111,6 +122,25 @@ const TENANT_ARG = flag('--tenant');
 const ALL = argv.includes('--all');
 const DRY_RUN = argv.includes('--dry-run');
 const LIMIT = Number(flag('--limit') ?? 0) || null;
+const N_ARG = flag('--n');
+
+/** The truncation length this run writes with. Defaults to the shipped constant; `--n`
+ *  overrides it for a sweep pass and is refused without `--all` — see the docblock. */
+function resolveTruncationN() {
+  if (N_ARG === null || N_ARG === undefined) return LEXICAL_TRUNCATION_N;
+  const n = Number(N_ARG);
+  if (!Number.isInteger(n) || n < 1) {
+    throw new Error(`--n must be a positive integer, got ${JSON.stringify(N_ARG)}`);
+  }
+  if (!ALL) {
+    throw new Error(
+      '--n requires --all. A partial run at a foreign truncation length leaves content_norm ' +
+        'split between two lengths, which is the "both normalised, different N" asymmetry ' +
+        'inside one corpus: it matches sporadically and therefore looks like it works.',
+    );
+  }
+  return n;
+}
 
 /** Inlined as a literal into the read-back SQL: postgres-meta's query surface takes SQL text
  *  and no parameters, so the shape check IS the injection guard. Same rule as fingerprint.mjs. */
@@ -151,11 +181,17 @@ async function main() {
   }
 
   const tenantId = resolveTenant();
+  const truncationN = resolveTruncationN();
 
   // The four lines. Nothing above them touches the database or the corpus.
   console.log(`tenant              ${tenantId}`);
   console.log(`normaliser version  ${LEXICAL_NORMALIZER_VERSION}`);
-  console.log(`truncation N        ${LEXICAL_TRUNCATION_N}`);
+  console.log(
+    `truncation N        ${truncationN}` +
+      (truncationN === LEXICAL_TRUNCATION_N
+        ? ''
+        : `  (--n OVERRIDE; the shipped LEXICAL_TRUNCATION_N is ${LEXICAL_TRUNCATION_N})`),
+  );
   console.log(`stop-list sha256    ${LEXICAL_STOPWORDS_SHA256}`);
   console.log('');
   console.log(`lexical:backfill    ${ALL ? 'ALL rows (--all)' : 'rows with content_norm IS NULL'}`);
@@ -185,7 +221,7 @@ async function main() {
       const rows = await listChunksNeedingLexical(room, tenantId, { all: ALL, offset: ALL ? offset : 0 });
       if (rows.length === 0) break;
 
-      const updates = rows.map((r) => ({ id: r.id, contentNorm: lexicalContent(r.content) }));
+      const updates = rows.map((r) => ({ id: r.id, contentNorm: lexicalContent(r.content, truncationN) }));
       empties += updates.filter((u) => u.contentNorm === '').length;
 
       if (DRY_RUN) {
