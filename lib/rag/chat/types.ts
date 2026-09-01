@@ -11,7 +11,8 @@ import type { UIMessage } from 'ai';
  * One retrieved chunk, made citable.
  *
  * `chunks.id` is the identifier that travels the whole way (ARCHITECTURE
- * "Citations End-to-End"): database -> match_chunks.chunk_id -> RetrievedChunk.chunkId
+ * "Citations End-to-End"): database -> the retrieval function's chunk_id ->
+ * RetrievedChunk.chunkId
  * -> Citation.chunkId -> the stream's source-document part. The MODEL only ever sees
  * `ordinal`. Models mangle uuids and a mangled uuid is an unresolvable citation, while
  * an ordinal outside 1..N is trivially detectable — which is the hallucination guard.

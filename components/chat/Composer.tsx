@@ -127,7 +127,8 @@ export default function Composer({
               <option value="">{MESSAGES.chatDocumentFilterAll}</option>
               {documents.map((doc) => (
                 // A document that is not `ready` has no searchable chunks at all —
-                // match_chunks filters on `d.status = 'ready'` — so offering it
+                // the retrieval function filters on `d.status = 'ready'` on BOTH
+                // arms — so offering it
                 // returns nothing and reads as a retrieval failure.
                 <option key={doc.id} value={doc.id} disabled={doc.status !== 'ready'}>
                   {doc.status === 'ready' ? doc.title : `${doc.title} (не е готов)`}

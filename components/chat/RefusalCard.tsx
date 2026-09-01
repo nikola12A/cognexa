@@ -21,7 +21,7 @@ import { MESSAGES } from '@/lib/rag/messages';
  *    Sources next to a refusal read as "it found something after all". The
  *    suppression itself is enforced upstream, in MessageTurn.
  * 4. Identical rendering for both gates. The user must not be able to tell
- *    whether the SQL floor returned zero rows from `match_chunks` or the model
+ *    whether the similarity floor left the retrieval result empty or the model
  *    emitted the abstention marker; the machine-readable signal carries that
  *    distinction, not the UI.
  *

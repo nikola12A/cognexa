@@ -181,13 +181,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      match_chunks: {
+      search_chunks_hybrid: {
         Args: {
           p_document_ids?: string[]
+          p_lex_depth?: number
           p_match_count?: number
-          p_min_similarity?: number
           p_query_embedding: string
+          p_query_terms: string[]
+          p_rrf_k?: number
           p_tenant_id: string
+          p_vec_depth?: number
         }
         Returns: {
           chunk_id: string
@@ -195,8 +198,12 @@ export type Database = {
           content: string
           document_id: string
           document_title: string
+          fused_score: number
+          lexical_rank: number
+          lexical_score: number
           page_from: number
           page_to: number
+          semantic_rank: number
           similarity: number
         }[]
       }

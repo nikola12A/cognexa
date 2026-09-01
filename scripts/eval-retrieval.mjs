@@ -514,6 +514,12 @@ async function main() {
       const rank = zeroBased >= 0 ? zeroBased + 1 : null;
       const top1 = results[0]?.similarity ?? null;
       const hitSim = zeroBased >= 0 ? results[zeroBased].similarity : null;
+      // FUSE-02 / EVAL-06. WHERE the gold chunk sat in each arm, recorded per question so
+      // hit attribution — did the lexical arm find this, the vector arm, or both — is
+      // computable in 05-13 from a committed results file with NO second query. Null here
+      // means the arm did not return the gold chunk within its declared depth, which is a
+      // different statement from "the arm returned it and ranked it badly".
+      const gold = zeroBased >= 0 ? results[zeroBased] : null;
 
       out.push({
         id: pair.id,
@@ -535,6 +541,10 @@ async function main() {
         rank,
         top1,
         hitSim,
+        goldLexicalRank: gold ? gold.lexicalRank : null,
+        goldLexicalScore: gold ? gold.lexicalScore : null,
+        goldSemanticRank: gold ? gold.semanticRank : null,
+        goldFusedScore: gold ? gold.fusedScore : null,
         // At the HEADLINE cutoff, so this field keeps meaning what it meant before
         // HARN-06 widened the retrieval. `rank` is the field to reason from.
         hit: rank !== null && rank <= K,
@@ -542,6 +552,15 @@ async function main() {
         results: results.map((r) => ({
           rank: hashes.indexOf(contentHash(r.content)) + 1,
           similarity: r.similarity,
+          // FUSE-02. Both arms' placements travel with every candidate, not only with the
+          // gold one, so arm isolation and complementarity are recomputable from a
+          // committed results file rather than from a second retrieval run. The identity
+          // key (HARN-01) is deliberately NOT widened to include them — it stays
+          // contentSha256, so a comparison against a pre-fusion baseline still works.
+          lexicalRank: r.lexicalRank,
+          lexicalScore: r.lexicalScore,
+          semanticRank: r.semanticRank,
+          fusedScore: r.fusedScore,
           chunkIndex: r.chunkIndex,
           documentTitle: r.documentTitle,
           headingPath: r.headingPath,

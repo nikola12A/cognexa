@@ -166,7 +166,8 @@ export default function SearchPanel({
               <option value="">Всички документи</option>
               {documents.map((doc) => (
                 // A document that is not `ready` has no searchable chunks at all —
-                // match_chunks filters on `d.status = 'ready'` — so offering it would
+                // the retrieval function filters on `d.status = 'ready'` on BOTH
+                // arms — so offering it would
                 // return zero results and read as a retrieval failure.
                 <option key={doc.id} value={doc.id} disabled={doc.status !== 'ready'}>
                   {doc.status === 'ready' ? doc.title : `${doc.title} (не е готов)`}
@@ -210,9 +211,22 @@ export default function SearchPanel({
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {/* Four decimals on purpose: the whole point of this page is to
-                    distinguish 0.4231 from 0.4187 while calibrating MIN_SIMILARITY. */}
+                    distinguish 0.4231 from 0.4187 while calibrating MIN_SIMILARITY.
+                    „—" is NOT a formatting fallback: since the retrieval became hybrid,
+                    a row the lexical arm found and the vector arm did not has no cosine
+                    similarity at all, and printing 0.0000 for it would read as
+                    "maximally dissimilar" — the opposite of what it means. */}
                 <span className="rounded-md bg-neutral-100 px-2 py-0.5 font-mono text-xs font-medium">
-                  {r.similarity.toFixed(4)}
+                  {r.similarity === null ? '—' : r.similarity.toFixed(4)}
+                </span>
+                {/* Which arms produced this row, and where. This is the operator tool for
+                    calibrating retrieval, so the fusion must not be a black box on it:
+                    „L4/V33" is the whole diagnosis of why a chunk is at this position. */}
+                <span
+                  className="rounded-md bg-neutral-50 px-2 py-0.5 font-mono text-xs text-neutral-500"
+                  title="лексикален ранг / векторен ранг · сборен резултат"
+                >
+                  L{r.lexicalRank ?? '—'}/V{r.semanticRank ?? '—'} · {r.fusedScore.toFixed(5)}
                 </span>
                 <span className="text-xs text-neutral-400">#{i + 1}</span>
                 <span className="truncate text-sm font-medium">{r.documentTitle}</span>

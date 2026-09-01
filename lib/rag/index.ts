@@ -136,8 +136,8 @@ export type {
   DocumentUpdate,
   ChunkRow,
   ChunkInsert,
-  MatchChunksArgs,
-  MatchChunksResult,
+  SearchChunksHybridArgs,
+  SearchChunksHybridResult,
 } from './store/client';
 
 // The chat contract shared by the route handler and the client. `export type` only,

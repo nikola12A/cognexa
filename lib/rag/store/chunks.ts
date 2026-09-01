@@ -473,11 +473,16 @@ export async function findExistingContentHashes(
 }
 
 /**
- * D-10 / Open Question 2. `match_chunks` does not return `heading_path` and Phase 3
- * adds NO migration (changing the RPC's RETURNS TABLE would also change
- * MatchChunksResult, which Phase 4 consumes). So the /search page gets it from a
+ * D-10 / Open Question 2. The retrieval function does not return `heading_path`, and
+ * 05-10's rewrite of it deliberately kept that so: widening the RETURNS TABLE would also
+ * widen the generated row type that Phase 4 consumes. So the /search page gets it from a
  * second tenant-filtered read, joined in TypeScript. One extra round trip on an
  * operator-only page; no schema risk.
+ *
+ * THIS IS THE SECOND, NON-RETRIEVAL READ OF `chunks`, and SCOPE-06 names it as the most
+ * easily missed hole in Phase 6: a per-client filter added to the retrieval function
+ * alone would leave this one reading unscoped. `tests/rag-boundary.test.mjs` proves it is
+ * the only such read, which is what makes that a one-file change rather than an audit.
  */
 export async function listChunkHeadingPaths(
   chunkIds: readonly string[],

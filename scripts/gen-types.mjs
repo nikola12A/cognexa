@@ -79,7 +79,18 @@ try {
   });
 
   // Sanity gate: refuse to write a file that is missing the Milestone-1 schema.
-  for (const expected of ['export type Database', 'tenants:', 'documents:', 'chunks:', 'match_chunks']) {
+  // The retrieval function is named here because a generated file that has silently
+  // lost it would typecheck as `never` at the call site rather than as an error a
+  // reader can act on. Updated in 05-10 when 0003 renamed it; the string must track
+  // lib/rag/config.ts's RETRIEVAL_FUNCTION, or db:types fails with the misleading
+  // "has the migration been pushed?" on a database that is perfectly up to date.
+  for (const expected of [
+    'export type Database',
+    'tenants:',
+    'documents:',
+    'chunks:',
+    'search_chunks_hybrid',
+  ]) {
     if (!types.includes(expected)) {
       fail(`generated output is missing "${expected}" — has the migration been pushed?`);
     }

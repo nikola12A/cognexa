@@ -4,24 +4,65 @@
  * service-role Supabase client into its bundle.
  */
 
-/** One row of a retrieval result, camelCased. `similarity` comes from SQL, derived
- *  there from the `<=>` operator — higher is better. Nothing in TypeScript computes it. */
+/** One row of a retrieval result, camelCased. Every score below comes from SQL — the
+ *  fusion is computed in `search_chunks_hybrid` and nothing in TypeScript recomputes it.
+ *  `lib/rag/retrieve/rrf.ts` mirrors the arithmetic for testing and is not on this path. */
 export type RetrievedChunk = {
   chunkId: string;
   documentId: string;
   documentTitle: string;
   chunkIndex: number;
   content: string;
-  /** D-10. NOT returned by match_chunks; joined in from a second tenant-filtered read. */
+  /** D-10. NOT returned by the retrieval function; joined in from a second
+   *  tenant-filtered read. */
   headingPath: string | null;
   pageFrom: number | null;
   pageTo: number | null;
-  similarity: number;
+  /**
+   * Cosine similarity from the vector arm, derived in SQL from the `<=>` operator —
+   * higher is better.
+   *
+   * NULL SINCE 05-10, and the nullability is the honest shape rather than an
+   * inconvenience. A row the lexical arm found and the vector arm did not return has no
+   * vector similarity at all, and this is exactly the population the lexical arm exists
+   * for: measured in 05-09, its two genuine wins are `n02` and `n18`, and `n18` is
+   * retrieved by nothing else in this system at any depth. Coercing that to 0 would make
+   * it read as "maximally dissimilar", which is the opposite of true; coercing it to 1
+   * would be a fabricated measurement. Every consumer handles the null.
+   */
+  similarity: number | null;
+  /** FUSE-02. 1-based placement in the lexical arm, or null if that arm did not return
+   *  this chunk within its declared depth. */
+  lexicalRank: number | null;
+  /** FUSE-02. The raw `ts_rank_cd` score at the declared normalisation bitmask. Null
+   *  whenever `lexicalRank` is. Not comparable across queries — it has no inverse
+   *  document weighting — so it is a diagnostic, never a threshold. */
+  lexicalScore: number | null;
+  /** FUSE-02. 1-based placement in the vector arm, or null if that arm did not return
+   *  this chunk within its declared depth. Null exactly when `similarity` is. */
+  semanticRank: number | null;
+  /** FUSE-01. Σ 1/(k + rank) over the arms that returned this chunk. The ONLY field the
+   *  final ordering is derived from, and the one that ties constantly — which is why the
+   *  SQL carries a deterministic secondary sort (HARN-04). */
+  fusedScore: number;
 };
 
 export type SearchOptions = {
   query: string;
   topK?: number;
+  /**
+   * The vector-similarity floor. MOVED IN 05-10 from inside the SQL to the fused output,
+   * and that is a behaviour change worth reading before relying on it.
+   *
+   * It may not be applied inside the vector arm any more: truncating a candidate list
+   * before fusion is the one place a floor must not go, because a chunk the vector arm
+   * scores weakly may be the chunk the lexical arm ranks first. So it is applied here,
+   * after the fusion has already ordered and limited the rows — which means a run can
+   * now return fewer than `topK` rows where the old SQL would have back-filled them.
+   *
+   * A LEXICAL-ONLY ROW IS NOT SUBJECT TO IT. It has no vector similarity to compare, and
+   * dropping it at a vector floor would delete precisely the arm's unique contribution.
+   */
   minSimilarity?: number;
   documentIds?: string[] | null;
   /**

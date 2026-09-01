@@ -35,5 +35,10 @@ export type DocumentUpdate = Database['public']['Tables']['documents']['Update']
 export type ChunkRow = Database['public']['Tables']['chunks']['Row'];
 export type ChunkInsert = Database['public']['Tables']['chunks']['Insert'];
 
-export type MatchChunksArgs = Database['public']['Functions']['match_chunks']['Args'];
-export type MatchChunksResult = Database['public']['Functions']['match_chunks']['Returns'][number];
+/** The fused retrieval function's argument and row shapes, taken straight from the
+ *  generated schema types so a migration that changes either is a compile error at the
+ *  call site rather than a runtime surprise. Renamed in 05-10 with the function. */
+export type SearchChunksHybridArgs =
+  Database['public']['Functions']['search_chunks_hybrid']['Args'];
+export type SearchChunksHybridResult =
+  Database['public']['Functions']['search_chunks_hybrid']['Returns'][number];

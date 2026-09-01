@@ -36,6 +36,10 @@ function chunks() {
       pageFrom: 3,
       pageTo: 3,
       similarity: 0.4812,
+      lexicalRank: 2,
+      lexicalScore: 0.0914,
+      semanticRank: 1,
+      fusedScore: 0.0325,
     },
     {
       chunkId: '2b7d9a44-8c1e-4b60-9f33-a0d21e6b7c02',
@@ -47,6 +51,13 @@ function chunks() {
       pageFrom: 4,
       pageTo: 5,
       similarity: 0.3908,
+      // The lexical-only case: no vector rank, and therefore no similarity either.
+      // It is here so the assertions below run against the shape 05-10 actually
+      // produces rather than against a pre-fusion one.
+      lexicalRank: 1,
+      lexicalScore: 0.1220,
+      semanticRank: null,
+      fusedScore: 0.0164,
     },
     {
       chunkId: 'f4a0c611-3e55-49aa-8d7c-6b2e10f9d4c3',
@@ -58,6 +69,10 @@ function chunks() {
       pageFrom: null, // Markdown has no pages at all
       pageTo: null,
       similarity: 0.2211,
+      lexicalRank: null,
+      lexicalScore: null,
+      semanticRank: 4,
+      fusedScore: 0.0156,
     },
   ];
 }
@@ -108,9 +123,28 @@ test('a Citation carries no retrieval score, at runtime as well as in the type',
   // scores are not comparable across question languages. The property must be
   // absent, not merely undefined — a spread of RetrievedChunk would pass an
   // `=== undefined` check and fail this one.
+  //
+  // STRENGTHENED IN 05-10. The spread source gained FOUR more score-shaped fields when
+  // retrieval became hybrid — lexicalRank, lexicalScore, semanticRank, fusedScore — and
+  // a `{...chunk}` spread would carry every one of them into the model's view of a
+  // citation. Naming them individually is deliberate: the loop below would still pass on
+  // a fifth field nobody listed, so the final assertion pins the key set exactly.
+  const scoreShaped = ['similarity', 'score', 'lexicalRank', 'lexicalScore', 'semanticRank', 'fusedScore'];
   for (const c of buildCitations(chunks())) {
-    assert.equal('similarity' in c, false);
-    assert.equal('score' in c, false);
+    for (const key of scoreShaped) {
+      assert.equal(key in c, false, `Citation must not carry ${key}`);
+    }
+    assert.deepEqual(Object.keys(c).sort(), [
+      'chunkId',
+      'chunkIndex',
+      'documentId',
+      'documentTitle',
+      'headingPath',
+      'ordinal',
+      'pageFrom',
+      'pageTo',
+      'snippet',
+    ]);
   }
 });
 

@@ -1,21 +1,41 @@
 import 'server-only';
-import { EMBEDDING_DIMS, MIN_SIMILARITY, SEARCH_DEFAULT_TOP_K } from '../config';
+import {
+  EMBEDDING_DIMS,
+  LEXICAL_ARM_DEPTH,
+  MIN_SIMILARITY,
+  RRF_K,
+  SEARCH_DEFAULT_TOP_K,
+  SEMANTIC_ARM_DEPTH,
+} from '../config';
 import { embedQuery } from '../embed/query';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
 import { listChunkHeadingPaths } from '../store/chunks';
 import { ragClient } from '../store/client';
 import { resolveTenantId } from '../tenant';
+import { normalizeForLexical } from '../text/lexical';
 import type { RetrievedChunk, SearchOptions, SearchResult } from './types';
 
 /**
- * THE only file in this repository that names 'match_chunks'.
+ * THE only file in this repository that calls 'search_chunks_hybrid'.
+ *
+ * BOTH ARMS ARE FUSED IN SQL, not here. `0003_hybrid_search.sql` computes the reciprocal
+ * rank fusion, so Phase 6 has exactly one predicate location in which to enforce
+ * per-client scoping — a fusion assembled in TypeScript would give it two.
+ * `lib/rag/retrieve/rrf.ts` mirrors that arithmetic for testing and is deliberately NOT
+ * on this path.
  *
  * Distance is never computed here. `similarity` is derived in SQL from the `<=>`
- * operator, so "higher is better" is decided in exactly one line of the migration
- * and the sign can only be wrong in one place. A similarity helper in TypeScript is
- * banned by the project instructions — OpenAI vectors are already L2-normalised, so
- * it would be a slower, sign-error-prone duplicate of the operator.
+ * operator, so "higher is better" is decided in exactly one line of the migration and the
+ * sign can only be wrong in one place. A similarity helper in TypeScript is banned by the
+ * project instructions — OpenAI vectors are already L2-normalised, so it would be a
+ * slower, sign-error-prone duplicate of the operator.
+ *
+ * The lexical terms are produced by the SAME normaliser that wrote `chunks.content_norm`,
+ * imported rather than re-implemented. That symmetry is the whole reason the arm can
+ * match anything: a query normalised at one truncation length against a column written at
+ * another matches only where the shorter prefix happens to equal the longer, which looks
+ * like it works.
  *
  * NO LLM is involved (EMB-06). The only outbound call is the embeddings API.
  */
@@ -38,7 +58,14 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
 
   const documentIds = opts.documentIds?.length ? opts.documentIds : undefined;
 
-  const { data, error } = await ragClient().rpc('match_chunks', {
+  // Logged on every call, because a query that normalises to ZERO terms means the
+  // lexical arm contributes nothing at all for that question and the result is pure
+  // vector search wearing a hybrid label. That must be visible rather than inferred from
+  // a flat number later.
+  const terms = normalizeForLexical(opts.query);
+  console.log('[SEARCH] terms', terms.length);
+
+  const { data, error } = await ragClient().rpc('search_chunks_hybrid', {
     // Required and defaultless by design: Postgres errors on a caller that forgets
     // it, converting a silent cross-tenant leak into a hard failure. Omitting it
     // here is also a TypeScript error — Args.p_tenant_id has no `?`.
@@ -46,21 +73,27 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
     // JSON.stringify is REQUIRED: the generated type is `string`. A raw number[]
     // arrives at Postgres as a JSON array, which will not implicitly cast to vector.
     p_query_embedding: JSON.stringify(vector),
+    p_query_terms: terms,
     p_match_count: opts.topK ?? SEARCH_DEFAULT_TOP_K,
-    p_min_similarity: opts.minSimilarity ?? MIN_SIMILARITY,
     p_document_ids: documentIds,
+    // All three FIXED by 05-SEARCH-SPACE.md. The arm depths are passed explicitly and are
+    // deliberately independent of match_count: an arm sized from the requested row count
+    // would make recall@5 and recall@20 describe two different retrieval systems.
+    p_rrf_k: RRF_K,
+    p_lex_depth: LEXICAL_ARM_DEPTH,
+    p_vec_depth: SEMANTIC_ARM_DEPTH,
   });
 
   if (error) {
-    console.error('[DATABASE] match_chunks', error);
+    console.error('[DATABASE] search_chunks_hybrid', error);
     throw new RagError('DATABASE', MESSAGES.searchFailed, error);
   }
 
   const rows = data ?? [];
-  // D-10 / Open Question 2: match_chunks does not return heading_path, and Phase 3
-  // adds NO migration — changing the RPC's RETURNS TABLE would also change
-  // MatchChunksResult, which Phase 4 consumes. One extra tenant-filtered read on an
-  // operator-only page is the cheaper trade.
+  // D-10 / Open Question 2: the retrieval function does not return heading_path, and the
+  // decision to keep it out of the RETURNS TABLE survives the rewrite — adding it would
+  // change the generated Returns type that Phase 4 consumes. One extra tenant-filtered
+  // read on an operator-only page is the cheaper trade.
   // The SAME tenantId the RPC was given, never re-resolved: re-resolving would read
   // the ambient tenant while the search read the explicit one, and the join would
   // silently return no heading for every row.
@@ -77,11 +110,33 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
     content: r.content,
     headingPath: headings.get(r.chunk_id) ?? null,
     // Typed non-null by typegen, but the columns ARE nullable (DOCX/TXT/MD have no
-    // pages) — typegen cannot infer nullability of RETURNS TABLE columns.
+    // pages, and a row only one arm returned has no rank or score from the other) —
+    // typegen cannot infer nullability of RETURNS TABLE columns.
     pageFrom: r.page_from as number | null,
     pageTo: r.page_to as number | null,
-    similarity: r.similarity,
+    similarity: r.similarity as number | null,
+    lexicalRank: r.lexical_rank as number | null,
+    lexicalScore: r.lexical_score as number | null,
+    semanticRank: r.semantic_rank as number | null,
+    fusedScore: r.fused_score,
   }));
 
-  return { results, tookMs: Date.now() - startedAt };
+  // The similarity floor, applied HERE and no longer inside the SQL.
+  //
+  // It cannot live in the vector arm any more: truncating a candidate list before fusion
+  // would delete rows the lexical arm might rank first, which is the one thing fusion
+  // exists to prevent. So it is applied to the fused output, and a lexical-only row —
+  // which carries no vector similarity to compare — is never dropped by it. Dropping
+  // those would remove precisely the arm's unique contribution: 05-09 measured `n18` as
+  // retrieved by nothing else in this system at any depth.
+  //
+  // 0 must survive as an explicit choice, so `??` and not `||` — the eval runner passes
+  // 0 deliberately, because the threshold is an OUTPUT of that measurement.
+  const floor = opts.minSimilarity ?? MIN_SIMILARITY;
+  const kept = results.filter((r) => r.similarity === null || r.similarity >= floor);
+  if (kept.length !== results.length) {
+    console.log('[SEARCH] floor', floor, 'dropped', results.length - kept.length);
+  }
+
+  return { results: kept, tookMs: Date.now() - startedAt };
 }

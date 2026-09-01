@@ -98,7 +98,8 @@ export async function processDocument(id: string): Promise<ProcessResult> {
     //     The invariant this buys: `status = 'ready'` means EVERY chunk of this
     //     document carries a current-model vector. The rejected alternative
     //     (`ready` with some NULL vectors) is silent by construction, because
-    //     match_chunks already filters `c.embedding is not null` and would simply
+    //     the retrieval function already filters `c.embedding is not null` on its
+    //     vector arm and would simply
     //     skip the missing content with no signal anywhere.
     //
     //     D-04: no per-chunk cache lives here. replaceChunks deletes and re-inserts,

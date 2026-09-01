@@ -298,11 +298,11 @@ export const SEMANTIC_ARM_DEPTH = 60;
  *  the simpler option wins — decided it. */
 export const TS_RANK_NORMALIZATION = 33;
 
-/** FUSE-07. The ONE retrieval function. `match_chunks` was dropped by
- *  `0003_hybrid_search.sql` rather than replaced in place, so exactly one of the two
- *  names exists in `pg_proc` and a stale caller fails loudly instead of reaching an
- *  unscoped overload. Read by the config stamp, so every results file says which
- *  function produced its ranks. */
+/** FUSE-07. The ONE retrieval function. Its predecessor was DROPPED by
+ *  `0003_hybrid_search.sql` rather than replaced in place, so exactly one retrieval
+ *  function exists in `pg_proc` and a stale caller fails loudly instead of reaching an
+ *  unscoped overload that takes no query terms. Read by the config stamp, so every
+ *  results file says which function produced its ranks. */
 export const RETRIEVAL_FUNCTION = 'search_chunks_hybrid' as const;
 
 // ============================================================================
