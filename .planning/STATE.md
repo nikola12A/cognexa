@@ -141,6 +141,17 @@ reranker priority.** Plans 05-10 through 05-15 execute in their written order. T
 explicitly kept on the table when this decision was taken — it is not being avoided, it is being
 tested against the reranker first.
 
+**KNOWN AND ACCEPTED: the deployed preview is broken, deliberately, until the phase decides what
+ships.** Migration `0003` was pushed to the hosted Supabase project and it contains
+`drop function ... public.match_chunks`. The deployed Vercel app runs pre-05-10 code that calls
+exactly that function, and the local branch is ~60 commits ahead of `origin/master` — so the schema
+moved and the code did not. **User decision, 2026-09-01: leave it. Do not push to restore it.**
+Pushing now would either ship a measured regression (15/40 against 23/40) or pre-empt part of what
+05-15 is supposed to decide. The restore path is known and cheap when it is wanted:
+`search_chunks_hybrid` with an empty `p_query_terms` is byte-identical to pure vector search — proved
+by 05-10's `zzzqqq` control — so disabling the lexical arm is a one-line change that returns exactly
+23/40. **Nothing is to be pushed to `origin` without asking.**
+
 **THE LEXICAL STORAGE EXISTS AND IS POPULATED — and that is the whole of what 05-07 established.**
 `0002_lexical_columns.sql` is pushed: `chunks.content_norm` (text, NULLABLE, **no default** — NULL is
 the "never normalised" signal), `chunks.content_tsv` **generated always as**
