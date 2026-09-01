@@ -58,6 +58,23 @@ project — **hosted schema and migrations now agree**, closing 05-04's probe dr
 **For 05-10: `#19` of MAP_Guidance_BG.pdf is a hub in BOTH arms**, so RRF will compound it rather
 than average it away. An IDF-less lexical arm can make the measured hub-chunk failure worse.
 
+**USER DECISION, 2026-09-01, taken with the ceiling in full view: the phase runs as planned, with
+reranker priority.** Plans 05-10 through 05-15 execute in their written order. Two directions bind:
+
+1. **05-13 must NOT spend its budget searching for the gate through RRF tuning.** 0.625 < 0.750 is
+   arithmetic, not a hypothesis. Its `m ≤ 5` budget goes to **D-12 — a reranker over the top 20**,
+   which is the only lever with the arithmetic to work: 13 of 40 are already retrieved at depth 20
+   and merely mis-ranked, recall@20 = 0.900. A tuning loop run in the expectation of finding the
+   gate would spend the gate budget on an impossibility.
+2. **RRF is still built, and 05-10 is not reduced.** FUSE-01…04 and the declared tiebreak at three
+   ordering sites are owed regardless of the ceiling, and the lexical arm's two wins (`n02`, `n18`)
+   are real — `n18` is retrieved by nothing else in this system at any depth. The ceiling bounds
+   what fusion can achieve; it does not make it pointless.
+
+`gate: fail — accept` (D-13) remains a legitimate terminal state per `05-SEARCH-SPACE.md` and was
+explicitly kept on the table when this decision was taken — it is not being avoided, it is being
+tested against the reranker first.
+
 **THE LEXICAL STORAGE EXISTS AND IS POPULATED — and that is the whole of what 05-07 established.**
 `0002_lexical_columns.sql` is pushed: `chunks.content_norm` (text, NULLABLE, **no default** — NULL is
 the "never normalised" signal), `chunks.content_tsv` **generated always as**
