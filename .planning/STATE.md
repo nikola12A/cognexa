@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-08-PLAN.md
-last_updated: "2026-09-01T16:20:20.041Z"
+stopped_at: Completed 05-07-PLAN.md
+last_updated: "2026-09-01T16:47:37.694Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -24,7 +24,46 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 7 of 15 (05-01 … 05-06 complete; **05-08 also complete**, executed in parallel with 05-07)
+Plan: 9 of 15 (05-01 … 05-08 complete; 05-07 and 05-08 executed in parallel)
+
+**THE LEXICAL STORAGE EXISTS AND IS POPULATED — and that is the whole of what 05-07 established.**
+`0002_lexical_columns.sql` is pushed: `chunks.content_norm` (text, NULLABLE, **no default** — NULL is
+the "never normalised" signal), `chunks.content_tsv` **generated always as**
+`to_tsvector('simple', coalesce(content_norm,''))` and provably not from raw `content`, a GIN index
+over it, and a trigram GIN index over the same column so LEX-05's comparison is a query change
+rather than a second backfill. `npm run lexical:backfill` normalised **138/138** eval-tenant chunks
+and **144/144** default-tenant chunks, with every count **read back out of Postgres**.
+
+**The check that matters, with its own negative control.** `--dry-run` before the write reported
+**0 lexemes** on the largest chunk against a floor of 20; after the write the same check reports
+**119**. A bare `content_tsv is not null` count passes on both sides of that write — a generated
+column is never null — which is exactly the silent failure the phase exists to avoid.
+
+**Retrieval is unchanged, proven on the identity key and not only on aggregates.** `identical: 3/3
+runs, 20/20 questions`; `recall@5` **0.600** and **0.550** reproduce; `eval:compare` gives **b = 0,
+c = 0**, p = 1.0000, every subgroup flat, hub histogram unmoved; and all 20 ordered 20-candidate
+lists are byte-identical to `eval/baselines/base-p6.json`. The fingerprint gate was fired as a
+**negative control first** and named exactly one drifted field — `nNormed`, 0 → 138 — which is itself
+the evidence that nothing else about the corpus moved.
+
+**THE SENTENCE THIS PHASE STILL MAY NOT WRITE: the lexical arm does not work.** Nothing queries
+`content_tsv`, no `tsquery` has been built, and `ts_rank_cd` has never returned a non-zero value on
+this corpus. **LEX-03 and LEX-04 prove that in 05-09**, against 05-06's measured expectation that 12
+of the 17 misses have zero lexical purchase. Tenth instance of the primitives-then-observability
+precedent.
+
+**Two obligations 05-09 inherits.** (1) **Every `N` in the sweep needs `npm run lexical:backfill --
+--all`** — the staleness predicate has one SQL arm (`content_norm is null`); a normaliser-version or
+`N` change is a config-stamp comparison, and the corpus fingerprint will NOT catch a forgotten re-run
+because `nNormed`'s *count* does not move, only its content. (2) **`pgroonga` still owes a
+reconciling decision** — `pg_trgm` is now declared by `0002` and asserted by `db:verify`, but
+`pgroonga` remains installed on the hosted project with no migration naming it, deliberately, because
+nothing in `0002` uses it.
+
+**Fingerprints have forked, by design.** The two frozen fixtures carry `4cc812b164cc…`; the four
+baseline files keep the pre-normalisation `64a114fe…`, which is the correct record of the corpus they
+were measured on. Every comparison against a committed baseline now needs
+`--allow-fingerprint-mismatch`. Do not "fix" that by re-stamping the baselines.
 
 **FUSE-05 is closed — the retrieval boundary is now a test, not a comment.** `tests/rag-boundary.test.mjs`
 (247 lines, 7 offline tests) enforces exactly one call site for the retrieval RPC and exactly one
@@ -34,11 +73,13 @@ observed failing. Three things later plans must carry:
 - **05-10's rename is pre-covered.** The pattern already matches `search_chunks_hybrid`, so the
   rename needs no edit to the test — which is the point: a boundary test touched during a rename is
   a boundary test widened during a rename.
+
 - **05-11 has a worklist, not a search.** The test commits an inventory of the **10 files that name
   the superseded function**, 8 of them prose comments and one of them the *generated*
   `lib/database.types.ts`. 05-11's "zero occurrences under `lib/`, `app/`, `components/`" assertion
   cannot be written today because that function still serves production; the inventory is asymmetric
   (a path leaving it passes) so 05-11 can clear the list one file at a time.
+
 - **SCOPE-06 is a one-file change in Phase 6.** `listChunkHeadingPaths` (`lib/rag/store/chunks.ts`
   L366) is the second, non-retrieval chunks read, and this test proves it is the *only* one.
 
@@ -194,6 +235,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P04 | 9min | 2 tasks tasks | 6 files files |
 | Phase 05 P05 | 75min | 2 tasks tasks | 8 files files |
 | Phase 05 P08 | 25min | 2 tasks tasks | 1 file files |
+| Phase 05 P07 | 15min | 3 tasks tasks | 13 files files |
 
 ## Accumulated Context
 
@@ -367,6 +409,12 @@ Recent decisions affecting current work:
 - [Phase 05]: FUSE-05: the plan's prescribed RPC pattern was measured before it was shipped and found UNPASSABLE — /match_chunks|search_chunks_hybrid/ allow-listed to lib/rag/retrieve/ matches 10 files, 8 outside the allow-list, one of them the GENERATED lib/database.types.ts which can never stop containing the name. Split into two surfaces on the call-versus-mention axis (llm-boundary's own precedent): the CALL allow-listed by prefix, the NAME allow-listed by exact path. Eighth occurrence of the prescribed-pattern-vs-prose trap and the FIRST in the inverse direction — a prescribed grep defeated by the repo's existing prose, not a prescribed docblock defeating a grep
 - [Phase 05]: Reranking is INFERENCE but NOT generation, decided in writing at 05-08 rather than left to drift: it lives in lib/rag/rerank/ and is tracked as its own surface in tests/rag-boundary.test.mjs. llm-boundary's generation pattern (/@ai-sdk\/|gpt-5|openai.chat(/) is STRUCTURALLY BLIND to a cross-encoder reranker reached as a plain import with a bare model string, so one landing inside lib/rag/retrieve/ would leave 'the retrieval pipeline stays free of the generation dependency' passing green. The surface is asserted EXACTLY EMPTY today; 05-13 flips it to a positive anti-vacuity assertion if FUSE-08 lands
 - [Phase 05]: The RPC MENTION inventory in tests/rag-boundary.test.mjs is 10 exact paths and is ASYMMETRIC by design — a path leaving it passes, a path entering it fails. That list is 05-11's worklist for its 'zero occurrences of the superseded function name under lib/, app/, components/' assertion, which CANNOT be written today because the superseded function is still the one serving production. Separately, this test proves lib/rag/store/chunks.ts holds the ONLY direct chunks read, so SCOPE-06's listChunkHeadingPaths hole is a one-file change in Phase 6 rather than an audit
+- [Phase 05]: content_norm is nullable with NO default and content_tsv is GENERATED from it — NULL is the unambiguous 'never normalised' signal and '' is a legitimate normalised value; a default would collapse the two exactly as embedding_model's default claimed a model for 55 rows that carried no vector
+- [Phase 05]: The lexical backfill is a script and not a migration-time UPDATE — a PL/pgSQL normaliser would be a SECOND implementation of the one function whose entire purpose is symmetry, and 05-09's N sweep re-runs it wholesale, which a migration cannot
+- [Phase 05]: listChunksNeedingLexical has ONE SQL arm (content_norm is null); the version and truncation arms are a config-stamp comparison requiring 'lexical:backfill -- --all'. Two version columns on chunks were the alternative and were not taken — they would be written from exactly one place
+- [Phase 05]: pg_trgm is declared by 0002 because 0002 uses it; pgroonga is deliberately left undeclared because nothing in 0002 uses it and 05-09 decides whether that arm survives its positive control — half of 05-04's probe drift is reconciled, half is a recorded decision
+- [Phase 05]: The default tenant was back-filled too (144/144) alongside the eval tenant (138/138) — LEX-02's wording is 'every existing chunk', and a product corpus invisible to the arm 05-10 builds would surface in a demo rather than in a test
+- [Phase 05]: Baseline files keep the pre-normalisation fingerprint 64a114fe by design while the two frozen fixtures move to 4cc812b1 — comparisons now need --allow-fingerprint-mismatch, which makes the re-baseline visible instead of erasing the record of the corpus the baselines were measured on
 
 ### Pending Todos
 
@@ -427,8 +475,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-01T16:20:01.693Z
-Stopped at: Completed 05-08-PLAN.md
+Last session: 2026-09-01T16:46:41.933Z
+Stopped at: Completed 05-07-PLAN.md
 
 **2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
 received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before

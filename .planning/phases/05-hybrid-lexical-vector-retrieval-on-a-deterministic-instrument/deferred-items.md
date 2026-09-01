@@ -207,6 +207,54 @@ worth carrying forward:
    from domain terms by frequency, re-running `npm run lexical:stopwords` fills the array and the
    config stamp moves, which is exactly the signal that a backfill is owed.
 
+## From 05-07
+
+### Occurrences #17, #18 and #19 of prescribed-text-defeats-its-own-grep — three in one plan
+
+Plan 05-07 Task 1 instructs the migration to carry, as SQL comments, the reasons a later
+reader would otherwise undo the shape — explicitly including *"Do **not** install `unaccent`"*
+— and then requires `grep -c "unaccent" supabase/migrations/0002_lexical_columns.sql` to
+return **0**. The same task requires the comment block explaining that the migration does not
+edit the retrieval function, and then requires `grep -c "match_chunks"` on the same file to
+return **0**. Both were resolved the way occurrence #16 was: **in the stronger form the
+criteria's own sentences state.**
+
+- The accent-folding extension is named **zero** times in the migration, so it cannot be
+  installed by any route including a careless copy-paste. The reasoning — available on this
+  platform, two Cyrillic rules, neither a Bulgarian letter — is preserved in full in the
+  migration's own comment, which points at `05-PLATFORM-PROBES.md § P3` for the name.
+- The retrieval function is referred to as *"the similarity-search function declared in
+  0001_init.sql"*, and the fact that it is byte-identical is proven by `git diff` rather than
+  by a comment.
+
+**#19 is arithmetically unsatisfiable and is the second such case in this project.** Task 1
+requires `grep -c "n_normed" scripts/lib/fingerprint.mjs` to return **1** while prescribing
+the SQL sub-select verbatim. `grep -c` counts LINES: the SQL alias is one line, and reading
+the returned value into `parts` (`nNormed: String(row.n_normed ?? '0')`) is necessarily a
+second. **The floor for a correct implementation is 2, and the committed count is 2** — the
+comment above it was reworded to say `nNormed`, the JS field name, so no third line spends
+the literal. Recorded as 2, not 1; the check was not weakened and the value is in the
+fingerprint, which the negative control below proves.
+
+The running total for this project is now **nineteen**: Phase 3: 2, Phase 4: 13, Phase 5: 4.
+Three of the four in Phase 5 land in this one plan.
+
+### The `--all` arms of the lexical staleness predicate are script-side, and that is a live obligation
+
+`listChunksNeedingLexical` has ONE SQL arm (`content_norm is null`). The other two arms of the
+question — normalised by an older normaliser version, normalised under a different truncation
+length — are a comparison against the config stamp, because `chunks` carries no column
+recording either. **A change to `LEXICAL_NORMALIZER_VERSION`, to `LEXICAL_TRUNCATION_N`, or to
+either stop-word list therefore requires `npm run lexical:backfill -- --all`**, and the plain
+run will correctly report zero rows while being completely wrong about the corpus.
+
+This matters most at **05-09**, which sweeps `N` over {4, 5, 6}. Each value of `N` needs a full
+`--all` re-run before its numbers mean anything, and each re-run moves `nNormed`'s *content*
+without moving its *count* — so the corpus fingerprint will NOT catch a sweep that forgot to
+re-run the backfill. The config stamp will (`lexicalTruncationN`), but only if somebody reads
+it. Two version columns on `chunks` were the alternative and were deliberately not taken;
+if 05-09 finds the discipline fragile in practice, that is the decision to revisit.
+
 ## From 05-06
 
 ### Live query embeddings are NOT bit-reproducible — measured, 1 question in 20
