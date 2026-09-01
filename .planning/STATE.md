@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-07-PLAN.md
-last_updated: "2026-09-01T16:47:37.694Z"
+stopped_at: Completed 05-10-PLAN.md
+last_updated: "2026-09-01T18:33:37.772Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 8
+  completed_plans: 10
 ---
 
 # Project State
@@ -24,12 +24,75 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 10 of 15 (05-01 … 05-09 complete; 05-07 and 05-08 executed in parallel)
+Plan: 11 of 15 (05-01 … 05-10 complete; 05-07 and 05-08 executed in parallel)
+
+**FUSION IS BUILT, AND IT IS A REGRESSION. 15/40 against the accepted 23/40 baseline, `b = 0`,
+`c = 8`.** Measured in 05-10 on the frozen 40, deterministically (`identical: 3/3` on both fixtures).
+Not one question moved miss → hit. The eight lost: `p6-02`, `p6-03`, `p6-10`, `p6-12`, `p6-16`,
+`n01`, `n17`, `n19`. `eval:compare` printed **SUBGROUP REGRESSION** on both fixtures against a
+clause that permits at most one lost question per subgroup of ten.
+
+**The mechanism is measured, not guessed.** At `rrf_k = 60` with both arm depths at 60, a row in
+BOTH arms at the worst possible ranks (60, 60) scores `2/120 = 0.016667` and out-scores a row one
+arm ranked FIRST (`1/61 = 0.016393`). Agreement between the arms dominates depth within an arm
+across the entire declared search space. Consequences, both measured on the real 40:
+**zero lexical-only rows reach the top 5 — not one, on any question**; and the hub problem
+compounded rather than averaging away (НАП `#29` 0→6 top-5 slots and `#30` 0→5 while `#35` 7→0 and
+`#31` 6→0). The lexical arm's own two wins were not recovered: `n02` fused to rank 6, `n18` to
+rank 11.
+
+**So the 0.625 ceiling is an upper bound RRF does not approach.** It assumed a fusion taking the
+UNION of the two arms' top fives. The realised fusion is 0.375 — **below the baseline**, not merely
+below the ceiling. That gap is the finding, and it strengthens the reranker-priority decision below
+rather than complicating it.
+
+**Nothing was tuned, and that is deliberate.** `rrf_k`, arm weights, arm depths, the bitmask and `N`
+are all FIXED by `05-SEARCH-SPACE.md`, written at step 2 before any retrieval code existed. Turning
+one after seeing 15/40 would substitute a post-hoc criterion for a declared one. The implementation
+was verified correct before the number was accepted: the `zzzqqq` control returns the pure vector
+ordering byte-for-byte with every `lexical_rank` NULL, the TypeScript reference reproduces every SQL
+`fused_score` to within 1e-9 on a real recorded RPC result, and `n18`'s fused score equals
+`1/61 + 1/100` by hand.
+
+**A BUDGET DECISION IS OWED BY 05-13, in writing, before it spends anything.** 15/40 is the first
+`recall@5` ever measured on a fused configuration; it exists because HARN-04's determinism proof
+requires running the fixtures. `05-10-PLAN.md` explicitly forbade appending a row to
+`gate-runs.md`, so none was appended and the file still reads **`m = 0 of 5`** — but
+`05-SEARCH-SPACE.md` § 9 says "a gate run that is not logged did not happen". The tension is
+recorded, not resolved: 05-13 must decide whether `(ts_rank_cd, N=6, bitmask 33, reranker off)` at
+15/40 counts as `m = 1`. Full numbers are committed in `eval/baselines/fused-p6.json` and
+`fused-nap.json`.
+
+**HARN-04 IS CLOSED.** `RETRIEVAL_TIEBREAK` was stamped from 05-02 and applied at no SQL site; it is
+now applied at three, and three repeat runs are bit-identical through a fusion that produces exact
+ties constantly. FUSE-01, FUSE-02, FUSE-03 and FUSE-07 also close. **`match_chunks` is DROPPED** —
+`pg_proc` holds exactly one retrieval function and it is `search_chunks_hybrid`; the old name
+appears nowhere under `lib/`, `app/`, `components/` or `scripts/gen-types.mjs`.
+
+**`npm run retrieval:verify` FAILS RIGHT NOW AND THAT IS EXPECTED.** `expected exactly one
+public.match_chunks, found 0`, after 0/4 assertions. FUSE-06 stays Pending; **05-11 repairs it
+without weakening it — the assertion count goes UP, 4 to at least 6.** Do not read this as a
+regression.
+
+**A platform fact every future migration needs.** `supabase db push` first failed on 0003 with
+`42501 permission denied to set parameter "hnsw.ef_search"`. The GUC is registered by pgvector's
+shared library, loaded lazily on first use of a vector VALUE; naming `extensions.vector` in a
+signature reads the catalog only. Until it is loaded the parameter is an unrecognised *placeholder*,
+and only a superuser may put a placeholder in a function's SET clause — Supabase's `postgres` is not
+one. 0003 evaluates a vector literal immediately before the create. A future redeploy that omits
+that line fails the same way, or gets "fixed" by deleting the SET clause, which silently costs
+recall on every query.
+
+**The option nobody has costed yet:** `search_chunks_hybrid` with an empty `p_query_terms` is
+byte-identical to pure vector search — proved by the `zzzqqq` control. If 05-15 closes
+`gate: fail — accept`, shipping the fusion with the lexical arm disabled is a one-line change that
+restores 23/40 exactly.
 
 **THE COMPLEMENTARITY CEILING IS 0.625 (25/40) AND IT DOES NOT CLEAR THE 0.75 GATE.** Measured in
 05-09, before any fusion function exists — which is the whole reason that ordering was mandated.
 RRF reorders candidates; it cannot invent one. A gold chunk in neither arm's top 5 has nothing in
 the fused list to displace anything with. The gate needs 30/40; the two arms between them supply
+
 25. **Five questions short, and the shortfall is arithmetic, not a tuning problem.**
 
 Consequence, and it is the phase's live question: **D-12 (a reranker over the top 20) or D-13 (the
@@ -55,8 +118,10 @@ wide and labelled as noise**; **bitmask 33** on Phase 3's noise-tie precedent. T
 its own positive control and was dropped, and its extension and index were removed from the hosted
 project — **hosted schema and migrations now agree**, closing 05-04's probe drift.
 
-**For 05-10: `#19` of MAP_Guidance_BG.pdf is a hub in BOTH arms**, so RRF will compound it rather
-than average it away. An IDF-less lexical arm can make the measured hub-chunk failure worse.
+**The 05-10 hub warning — `#19` of MAP_Guidance_BG.pdf is a hub in BOTH arms — CAME TRUE, in a
+worse form than predicted.** RRF did not merely compound `#19`; it promoted a different set of hubs
+entirely. `#19` itself fell 7 → 5 top-5 slots while `#29` rose 0 → 6 and `#30` 0 → 5. An IDF-less
+lexical arm made the measured hub-chunk failure worse, exactly as 05-09 said it could.
 
 **USER DECISION, 2026-09-01, taken with the ceiling in full view: the phase runs as planned, with
 reranker priority.** Plans 05-10 through 05-15 execute in their written order. Two directions bind:
@@ -66,6 +131,7 @@ reranker priority.** Plans 05-10 through 05-15 execute in their written order. T
    which is the only lever with the arithmetic to work: 13 of 40 are already retrieved at depth 20
    and merely mis-ranked, recall@20 = 0.900. A tuning loop run in the expectation of finding the
    gate would spend the gate budget on an impossibility.
+
 2. **RRF is still built, and 05-10 is not reduced.** FUSE-01…04 and the declared tiebreak at three
    ordering sites are owed regardless of the ceiling, and the lexical arm's two wins (`n02`, `n18`)
    are real — `n18` is retrieved by nothing else in this system at any depth. The ceiling bounds
@@ -285,6 +351,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P05 | 75min | 2 tasks tasks | 8 files files |
 | Phase 05 P08 | 25min | 2 tasks tasks | 1 file files |
 | Phase 05 P07 | 15min | 3 tasks tasks | 13 files files |
+| Phase 05 P10 | 40min | 3 tasks | 26 files |
 
 ## Accumulated Context
 
@@ -464,6 +531,12 @@ Recent decisions affecting current work:
 - [Phase 05]: pg_trgm is declared by 0002 because 0002 uses it; pgroonga is deliberately left undeclared because nothing in 0002 uses it and 05-09 decides whether that arm survives its positive control — half of 05-04's probe drift is reconciled, half is a recorded decision
 - [Phase 05]: The default tenant was back-filled too (144/144) alongside the eval tenant (138/138) — LEX-02's wording is 'every existing chunk', and a product corpus invisible to the arm 05-10 builds would surface in a demo rather than in a test
 - [Phase 05]: Baseline files keep the pre-normalisation fingerprint 64a114fe by design while the two frozen fixtures move to 4cc812b1 — comparisons now need --allow-fingerprint-mismatch, which makes the re-baseline visible instead of erasing the record of the corpus the baselines were measured on
+- [Phase 05]: RRF fusion lives in ONE SQL function (search_chunks_hybrid) so Phase 6 has exactly one predicate location for client scoping; lib/rag/retrieve/rrf.ts is a test reference and is deliberately not on the production path
+- [Phase 05]: The measured fusion regression (15/40 vs 23/40, b=0 c=8) was REPORTED, not tuned — rrf_k, arm weights, arm depths, bitmask and N are all FIXED by 05-SEARCH-SPACE.md, and turning one after seeing the number would substitute a post-hoc criterion for a declared one
+- [Phase 05]: The similarity floor moved from inside the SQL to the fused output, and a lexical-only row is exempt from it — a vector floor cannot judge a row the vector arm never scored, and dropping those would delete the lexical arm's only unique contribution by construction
+- [Phase 05]: RetrievedChunk.similarity became nullable rather than coerced to 0 — 0 reads as 'maximally dissimilar', the opposite of 'not measured'
+- [Phase 05]: tests/schema.test.sql asserts ZERO match_chunks AND exactly one search_chunks_hybrid, which the old 'exactly one match_chunks' form could not do — a re-added overload would have passed it
+- [Phase 05]: A migration that pins an extension GUC must load that extension's library first: hnsw.ef_search is an unrecognised placeholder until a vector VALUE is evaluated, and only a superuser may put a placeholder in a function SET clause (Supabase's postgres role is not one)
 
 ### Pending Todos
 
@@ -524,8 +597,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-01T16:46:41.933Z
-Stopped at: Completed 05-07-PLAN.md
+Last session: 2026-09-01T18:33:27.564Z
+Stopped at: Completed 05-10-PLAN.md
 
 **2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
 received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before

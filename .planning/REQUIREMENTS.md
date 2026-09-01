@@ -18,7 +18,7 @@ The instrument comes before the change. Every number in this milestone is unread
 - [x] **HARN-01**: An evaluation run repeated N times on an unchanged corpus and unchanged code produces bit-identical results, compared on ranks and `content_hash` values rather than on floats or aggregates
 - [x] **HARN-02**: Query embeddings are frozen in a committed cache, so an eval run does not depend on the embedding API returning identical vectors for identical input
 - [x] **HARN-03**: A run asserts a corpus fingerprint before scoring and refuses to produce a number if the corpus has drifted
-- [ ] **HARN-04**: Retrieval ordering has a deterministic secondary sort key, threaded through fusion, so rank ties cannot reorder between runs
+- [x] **HARN-04**: Retrieval ordering has a deterministic secondary sort key, threaded through fusion, so rank ties cannot reorder between runs
 - [x] **HARN-05**: `eval:compare` reports a named A/B comparison between two committed baseline result files
 - [x] **HARN-06**: recall@10 and recall@20 are reported alongside recall@5, establishing whether a reranker fallback can possibly work
 - [x] **HARN-07**: The 0.600 / 0.550 baseline is re-confirmed on the new instrument, with the same questions failing, before any retrieval code is changed
@@ -37,13 +37,13 @@ PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed 
 
 ### Hybrid Fusion
 
-- [ ] **FUSE-01**: Lexical and vector results are fused with Reciprocal Rank Fusion inside a single SQL function, not in TypeScript and not via a third-party package
-- [ ] **FUSE-02**: The retrieval function returns both arms' input ranks and scores as columns alongside the fused score, so arm isolation and complementarity can be measured without a second query path
-- [ ] **FUSE-03**: The RRF computation has a reference implementation in TypeScript with unit tests, matching the SQL
+- [x] **FUSE-01**: Lexical and vector results are fused with Reciprocal Rank Fusion inside a single SQL function, not in TypeScript and not via a third-party package
+- [x] **FUSE-02**: The retrieval function returns both arms' input ranks and scores as columns alongside the fused score, so arm isolation and complementarity can be measured without a second query path
+- [x] **FUSE-03**: The RRF computation has a reference implementation in TypeScript with unit tests, matching the SQL
 - [ ] **FUSE-04**: The `/search` debug page shows lexical rank, vector rank and fused rank per result
 - [x] **FUSE-05**: A committed boundary test enforces exactly one call site for the retrieval RPC and for direct `chunks` reads — this test does **not** exist today and is created, not extended
 - [ ] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
-- [ ] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
+- [x] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
 - [ ] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
 - [ ] **FUSE-09**: Bulgarian retrieval reaches **recall@5 ≥ 0.75** on the committed 40-question evaluation set
 

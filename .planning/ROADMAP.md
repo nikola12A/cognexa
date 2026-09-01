@@ -64,7 +64,7 @@ Plans:
 - [x] 05-07-PLAN.md — content_norm / content_tsv / GIN index, live write path, backfill
 - [x] 05-08-PLAN.md — the retrieval boundary test (FUSE-05, created not extended)
 - [x] 05-09-PLAN.md — the lexical arm alone: positive control, mechanism choice, MRR sweep, complementarity ceiling
-- [ ] 05-10-PLAN.md — RRF fusion in SQL, the superseded signature dropped, TypeScript reference and rewire
+- [x] 05-10-PLAN.md — RRF fusion in SQL, the superseded signature dropped, TypeScript reference and rewire
 - [ ] 05-11-PLAN.md — drift assertions 4 to 6+, /search three-rank drill-down (CHECKPOINT)
 - [ ] 05-12-PLAN.md — four refusal signals measured side by side, judgeRelevance, false-refusal arm
 - [ ] 05-13-PLAN.md — tuning in the declared space, attribution, subgroup check, implementation freeze (CHECKPOINT)

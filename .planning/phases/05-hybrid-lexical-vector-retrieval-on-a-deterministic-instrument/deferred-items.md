@@ -304,3 +304,51 @@ merged record, taken from that record's own source file, and `eval/baselines/bas
 it on all 40. **`eval-compare.mjs` still prefers the file-level label**, so the by-document `b`/`c`
 split on a combined file is still one group of 40. That remaining half is a one-line preference
 change in the compare tool and stays **05-13's** to make, unchanged.
+
+## From 05-10
+
+### `hnsw.ef_search` in a function's SET clause needs pgvector already LOADED — carry this to every future migration
+
+`supabase db push` failed on 0003 with `42501 permission denied to set parameter "hnsw.ef_search"`,
+and the message names the wrong cause. `hnsw.ef_search` is registered by pgvector's shared library,
+which Postgres loads lazily on first use of a vector VALUE. Naming `extensions.vector` in a type
+list — as the `drop function` at the top of 0003 does — reads the catalog only and does not load it.
+Until the library is in the backend the parameter is an unrecognised **placeholder**, and Postgres
+allows only a superuser to put a placeholder in a function's SET clause. On Supabase the migration
+role `postgres` is not a superuser.
+
+`0001_init.sql` never hit this because it created the extension and built an HNSW index over real
+vectors before reaching its own SET clause. **The dependency was invisible there.** 0003 makes it
+explicit with `do $$ begin perform '[0]'::extensions.vector; end $$;` immediately before the create.
+Any future migration that redeploys a retrieval function without that line will fail the same way —
+or, worse, be "fixed" by deleting the SET clause, which silently costs recall on every query.
+
+Measured, not inferred: `set hnsw.ef_search = 100` at session level SUCCEEDS as the same role in the
+same session where the CREATE fails, and the CREATE succeeds when a vector literal is evaluated first.
+
+### Occurrence #20 of this project's most reliable planning defect
+
+`grep -c "normalizeForLexical" lib/rag/retrieve/index.ts` was required to return **1**. It is
+arithmetically unsatisfiable at 1: importing the function and calling it are two lines, so 2 is the
+floor. The docblock sentence that named it a third time was reworded to reach that floor rather than
+the check being weakened. Running total: twenty.
+
+### An open budget decision that belongs to 05-13 and was deliberately NOT taken here
+
+05-10 produced the first `recall@5` figure ever measured on a **fused** configuration — 15/40 —
+because HARN-04's determinism proof requires running the fixtures and the runner prints recall@5
+unconditionally. `05-10-PLAN.md` explicitly forbids appending a row to `eval/baselines/gate-runs.md`
+("no configuration has been scored on recall@5 yet; plan 05-13 owns the budget"), so no row was
+appended and the file still reads `m = 0 of 5`.
+
+**That instruction and `05-SEARCH-SPACE.md` §9 ("a gate run that is not logged did not happen") are
+in tension, and the tension is recorded rather than resolved unilaterally.** 05-13 must decide, in
+writing and before spending anything, whether `(ts_rank_cd, N=6, bitmask 33, reranker off)` at
+15/40 counts as `m = 1`. The full numbers are committed in `eval/baselines/fused-p6.json` and
+`fused-nap.json`, so the decision can be made on the measurement rather than on a memory of it.
+
+### `npm run retrieval:verify` is BROKEN and that is expected until 05-11
+
+`✖ 1) match_chunks is pinned and has not drifted — expected exactly one public.match_chunks,
+found 0`, failing after 0/4 assertions. FUSE-06 stays Pending. 05-11 repairs it **without weakening
+it**: the assertion count goes UP, 4 to at least 6. Do not read this failure as a regression.
