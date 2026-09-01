@@ -41,7 +41,7 @@ PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed 
 - [ ] **FUSE-02**: The retrieval function returns both arms' input ranks and scores as columns alongside the fused score, so arm isolation and complementarity can be measured without a second query path
 - [ ] **FUSE-03**: The RRF computation has a reference implementation in TypeScript with unit tests, matching the SQL
 - [ ] **FUSE-04**: The `/search` debug page shows lexical rank, vector rank and fused rank per result
-- [ ] **FUSE-05**: A committed boundary test enforces exactly one call site for the retrieval RPC and for direct `chunks` reads — this test does **not** exist today and is created, not extended
+- [x] **FUSE-05**: A committed boundary test enforces exactly one call site for the retrieval RPC and for direct `chunks` reads — this test does **not** exist today and is created, not extended
 - [ ] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
 - [ ] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
 - [ ] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
@@ -168,7 +168,7 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | LEX-05 | 5 | 5.3 lexical arm alone | Pending |
 | LEX-06 | 5 | 5.3 — swept on MRR, never on the gate metric | Pending |
 | LEX-07 | 5 | 5.3 lexical arm alone | Pending |
-| FUSE-05 | 5 | 5.3 — created here, not extended, not deferred to Phase 6 | Pending |
+| FUSE-05 | 5 | 5.3 — created here, not extended, not deferred to Phase 6 | Complete (05-08) |
 | FUSE-01 | 5 | 5.4 fusion | Pending |
 | FUSE-02 | 5 | 5.4 fusion | Pending |
 | FUSE-03 | 5 | 5.4 fusion | Pending |

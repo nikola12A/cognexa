@@ -62,7 +62,7 @@ Plans:
 - [x] 05-05-PLAN.md — normalizeForLexical and the vendored Bulgarian stop-word list
 - [x] 05-06-PLAN.md — baseline re-confirmed on the new instrument + lexical-overlap audit (CHECKPOINT, blocks all retrieval change)
 - [ ] 05-07-PLAN.md — content_norm / content_tsv / GIN index, live write path, backfill
-- [ ] 05-08-PLAN.md — the retrieval boundary test (FUSE-05, created not extended)
+- [x] 05-08-PLAN.md — the retrieval boundary test (FUSE-05, created not extended)
 - [ ] 05-09-PLAN.md — the lexical arm alone: positive control, mechanism choice, MRR sweep, complementarity ceiling
 - [ ] 05-10-PLAN.md — RRF fusion in SQL, the superseded signature dropped, TypeScript reference and rewire
 - [ ] 05-11-PLAN.md — drift assertions 4 to 6+, /search three-rank drill-down (CHECKPOINT)
