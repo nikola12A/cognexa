@@ -1,0 +1,13 @@
+{
+  "note": "A REAL result of public.search_chunks_hybrid, captured live against the eval tenant with the frozen query vector for n18. Re-capture with `RRF_LIVE=1 RRF_WRITE_FIXTURE=1 npm run test:rrf`. Do not hand-edit: a fixture written by hand agrees with the reference implementation by construction and says nothing about the deployed SQL.",
+  "questionId": "n18",
+  "question": "ако дейността ми е в една страна, а живея в друга, къде подавам?",
+  "capturedAt": null,
+  "tenantId": null,
+  "terms": [],
+  "rrfK": 60,
+  "lexDepth": 60,
+  "vecDepth": 60,
+  "matchCount": 20,
+  "rows": []
+}

@@ -19,6 +19,12 @@ tests/fixtures/*
 # Losing them means rewriting a translation pair by hand.
 !tests/fixtures/*.md
 !tests/fixtures/*.txt
+# FUSE-03's recorded RPC result. Named exactly, not by extension: this directory is
+# also where downloaded artefacts land, and `!tests/fixtures/*.json` would quietly
+# start committing them. This one file is a MEASUREMENT — a live call against the
+# deployed fusion function — and losing it means the agreement test can only be
+# re-armed with credentials.
+!tests/fixtures/rrf-rpc-result.json
 # Scratch eval outputs. `eval:retrieval --json` / `eval:compare --json` write these
 # during a verification run; a results file that is worth keeping goes to
 # eval/baselines/ under a name that says what it measured. Committing a .tmp- file

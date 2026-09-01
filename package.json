@@ -16,6 +16,7 @@
     "smoke:process": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/smoke-process.mjs",
     "fixtures": "node scripts/fetch-fixtures.mjs && node scripts/make-docx-fixture.mjs",
     "test:extract": "node --import ./tests/ts-resolve.mjs --experimental-strip-types --test tests/extract.test.mjs",
+    "test:rrf": "node --import ./tests/ts-resolve.mjs --experimental-strip-types --test tests/rrf.test.mjs",
     "chunks": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/chunk-preview.mjs",
     "embed:backfill": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/embed-backfill.mjs",
     "probes:platform": "node scripts/platform-probes.mjs",
