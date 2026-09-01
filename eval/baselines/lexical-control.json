@@ -1,0 +1,759 @@
+{
+  "ranAt": "2026-09-01T17:08:25.574Z",
+  "kind": "positive-control",
+  "tenantId": "00000000-0000-0000-0000-0000000000e7",
+  "seed": 20260901,
+  "controlQueryWords": 40,
+  "armDepth": 60,
+  "normalizerVersion": 1,
+  "stopwordListSha256": "6c6e98181d584cbd1cfa5d8dd912903afdba12407abe142f652dd9b948190329",
+  "controlQueryPosition": "middle",
+  "controlDocumentTitles": [
+    "prilojenie-6.pdf",
+    "MAP_Guidance_BG.pdf"
+  ],
+  "timeBoxed": [
+    "pgroonga"
+  ],
+  "mechanismsAttempted": [
+    "tsrank",
+    "trgm",
+    "pgroonga"
+  ],
+  "dropped": {
+    "pgroonga": "time-boxed, and it failed the positive control at N=5: p6#28 came back at rank 2 behind p6#13. The rule is \"if it does not come back at rank 1, drop it and move on\" — a mechanism kept because the other configurations were close is the softening that rule forbids."
+  },
+  "pgroonga": {
+    "ok": true,
+    "version": "3.2.5",
+    "indexCreated": true,
+    "survived": false,
+    "removed": {
+      "dropped": true
+    }
+  },
+  "results": [
+    {
+      "mechanism": "tsrank",
+      "n": 4,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.451816,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 0.451816
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 4,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.509663,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 0.509663
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 4,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.473834,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 0.473834
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 4,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.484093,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 0.484093
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 4,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.391948,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 0.391948
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 4,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 4,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 4,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 4,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 2,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 4,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 5,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.451816,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 0.451816
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 5,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.504287,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 0.504287
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 5,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.446957,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 0.446957
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 5,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.465148,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 0.465148
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 5,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.383316,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 0.383316
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 5,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 5,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 5,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 5,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 5,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 6,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.451816,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 0.451816
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 6,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.504287,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 0.504287
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 6,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.446957,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 0.446957
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 6,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.465148,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 0.465148
+      },
+      "error": null
+    },
+    {
+      "mechanism": "tsrank",
+      "n": 6,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 0.374434,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 0.374434
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 6,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 6,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 6,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 6,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 1
+      },
+      "error": null
+    },
+    {
+      "mechanism": "trgm",
+      "n": 6,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 1,
+      "rank": 1,
+      "score": 1,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 1
+      },
+      "error": null
+    }
+  ],
+  "droppedResults": [
+    {
+      "mechanism": "pgroonga",
+      "n": 4,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 39,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 39
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 4,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 60,
+      "rank": 1,
+      "score": 55,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 55
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 4,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 65,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "p6#28",
+        "score": 65
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 4,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 48,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 48
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 4,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 37,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 37
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 5,
+      "chunk": "nap#14",
+      "chunkContentHash": "bafc4d533fe72f755390b7abdb4faf7e79f0b48063040c1c8ec6218cce4a8483",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 494,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 1,
+      "score": 39,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#14",
+        "score": 39
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 5,
+      "chunk": "nap#10",
+      "chunkContentHash": "9bf1fbc5bd09ad533e81f4ee4b72810750a84aa4f4b7fcd36420c74d2418fc6d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1035,
+      "nTerms": 24,
+      "nRows": 60,
+      "rank": 1,
+      "score": 51,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#10",
+        "score": 51
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 5,
+      "chunk": "p6#28",
+      "chunkContentHash": "c624f48693e0dd65bf77d1dcd7ae7a72c078c25b4bf6dcbc4ee3e0e171daadab",
+      "documentTitle": "prilojenie-6.pdf",
+      "chars": 990,
+      "nTerms": 20,
+      "nRows": 60,
+      "rank": 2,
+      "score": 61,
+      "verdict": "FAIL",
+      "rank1": {
+        "chunk": "p6#13",
+        "score": 61
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 5,
+      "chunk": "nap#16",
+      "chunkContentHash": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 1010,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 42,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#16",
+        "score": 42
+      },
+      "error": null
+    },
+    {
+      "mechanism": "pgroonga",
+      "n": 5,
+      "chunk": "nap#20",
+      "chunkContentHash": "d1703fdc7e961a3b9c045ceb6d5b9b7eb0c9a59a2f71b5cedc578e8b79ae2b37",
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "chars": 961,
+      "nTerms": 22,
+      "nRows": 60,
+      "rank": 1,
+      "score": 31,
+      "verdict": "PASS",
+      "rank1": {
+        "chunk": "nap#20",
+        "score": 31
+      },
+      "error": null
+    }
+  ]
+}

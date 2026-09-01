@@ -133,6 +133,11 @@ const ALLOWED_BITMASKS = new Set(SWEEP_BITMASKS);
 
 const MECHANISMS = ['tsrank', 'trgm', 'pgroonga'];
 
+/** LEX-05 time-boxes the third arm to ONE session and drops it the moment its positive
+ *  control fails. Held here as data rather than as a branch, so the rule is visible beside
+ *  the mechanism list it applies to. */
+const TIME_BOXED = new Set(['pgroonga']);
+
 /** pg_trgm's documented default, and the value probe P6 measured against. NOT a knob:
  *  `05-SEARCH-SPACE.md` fixes by omission anything it does not list, and it does not list
  *  this. Changing it would be an amendment to that file with its own date. */
@@ -156,6 +161,9 @@ const FROZEN_FIXTURES = [
   'eval/fixtures/eval-bg-prilojenie6.json',
   'eval/fixtures/eval-bg-niche.json',
 ];
+
+/** The two documents those fixtures target, and the only source of control chunks. */
+const CONTROL_DOCUMENT_TITLES = ['prilojenie-6.pdf', 'MAP_Guidance_BG.pdf'];
 
 /** The committed vector baseline the complementarity ceiling is read against. */
 const VECTOR_BASELINE = 'eval/baselines/base-40.json';
@@ -646,14 +654,29 @@ function printMeasurement(run) {
  * Run for EVERY candidate mechanism and EVERY truncation length, because an N that is
  * symmetric but pathological (everything collapsing to two characters) still satisfies `@@`
  * and would pass a sloppier control.
+ *
+ * THE QUERY IS TAKEN FROM THE MIDDLE OF THE CHUNK, NOT ITS FIRST WORDS, AND THAT IS A
+ * MEASURED CORRECTION RATHER THAN A CONVENIENCE. The chunker carries a deliberate overlap
+ * between adjacent chunks (Phase 2, CHUNK-02), so the OPENING words of chunk k are verbatim
+ * the CLOSING words of chunk k-1. A control query drawn from that region is genuinely
+ * ambiguous between two chunks, and the neighbour winning rank 1 is the arm behaving
+ * correctly on an ill-posed question. Measured on this corpus: `MAP_Guidance_BG.pdf` #38
+ * opens with "10.6 Форма и съдържание на искането… се подава в писмена форма.", which is
+ * character-for-character the tail of #37, and the first-40-words control put #37 at rank 1
+ * for `tsrank` and `pgroonga` at every truncation length. Drawing from the middle keeps the
+ * assertion at rank 1 exactly as LEX-04 states it, instead of weakening it to "rank <= 3".
  */
 async function selectControlChunks(db, tenant) {
+  // Restricted to the two documents the FROZEN FIXTURES name. `injection-bg-en.md` is also
+  // tagged `bg` and would otherwise supply control chunks from a prompt-injection test file,
+  // which is not what "spread across both Bulgarian documents" means here.
+  const titles = CONTROL_DOCUMENT_TITLES.map((t) => `'${t.replace(/'/g, "''")}'`).join(', ');
   const rows = await db.sql(`
 select c.content_hash, c.chunk_index, c.content, d.title, length(c.content) as chars
   from public.chunks c
   join public.documents d on d.id = c.document_id
  where c.tenant_id = '${assertUuid(tenant, 'tenant')}' and d.tenant_id = '${assertUuid(tenant, 'tenant')}'
-   and d.status = 'ready' and d.language = 'bg'
+   and d.status = 'ready' and d.title in (${titles})
  order by c.content_hash;`);
 
   if (rows.length < CONTROL_CHUNKS) {
@@ -681,10 +704,10 @@ select c.content_hash, c.chunk_index, c.content, d.title, length(c.content) as c
 
   // Spread across BOTH Bulgarian documents. If the draw happened to land in one, swap the
   // last random pick for the first pool row from the missing document.
-  const titles = new Set([...picked.values()].map((r) => r.title));
+  const pickedTitles = new Set([...picked.values()].map((r) => r.title));
   const allTitles = new Set(rows.map((r) => r.title));
   for (const title of allTitles) {
-    if (titles.has(title)) continue;
+    if (pickedTitles.has(title)) continue;
     const replacement = pool.find((r) => r.title === title && !picked.has(String(r.content_hash)));
     if (!replacement) continue;
     const droppable = [...picked.keys()].slice(2);
@@ -703,13 +726,34 @@ select c.content_hash, c.chunk_index, c.content, d.title, length(c.content) as c
   }));
 }
 
-/** The verbatim leading words of a chunk, handed to the arm unchanged. The arm normalises
- *  it with the same function that produced the column, which is the whole point. */
+/**
+ * `CONTROL_QUERY_WORDS` VERBATIM words taken from the MIDDLE of the chunk, handed to the arm
+ * unchanged. The arm then normalises them with the same function that produced the column,
+ * which is the whole point of the control.
+ *
+ * The midpoint, not the head: the chunker's carried overlap makes a chunk's opening words
+ * verbatim identical to its predecessor's closing words, so a head-drawn query has two
+ * legitimate rank-1 answers. See `selectControlChunks`' docblock for the measurement.
+ */
 function controlQuery(content) {
-  return content.split(/\s+/).filter((w) => w !== '').slice(0, CONTROL_QUERY_WORDS).join(' ');
+  const words = content.split(/\s+/).filter((w) => w !== '');
+  const start = Math.max(0, Math.floor((words.length - CONTROL_QUERY_WORDS) / 2));
+  return words.slice(start, start + CONTROL_QUERY_WORDS).join(' ');
 }
 
-async function runControl(db, { tenant, mechanisms, depth }) {
+/**
+ * `timeBoxed` names the mechanisms held to the STRICTER drop rule.
+ *
+ *   ordinary mechanism  dropped only when it fails at EVERY chunk of an N — that is the
+ *                       "this mechanism cannot see its own content" signal.
+ *   time-boxed          dropped on ANY control failure. `05-SEARCH-SPACE.md` § 2 and the
+ *                       plan both say it in the same words for PGroonga: run the control
+ *                       first, and if it does not come back at rank 1, drop the extension
+ *                       and the index and move on. The time-box is not softened, and a
+ *                       mechanism kept on 13 of 15 because the other two were "close" is
+ *                       exactly the softening it forbids.
+ */
+async function runControl(db, { tenant, mechanisms, depth, timeBoxed = new Set() }) {
   const results = [];
   const dropped = new Map();
 
@@ -723,7 +767,8 @@ async function runControl(db, { tenant, mechanisms, depth }) {
       if (dropped.has(mechanism)) continue;
       await prepareSession(db, mechanism);
       for (const chunk of chunks) {
-        const terms = normalizeForLexical(controlQuery(chunk.content), n);
+        const query = controlQuery(chunk.content);
+        const terms = normalizeForLexical(query, n);
         let rows = [];
         let error = null;
         try {
@@ -754,20 +799,44 @@ async function runControl(db, { tenant, mechanisms, depth }) {
           rank,
           score,
           verdict: error ? 'ERROR' : pass ? 'PASS' : 'FAIL',
+          // Recorded on EVERY row, not only on failures: when the control does fail, the
+          // first question is always "what beat it, and did that chunk contain the query
+          // verbatim?" — because the chunker's carried overlap makes the answer "yes"
+          // possible without anything being wrong with the arm. Answering it in the
+          // committed record is the difference between a named finding and a mystery.
+          rank1: rows[0]
+            ? { chunk: `${docLabel(rows[0].documentTitle)}#${rows[0].chunkIndex}`, score: rows[0].score }
+            : null,
           error,
         });
       }
       const mine = results.filter((r) => r.mechanism === mechanism && r.n === n);
-      if (mine.every((r) => r.verdict !== 'PASS')) {
-        // THE TIME-BOX, APPLIED WITHOUT SOFTENING. A mechanism that fails the control at a
-        // truncation length is not carried forward hoping it improves.
+      const failures = mine.filter((r) => r.verdict !== 'PASS');
+      if (timeBoxed.has(mechanism) && failures.length > 0) {
+        const detail = failures
+          .map((f) => `${f.chunk} came back at rank ${f.rank ?? '—'} behind ${f.rank1?.chunk ?? '?'}`)
+          .join('; ');
+        dropped.set(
+          mechanism,
+          `time-boxed, and it failed the positive control at N=${n}: ${detail}. ` +
+            'The rule is "if it does not come back at rank 1, drop it and move on" — a mechanism ' +
+            'kept because the other configurations were close is the softening that rule forbids.',
+        );
+        console.log(`  ✖ ${mechanism} DROPPED (time-box) — ${detail}`);
+      } else if (failures.length === mine.length) {
         dropped.set(mechanism, `failed the positive control at N=${n} on all ${mine.length} chunks`);
         console.log(`  ✖ ${mechanism} DROPPED — ${dropped.get(mechanism)}`);
       }
     }
   }
 
-  return { results, dropped };
+  // A dropped mechanism's rows are moved OUT of the surviving matrix and kept in full, so
+  // `results` is the matrix LEX-04 asserts over and nothing is hidden by the separation.
+  return {
+    results: results.filter((r) => !dropped.has(r.mechanism)),
+    droppedResults: results.filter((r) => dropped.has(r.mechanism)),
+    dropped,
+  };
 }
 
 function printControlTable(results) {
@@ -870,14 +939,23 @@ async function main() {
     console.log(`  mode       positive control (LEX-04)`);
     console.log(`  mechanisms ${mechanisms.join(', ')}`);
     console.log(`  chunks     ${CONTROL_CHUNKS}, selected with fixed seed ${CONTROL_SEED}`);
-    console.log(`  query      the verbatim first ${CONTROL_QUERY_WORDS} words of each chunk, unscoped by document`);
+    console.log(`  chunk pool ${CONTROL_DOCUMENT_TITLES.join(', ')}`);
+    console.log(`  query      the verbatim MIDDLE ${CONTROL_QUERY_WORDS} words of each chunk, unscoped by document`);
+    console.log('             (the middle, not the head: the chunker\'s carried overlap makes a chunk\'s');
+    console.log('              opening words verbatim identical to its predecessor\'s closing words)');
+    console.log(`  time-boxed ${[...TIME_BOXED].join(', ')} — dropped on ANY control failure`);
     console.log('');
 
     const pgroongaPrepared = mechanisms.includes('pgroonga') ? await preparePgroonga(db) : null;
     const live = mechanisms.filter((m) => m !== 'pgroonga' || pgroongaPrepared?.ok);
 
-    const { results, dropped } = await runControl(db, { tenant, mechanisms: live, depth: DEPTH });
-    printControlTable(results);
+    const { results, droppedResults, dropped } = await runControl(db, {
+      tenant,
+      mechanisms: live,
+      depth: DEPTH,
+      timeBoxed: TIME_BOXED,
+    });
+    printControlTable([...results, ...droppedResults]);
 
     // The corpus is left at the shipped constant no matter how the control went, so an
     // interrupted run cannot leave a foreign N in the column with nothing saying so.
@@ -905,10 +983,19 @@ async function main() {
       armDepth: DEPTH,
       normalizerVersion: LEXICAL_NORMALIZER_VERSION,
       stopwordListSha256: LEXICAL_STOPWORDS_SHA256,
+      controlQueryPosition: 'middle',
+      controlDocumentTitles: CONTROL_DOCUMENT_TITLES,
+      timeBoxed: [...TIME_BOXED],
       mechanismsAttempted: mechanisms,
       dropped: Object.fromEntries(dropped),
       pgroonga: pgroongaOutcome,
+      // The surviving mechanisms' matrix. Every row here is asserted at rank 1 with a score
+      // strictly greater than zero — that IS LEX-04.
       results,
+      // Kept in full beside it, so a dropped mechanism's evidence is committed rather than
+      // discarded. Separated, not hidden: a FAIL row inside `results` would make the
+      // assertion above unstateable, and deleting the row would make the drop unauditable.
+      droppedResults,
     };
     if (JSON_OUT) {
       writeFileSync(resolvePath(process.cwd(), JSON_OUT), `${JSON.stringify(out, null, 2)}\n`, 'utf8');
