@@ -24,7 +24,39 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 9 of 15 (05-01 … 05-08 complete; 05-07 and 05-08 executed in parallel)
+Plan: 10 of 15 (05-01 … 05-09 complete; 05-07 and 05-08 executed in parallel)
+
+**THE COMPLEMENTARITY CEILING IS 0.625 (25/40) AND IT DOES NOT CLEAR THE 0.75 GATE.** Measured in
+05-09, before any fusion function exists — which is the whole reason that ordering was mandated.
+RRF reorders candidates; it cannot invent one. A gold chunk in neither arm's top 5 has nothing in
+the fused list to displace anything with. The gate needs 30/40; the two arms between them supply
+25. **Five questions short, and the shortfall is arithmetic, not a tuning problem.**
+
+Consequence, and it is the phase's live question: **D-12 (a reranker over the top 20) or D-13 (the
+honest close) applies NOW, before the step-4 tuning loop rather than after it.** 05-13 must not be
+run in the expectation of finding the gate. The reranker is the only lever with the arithmetic to
+work — 05-06 measured 13 of 40 already retrieved at depth 20 and merely mis-ranked, recall@20 0.900.
+
+**The lexical arm works, and it is poorly aimed. Those are different findings and both are measured.**
+LEX-04 passed 30/30 at rank 1 with strictly positive scores, so "`ts_rank_cd` returns a non-zero
+value on this corpus" is now a licensed sentence. Measured on real questions the arm reaches
+**8/40 alone**, scores **0.000 on all twenty `prilojenie-6` questions at depth 60**, and has
+**conceptual recall@5 of exactly 0.000 (0 of 16)**. Its two genuine wins are `n02` and `n18` — and
+`n18` is retrieved by nothing else in this system at any depth. Real complementarity, two questions wide.
+
+Every one of `05-OVERLAP-AUDIT.md`'s six step-2 predictions is confirmed, including both named
+questions; where they differ **the audit was the optimistic bound** (2 misses recovered, not 5).
+`MILESTONES.md` § Known Gaps is now contradicted a second time, by a working arm rather than by an
+overlap statistic.
+
+Settled in 05-09: mechanism **`ts_rank_cd`** (MRR 0.1495 vs the trigram arm's 0.0036 — forty-fold,
+not a noise tie); **`LEXICAL_TRUNCATION_N = 6`** by the declared MRR sweep, **margin one question
+wide and labelled as noise**; **bitmask 33** on Phase 3's noise-tie precedent. The third arm failed
+its own positive control and was dropped, and its extension and index were removed from the hosted
+project — **hosted schema and migrations now agree**, closing 05-04's probe drift.
+
+**For 05-10: `#19` of MAP_Guidance_BG.pdf is a hub in BOTH arms**, so RRF will compound it rather
+than average it away. An IDF-less lexical arm can make the measured hub-chunk failure worse.
 
 **THE LEXICAL STORAGE EXISTS AND IS POPULATED — and that is the whole of what 05-07 established.**
 `0002_lexical_columns.sql` is pushed: `chunks.content_norm` (text, NULLABLE, **no default** — NULL is

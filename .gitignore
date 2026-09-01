@@ -24,3 +24,6 @@ tests/fixtures/*
 # eval/baselines/ under a name that says what it measured. Committing a .tmp- file
 # would put a second, unlabelled copy of a measurement beside the labelled one.
 .tmp-*.json
+
+# scratch logs from eval runs — same reasoning as .tmp-*.json above
+.tmp-*.log
