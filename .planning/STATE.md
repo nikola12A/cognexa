@@ -24,7 +24,44 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 6 of 15
+Plan: 7 of 15 (05-01 … 05-06 complete)
+
+**THE STEP-2 GATE IS PASSED. Retrieval changes are unblocked** — the user approved (a), (b) and (c)
+individually on 2026-09-01; the three answers are recorded verbatim in `05-06-SUMMARY.md`
+§ Step-2 gate. Two facts from that plan govern how every later number in this phase is read:
+
+1. **The baseline re-measured with the miss-set UNMOVED.** Same individual questions fail as in v1.0,
+   every rank at or below 5 reproduces. `0.600` / `0.550` / **23/40 = 0.575** combined, `identical: 3/3`
+   on both fixtures. There is no divergence to attribute and `05-BASELINE.md` says so rather than
+   inventing an attribution.
+
+2. **The falsification audit fired against this milestone's own premise, and it was accepted.**
+   Verdict: *"The lexical arm is poorly aimed, and the milestone's premise is wrong for these
+   questions."* 28 of 40 questions share no content term with their gold chunk; **12 of the 17 misses
+   have zero lexical purchase.** `MILESTONES.md` § Known Gaps is **contradicted by measurement**;
+   `PROJECT.md`'s conceptual-clustering account is **supported** (conceptual 62.5 % miss vs concrete
+   29.2 %). **Neither statement may be softened later in the phase.**
+   **The arithmetic the user accepted the phase on: a perfect lexical arm alone reaches 28/40 = 0.700
+   and does not pass the gate.**
+
+**Where the gate's +7 can actually come from: the reranker ceiling, not the lexical arm.** Combined
+ceiling is **0.325** — 13 of 40 are already retrieved at depth 20 and merely ranked 6–20;
+`@1 0.200 → @5 0.575 → @10 0.700 → @20 0.900`. The two documents' ceiling SHAPES differ and this is a
+05-13 tuning input, not a footnote: `prilojenie-6` climbs 0.600 → 0.800 → 0.900, while НАП is nearly
+flat to @10 (0.550 → 0.600) then jumps to 0.900. **A top-10 reranker recovers one question on НАП; a
+top-20 one recovers seven.**
+
+**For 05-13: watch `c`, not `b`.** RRF cannot promote a chunk the lexical arm never ranks, but it can
+demote one the vector arm had correctly placed at 6–11.
+
+**For 05-10: HARN-04 now has observed evidence, both halves.** `p6-18`'s chunks #29/#9 tie at
+0.3111/0.3116 and swap positions 18/19 — `match_chunks` has no secondary sort and the declared
+`RETRIEVAL_TIEBREAK` is applied at no SQL site; `Σ1/(k+rank)` makes exact ties routine at every
+position. Separately, live query embeddings are **not** bit-reproducible: `p6-17` came back at
+cosine 0.9914 from its frozen twin and reshuffled 14 of 20 positions, 32× the next largest delta. It
+cost nothing this time; at a gate that turns on one question that is the draw, not a property.
+
+`gate-runs.md` still has **zero data rows — `m = 0 of 5`.** The baseline does not count against the budget.
 
 **v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
 
@@ -370,8 +407,15 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-31T16:38:12.337Z
-Stopped at: Completed 05-05-PLAN.md
+Last session: 2026-09-01
+Stopped at: Completed 05-06-PLAN.md — the step-2 gate approved item by item; 05-07 and 05-08 are next (wave 7, parallel)
+
+**2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
+received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before
+recording them. Nothing was lost: the working tree was clean, all three task commits were already in
+place at `391d1a3`, and the answers were preserved verbatim in the orchestrating conversation. The
+summary was reconstructed from that record plus the committed artefacts, and every figure in it was
+re-read from `base-40.json` / `overlap-40.json` rather than copied from prose.
 
 **2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
 files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:

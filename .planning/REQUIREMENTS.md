@@ -21,7 +21,7 @@ The instrument comes before the change. Every number in this milestone is unread
 - [ ] **HARN-04**: Retrieval ordering has a deterministic secondary sort key, threaded through fusion, so rank ties cannot reorder between runs
 - [x] **HARN-05**: `eval:compare` reports a named A/B comparison between two committed baseline result files
 - [x] **HARN-06**: recall@10 and recall@20 are reported alongside recall@5, establishing whether a reranker fallback can possibly work
-- [ ] **HARN-07**: The 0.600 / 0.550 baseline is re-confirmed on the new instrument, with the same questions failing, before any retrieval code is changed
+- [x] **HARN-07**: The 0.600 / 0.550 baseline is re-confirmed on the new instrument, with the same questions failing, before any retrieval code is changed
 
 ### Bulgarian Lexical Retrieval Arm
 

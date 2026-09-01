@@ -60,7 +60,7 @@ Plans:
 - [x] 05-03-PLAN.md — recall@10/@20 from one retrieval, hub histogram, McNemar/Wilson, eval:compare
 - [x] 05-04-PLAN.md — platform capability probes, and the dated configuration search space (EVAL-02)
 - [x] 05-05-PLAN.md — normalizeForLexical and the vendored Bulgarian stop-word list
-- [ ] 05-06-PLAN.md — baseline re-confirmed on the new instrument + lexical-overlap audit (CHECKPOINT, blocks all retrieval change)
+- [x] 05-06-PLAN.md — baseline re-confirmed on the new instrument + lexical-overlap audit (CHECKPOINT, blocks all retrieval change)
 - [ ] 05-07-PLAN.md — content_norm / content_tsv / GIN index, live write path, backfill
 - [ ] 05-08-PLAN.md — the retrieval boundary test (FUSE-05, created not extended)
 - [ ] 05-09-PLAN.md — the lexical arm alone: positive control, mechanism choice, MRR sweep, complementarity ceiling
