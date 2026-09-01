@@ -86,13 +86,31 @@ test('a one-arm-only row is KEPT, not dropped (the mistaken intersection-join ca
 test('a missing rank contributes exactly 0 — not NaN, and not a penalty', () => {
   const [row] = fuseRrf([{ id: 'a', rank: 3 }], [], 60);
   assert.ok(Number.isFinite(row.fused), `fused must be finite, got ${row.fused}`);
+  // Exactly its own arm's contribution and nothing subtracted: 1/(60+3).
   assert.equal(row.fused, 1 / 63);
   assert.equal(row.semanticRank, null);
+  assert.ok(!Number.isNaN(row.fused));
 
-  // Not a penalty: a single-arm row at rank 3 must score exactly what its own arm gives
-  // it, so it can still out-rank a two-arm row that is deep in both.
-  const both = fuseRrf([{ id: 'x', rank: 40 }], [{ id: 'x', rank: 40 }], 60)[0];
-  assert.ok(row.fused > both.fused);
+  // MEASURED HERE, because it bounds what the lexical arm can contribute and it is not
+  // obvious from the formula. At k = 60 with both arm depths at 60, appearing in BOTH
+  // arms at the WORST possible rank (60 and 60) still out-scores a single-arm row at
+  // rank 1: 2/120 > 1/61. Agreement between the arms therefore dominates depth within
+  // an arm across the entire declared search space.
+  //
+  // Two consequences this project has already measured, and neither is hypothetical:
+  // it is why RRF COMPOUNDS a chunk that is a hub in both arms rather than averaging it
+  // away — MAP_Guidance_BG.pdf #19 is exactly that, lexical x5 and vector x7 — and it
+  // is why a lexical-only win has to sit near the top of its own arm to survive fusion
+  // at all.
+  const bothWorst = fuseRrf([{ id: 'x', rank: 60 }], [{ id: 'x', rank: 60 }], 60)[0];
+  const lexBest = fuseRrf([{ id: 'y', rank: 1 }], [], 60)[0];
+  assert.ok(
+    bothWorst.fused > lexBest.fused,
+    `two arms at rank 60 (${bothWorst.fused}) should out-score one arm at rank 1 (${lexBest.fused})`,
+  );
+  // And a single-arm row is still ordered by its own rank, so the zero is a zero and
+  // not a flattening.
+  assert.ok(lexBest.fused > row.fused);
 });
 
 // --- behaviour 4 -------------------------------------------------------------

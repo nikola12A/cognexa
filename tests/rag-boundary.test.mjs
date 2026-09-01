@@ -77,6 +77,17 @@ const ALLOWED_RPC_MENTION_PATHS = [
   'lib/rag/retrieve/types.ts',
   'lib/rag/store/chunks.ts',
   'lib/rag/store/client.ts',
+  // ADDED IN 05-10, deliberately, which is what this list is for — the suite failed on
+  // both and named them, and the failure is what forced the decision rather than an
+  // afterthought. Neither is prose that could simply be reworded:
+  //   lib/rag/config.ts      holds RETRIEVAL_FUNCTION, the single string the application,
+  //                          the config stamp and the pg_proc lookup all read. The name
+  //                          has to be a VALUE somewhere, and one place is the point.
+  //   lib/rag/retrieve/rrf.ts is the TypeScript reference for the fusion the migration
+  //                          computes; a reference implementation that does not say what
+  //                          it mirrors is how the two silently diverge.
+  'lib/rag/config.ts',
+  'lib/rag/retrieve/rrf.ts',
 ];
 
 /**
