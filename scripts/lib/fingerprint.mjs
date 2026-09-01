@@ -32,17 +32,23 @@ import {
   EMBEDDING_DIMS,
   EMBEDDING_MODEL,
   EVAL_TOP_K,
+  LEXICAL_ARM_DEPTH,
   LEXICAL_STOPWORDS_SHA256,
   LEXICAL_TRUNCATION_N,
   MIN_SIMILARITY,
+  RETRIEVAL_FUNCTION,
   RETRIEVAL_TIEBREAK,
+  RRF_K,
   SEARCH_DEFAULT_TOP_K,
+  SEMANTIC_ARM_DEPTH,
+  TS_RANK_NORMALIZATION,
 } from '../../lib/rag/config.ts';
 import { LEXICAL_NORMALIZER_VERSION } from '../../lib/rag/text/lexical.ts';
 
-/** The retrieval function the stamp describes. One string, so 05-10's fusion function
- *  replaces it in one place and every results file says which one produced it. */
-export const RETRIEVAL_FUNCTION = 'match_chunks';
+/** The retrieval function the stamp describes. Re-exported from lib/rag/config.ts so
+ *  the name lives in exactly one place — the application, the stamp and the pg_proc
+ *  lookup below can never disagree about which function produced a results file. */
+export { RETRIEVAL_FUNCTION };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -214,11 +220,15 @@ export function diffParts(expected, actual) {
  * `N` or an entry in a stop list without re-running the backfill is then a visible stamp
  * difference rather than an unexplained recall movement.
  *
- * Still to join, as their plans land (05-09 / 05-10):
- *   rrfK, lexicalArmDepth, semanticArmDepth, tsRankNormalization.
- * 05-07 adds none of them: it writes storage, not a retrieval configuration. What it does
- * add is `nNormed`, and it goes in the FINGERPRINT rather than here, because a corpus that
- * is only half normalised is a different corpus and not a different way of searching one.
+ * The fusion fields — `rrfK`, `lexicalArmDepth`, `semanticArmDepth`,
+ * `tsRankNormalization` — joined in 05-10, when a fused retrieval configuration first
+ * existed to describe. All four are FIXED by `05-SEARCH-SPACE.md` and none may be swept;
+ * they are stamped anyway, because a constant nobody is allowed to change is exactly the
+ * kind that gets changed without anyone noticing.
+ *
+ * `nNormed` is the one lexical fact that is NOT here: it lives in the FINGERPRINT, because
+ * a corpus that is only half normalised is a different corpus and not a different way of
+ * searching one.
  */
 export async function configStamp(sql, opts = {}) {
   const rows = await sql(`
@@ -247,6 +257,11 @@ select p.proconfig
     lexicalNormalizerVersion: LEXICAL_NORMALIZER_VERSION,
     lexicalTruncationN: LEXICAL_TRUNCATION_N,
     stopwordListSha256: LEXICAL_STOPWORDS_SHA256,
+    // FUSE-01 / FUSE-02. The fused retrieval configuration, all four FIXED.
+    rrfK: RRF_K,
+    lexicalArmDepth: LEXICAL_ARM_DEPTH,
+    semanticArmDepth: SEMANTIC_ARM_DEPTH,
+    tsRankNormalization: TS_RANK_NORMALIZATION,
     frozenVectors: Boolean(opts.frozenVectors),
     hnswEfSearch: Number.isFinite(efValue) ? efValue : null,
   };

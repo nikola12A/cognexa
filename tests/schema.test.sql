@@ -32,33 +32,57 @@ do $$ begin
   then raise exception 'HNSW cosine index chunks_embedding_hnsw_idx not built'; end if;
 end $$;
 
--- FOUND-04: match_chunks is SECURITY INVOKER with a defaultless uuid first parameter
+-- FUSE-07: EXACTLY ONE retrieval function exists, and it is the fused one.
+--
+-- This is strictly stronger than the "exactly one match_chunks" form it replaces.
+-- 0003 RENAMED rather than replaced in place, so the assertion can now demand that
+-- the superseded name is absent entirely: a re-added overload would restore the old
+-- name, and a count taken over that name alone would still pass. Counting BOTH names
+-- is what makes the unscoped-overload hole unreachable rather than merely unused.
+do $$
+declare n_old integer; n_new integer;
+begin
+  select count(*) into n_old from pg_proc
+   where proname='match_chunks' and pronamespace='public'::regnamespace;
+  select count(*) into n_new from pg_proc
+   where proname='search_chunks_hybrid' and pronamespace='public'::regnamespace;
+  if n_old <> 0 then
+    raise exception 'FUSE-07 violated: public.match_chunks still exists (% overload(s)). It takes no query terms and applies no fusion, so any caller reaching it silently gets pure vector search — and, from Phase 6, an unscoped one', n_old;
+  end if;
+  if n_new <> 1 then
+    raise exception 'FUSE-07 violated: expected exactly one public.search_chunks_hybrid, found %', n_new;
+  end if;
+end $$;
+
+-- FOUND-04: the retrieval function is SECURITY INVOKER with a defaultless uuid first parameter
 do $$
 declare p pg_proc%rowtype;
 begin
-  select * into p from pg_proc where proname='match_chunks'
+  select * into p from pg_proc where proname='search_chunks_hybrid'
     and pronamespace='public'::regnamespace;
-  if p is null then raise exception 'match_chunks does not exist'; end if;
-  if p.prosecdef then raise exception 'FOUND-04 violated: match_chunks is SECURITY DEFINER'; end if;
-  if p.pronargdefaults <> 3 then
-    raise exception 'FOUND-04 violated: expected 3 defaulted params (2 required), found % defaults', p.pronargdefaults;
+  if p is null then raise exception 'search_chunks_hybrid does not exist'; end if;
+  if p.prosecdef then raise exception 'FOUND-04 violated: search_chunks_hybrid is SECURITY DEFINER'; end if;
+  if p.pronargdefaults <> 5 then
+    raise exception 'FOUND-04 violated: expected 5 defaulted params (3 required), found % defaults', p.pronargdefaults;
   end if;
   if (select typname from pg_type where oid = p.proargtypes[0]) <> 'uuid' then
-    raise exception 'FOUND-04 violated: first parameter of match_chunks is not uuid';
+    raise exception 'FOUND-04 violated: first parameter of search_chunks_hybrid is not uuid';
   end if;
   if not (p.proconfig::text like '%search_path=public, extensions%') then
-    raise exception 'match_chunks search_path must be "public, extensions"';
+    raise exception 'search_chunks_hybrid search_path must be "public, extensions"';
   end if;
   if not (p.proconfig::text like '%hnsw.ef_search=100%') then
-    raise exception 'hnsw.ef_search must be pinned to 100 on match_chunks';
+    raise exception 'hnsw.ef_search must be pinned to 100 on search_chunks_hybrid';
   end if;
 end $$;
 
 -- calling without a tenant id must ERROR, not return everything
 do $$ begin
   begin
-    perform public.match_chunks(p_query_embedding := array_fill(0::real, array[1536])::extensions.vector(1536));
-    raise exception 'match_chunks accepted a call with no p_tenant_id';
+    perform public.search_chunks_hybrid(
+      p_query_embedding := array_fill(0::real, array[1536])::extensions.vector(1536),
+      p_query_terms := array[]::text[]);
+    raise exception 'search_chunks_hybrid accepted a call with no p_tenant_id';
   exception when undefined_function or invalid_parameter_value then
     null;  -- expected
   end;
@@ -162,4 +186,7 @@ select
   (select indexname from pg_indexes
     where schemaname='public' and indexname='chunks_content_tsv_idx') as lexical_index,
   (select indexname from pg_indexes
-    where schemaname='public' and indexname='chunks_content_norm_trgm_idx') as trigram_index;
+    where schemaname='public' and indexname='chunks_content_norm_trgm_idx') as trigram_index,
+  (select string_agg(proname, ', ' order by proname) from pg_proc
+    where pronamespace='public'::regnamespace
+      and proname in ('match_chunks','search_chunks_hybrid'))              as retrieval_function;

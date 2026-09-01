@@ -23,7 +23,10 @@ tests/fixtures/*
 # during a verification run; a results file that is worth keeping goes to
 # eval/baselines/ under a name that says what it measured. Committing a .tmp- file
 # would put a second, unlabelled copy of a measurement beside the labelled one.
-.tmp-*.json
-
-# scratch logs from eval runs — same reasoning as .tmp-*.json above
-.tmp-*.log
+#
+# WIDENED IN 05-10 from `.tmp-*.json` + `.tmp-*.log` to the whole prefix. 05-09 ended
+# with two scratch `.tmp-*.log` files surviving into the working tree because the rule
+# named extensions rather than the prefix, and 05-10 added `.tmp-*.mjs` and `.tmp-*.sql`
+# scratch files to the same list. The prefix is the convention; enumerating extensions
+# is how the next one gets committed by accident.
+.tmp-*

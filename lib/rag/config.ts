@@ -174,10 +174,10 @@ export const EVAL_RECALL_AT_5_GATE = 0.8;
  *  (document_id, chunk_index)` already exists, so the pair is a total order that
  *  survives reprocessing.
  *
- *  NOT threaded into SQL yet, on purpose. The retrieval function is untouched until
- *  the baseline is committed, and exact cosine ties are rare today. It closes in plan
- *  05-10, where the fusion function must apply it at THREE ordering sites, because
- *  the reciprocal-rank sum produces genuine exact ties constantly. */
+ *  APPLIED IN SQL SINCE 05-10. `0003_hybrid_search.sql` carries it at all three
+ *  ordering sites — the two depth-limited arm subqueries and the final fused order —
+ *  because the reciprocal-rank sum produces genuine exact ties constantly and at
+ *  every position, not rarely: ranks 3 and 7 sum to exactly what ranks 4 and 6 do. */
 export const RETRIEVAL_TIEBREAK = 'document_id, chunk_index' as const;
 
 /** HARN-06. Every scored run retrieves this many candidates ONCE and slices the same
@@ -259,6 +259,51 @@ export const LEXICAL_STOPWORD_FLAG_DF = 0.5;
 /** LEX-07. How many corpus-derived terms may be written at most, once the band above has
  *  filtered the candidates. */
 export const LEXICAL_STOPWORD_TOP_N = 150;
+
+// --- The fusion (FUSE-01, FUSE-02) ------------------------------------------
+// Every value below is FIXED by `05-SEARCH-SPACE.md` and none of them may be swept.
+// They live here rather than only in the migration so the config stamp records the
+// configuration each results file was produced under.
+
+/** FUSE-01. The reciprocal-rank fusion constant: each arm contributes 1/(k + rank).
+ *  FIXED at 60 by declaration, not by a sweep. The optimum is flat across [20,100],
+ *  so sweeping it buys nothing at n=40 and costs real selection-bias inflation —
+ *  `rrf_k` alone would have multiplied the reachable configuration count by four. */
+export const RRF_K = 60;
+
+/** FUSE-01. How many candidates each arm contributes to the fusion.
+ *
+ *  DELIBERATELY INDEPENDENT OF `match_count`, and that is the whole point. Supabase's
+ *  own reference recipe sizes each arm as `least(match_count, 30) * 2`, which would
+ *  make the fused ranking at position 3 differ between a depth-5 run and a depth-20
+ *  one — recall@5 and recall@20 would then describe two different retrieval systems
+ *  and HARN-06's nested cutoffs would be meaningless.
+ *
+ *  60 is the depth the lexical arm was measured at in 05-09, so the arm's standalone
+ *  numbers and its contribution to the fusion describe the same list. */
+export const LEXICAL_ARM_DEPTH = 60;
+export const SEMANTIC_ARM_DEPTH = 60;
+
+/** LEX-05 / FUSE-01. `ts_rank_cd`'s normalisation bitmask, 33 == 1|32: divide by
+ *  1 + log(document length), then scale the result into (0, 1).
+ *
+ *  BITMASK 0 IS FORBIDDEN by `05-SEARCH-SPACE.md`. It applies no length normalisation
+ *  at all, so a longer chunk collects more matching lexemes and outranks a shorter one
+ *  mechanically — and this corpus has a measured hub-chunk problem an IDF-less lexical
+ *  arm can make strictly worse. `#19` of MAP_Guidance_BG.pdf is a hub in BOTH arms
+ *  (lexical ×5, vector ×7), so RRF compounds it rather than averaging it away.
+ *
+ *  33 over 34 is a measured noise tie: at N = 6 the two bitmasks are byte-identical on
+ *  all 40 questions. Phase 3's `-small`/`-large` precedent — when differences are noise
+ *  the simpler option wins — decided it. */
+export const TS_RANK_NORMALIZATION = 33;
+
+/** FUSE-07. The ONE retrieval function. `match_chunks` was dropped by
+ *  `0003_hybrid_search.sql` rather than replaced in place, so exactly one of the two
+ *  names exists in `pg_proc` and a stale caller fails loudly instead of reaching an
+ *  unscoped overload. Read by the config stamp, so every results file says which
+ *  function produced its ranks. */
+export const RETRIEVAL_FUNCTION = 'search_chunks_hybrid' as const;
 
 // ============================================================================
 // Phase 4 — Chat, citations & the refusal gate
