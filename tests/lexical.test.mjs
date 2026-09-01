@@ -78,20 +78,27 @@ test('every form of every inflection group collapses to ONE token at N = 4', () 
   }
 });
 
-test('at the shipped N three of the four groups collapse, and the fourth splits on the velar alternation', () => {
-  assert.equal(LEXICAL_TRUNCATION_N, 5, 'this test describes the shipped value');
+test('at the shipped N three of the four groups collapse, and the fourth splits THREE ways', () => {
+  // THE SHIPPED VALUE MOVED 5 -> 6 IN PLAN 05-09, AND THIS TEST MOVED WITH IT RATHER THAN
+  // BEING RELAXED. LEX-06's declared rule is that the truncation length is chosen by an MRR
+  // sweep over the frozen 40, and that sweep chose 6 (MRR 0.1495 against 0.1113 at 5 and
+  // 0.1114 at 4, recall@10 identical at all three). The inflection table below is the
+  // measurement that DISAGREES with that choice, and it is asserted rather than deleted:
+  // on morphology, 6 is the worst of the three values. Both stand. See
+  // `05-LEXICAL-ARM.md` and LEXICAL_TRUNCATION_N's own docblock.
+  assert.equal(LEXICAL_TRUNCATION_N, 6, 'this test describes the shipped value');
 
-  assert.deepEqual([...reduce(INFLECTION_GROUPS[0], LEXICAL_TRUNCATION_N)], ['догов']);
-  assert.deepEqual([...reduce(INFLECTION_GROUPS[2], LEXICAL_TRUNCATION_N)], ['факту']);
-  assert.deepEqual([...reduce(INFLECTION_GROUPS[3], LEXICAL_TRUNCATION_N)], ['плаща']);
+  assert.deepEqual([...reduce(INFLECTION_GROUPS[0], LEXICAL_TRUNCATION_N)], ['догово']);
+  assert.deepEqual([...reduce(INFLECTION_GROUPS[2], LEXICAL_TRUNCATION_N)], ['фактур']);
+  assert.deepEqual([...reduce(INFLECTION_GROUPS[3], LEXICAL_TRUNCATION_N)], ['плащан']);
 
   // PINNED, NOT TOLERATED. `данъци` / `данъците` carry ц where `данък` / `данъка` carry к,
-  // so no prefix of length 5 can unify them. Recorded as a measured input to the LEX-06
-  // sweep in 05-09, which is where N is chosen; asserted here so the day it changes is a
-  // day somebody decided it.
+  // so no prefix of length 5 unifies them — and at 6 the definite singular `данъка` splits
+  // off as well, so the group goes from a two-way split to a three-way one. Asserted here so
+  // the day it changes is a day somebody decided it.
   assert.deepEqual(
     [...reduce(INFLECTION_GROUPS[1], LEXICAL_TRUNCATION_N)].sort(),
-    ['данък', 'данъц'],
+    ['данък', 'данъка', 'данъци'].sort(),
   );
 });
 
@@ -101,14 +108,25 @@ test('N = 6 is strictly worse than N = 5 on the committed table, and N = 4 is th
   assert.equal(collapsed(5), 3);
   assert.equal(collapsed(6), 3);
   // At 6 the surviving split is three-way, not two-way — the table degrades, it does not
-  // merely fail to improve.
+  // merely fail to improve. This is the assertion the shipped value now sits ON THE WRONG
+  // SIDE OF, deliberately: retrieval MRR and morphology point in opposite directions here,
+  // and 05-09 followed the rule it declared before seeing either number.
   assert.equal(reduce(INFLECTION_GROUPS[1], 6).size, 3);
 });
 
 // --- stop words --------------------------------------------------------------
 
+// THE TESTS BELOW PASS AN EXPLICIT N, AND THAT IS DELIBERATE. Their subject is stop-word
+// removal, lowercasing and NFC — not truncation — but they can only state an expectation by
+// spelling a truncated token. Written against the DEFAULT they would break every time the
+// shipped constant moves, for reasons that have nothing to do with what they assert, and a
+// test that cries wolf on an unrelated change is a test people learn to edit rather than
+// read. `PINNED_N` is a stated length, not the shipped one; the default path is covered by
+// its own case at the end of this block, which needs no literal at all.
+const PINNED_N = 5;
+
 test('stop words are removed', () => {
-  const tokens = normalizeForLexical('договорът е за възлагане на обществена поръчка');
+  const tokens = normalizeForLexical('договорът е за възлагане на обществена поръчка', PINNED_N);
   for (const dropped of ['на', 'е', 'за']) {
     assert.ok(
       !tokens.some((t) => dropped.startsWith(t) || t === dropped),
@@ -121,15 +139,31 @@ test('stop words are removed', () => {
 test('a stop word of three or more characters is removed BEFORE truncation, not after', () => {
   // `като` and `този` are 4 characters. Truncating first would leave `като` and `този`
   // as tokens, because a truncated prefix of a stop word is not a member of the set.
-  const tokens = normalizeForLexical('като този договор');
+  const tokens = normalizeForLexical('като този договор', PINNED_N);
   assert.deepEqual(tokens, ['догов']);
 });
 
 test('English stop words are removed too, because the corpus is mixed', () => {
-  const tokens = normalizeForLexical('the terms of the agreement and the payment');
+  const tokens = normalizeForLexical('the terms of the agreement and the payment', PINNED_N);
   assert.ok(!tokens.includes('the'), JSON.stringify(tokens));
   assert.ok(!tokens.includes('and'), JSON.stringify(tokens));
   assert.deepEqual(tokens, ['terms', 'agree', 'payme']);
+});
+
+test('the default truncation length IS the shipped constant, not a coincidence', () => {
+  // The one case that covers the default path, and it needs no literal: whatever
+  // LEXICAL_TRUNCATION_N is, calling without `n` must be the same call as passing it.
+  // Without this, pinning the cases above to an explicit N would leave the default
+  // uncovered — which is the hole that makes "pin it to a stated value" a weakening
+  // rather than a clarification.
+  const samples = [
+    'Договорът за възлагане на обществена поръчка се сключва в писмена форма.',
+    'The Contractor shall issue an invoice within 14 days of delivery.',
+  ];
+  for (const s of samples) {
+    assert.deepEqual(normalizeForLexical(s), normalizeForLexical(s, LEXICAL_TRUNCATION_N), s);
+  }
+  assert.equal(lexicalContent(samples[0]), lexicalContent(samples[0], LEXICAL_TRUNCATION_N));
 });
 
 // --- the minimum-length guarantee -------------------------------------------
@@ -172,7 +206,7 @@ test('an empty or whitespace-only input returns an empty array, never [""]', () 
 });
 
 test('Latin text still produces lowercase truncated tokens', () => {
-  assert.deepEqual(normalizeForLexical('Retention Period of Records'), [
+  assert.deepEqual(normalizeForLexical('Retention Period of Records', PINNED_N), [
     'reten',
     'perio',
     'recor',
@@ -198,7 +232,7 @@ test('NFC composition happens before anything else', () => {
   const decomposed = 'дейност'.normalize('NFD');
   assert.notEqual(decomposed, 'дейност');
   assert.deepEqual(normalizeForLexical(decomposed), normalizeForLexical('дейност'));
-  assert.deepEqual(normalizeForLexical('дейност'), ['дейно']);
+  assert.deepEqual(normalizeForLexical('дейност', PINNED_N), ['дейно']);
 });
 
 // --- the one-implementation guarantee ---------------------------------------

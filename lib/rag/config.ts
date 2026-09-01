@@ -202,17 +202,32 @@ export const EVAL_RECALL_CUTOFFS = [1, 5, 10, 20] as const;
 // no maintained Bulgarian stemmer exists on npm and Snowball has no Bulgarian algorithm.
 // So morphology happens in `lib/rag/text/lexical.ts` or nowhere.
 
-/** LEX-06. Truncation stemming length. N = 5 is the Slavic-IR convention (4 for the most
- *  heavily inflected languages, 6 for the least); Bulgarian is heavily suffixal in
- *  definiteness and number, which argues for the short end. The value is CHOSEN BY THE
- *  DECLARED MRR SWEEP over {4,5,6} in plan 05-09 — never by recall@5, which is reserved
- *  for gating. 5 is the starting value, not the answer.
+/** LEX-06. Truncation stemming length. N = 5 was the starting value — the Slavic-IR
+ *  convention, 4 for the most heavily inflected languages and 6 for the least.
  *
- *  MEASURED INPUT TO THAT SWEEP, from tests/lexical.test.mjs: of the four inflection
- *  groups committed there, N = 4 collapses all four, while 5 and 6 both split the
- *  `данък` group on the velar alternation (`данъци`, not `данъки`). That is evidence
- *  about morphology, not about retrieval, and it does not pre-empt the sweep. */
-export const LEXICAL_TRUNCATION_N = 5;
+ *  CHOSEN AT 6 BY THE DECLARED SWEEP (plan 05-09, `05-LEXICAL-ARM.md`), scored on MRR with
+ *  recall@10 as the tiebreak, never on recall@5. Measured over the frozen 40 with the
+ *  corpus re-normalised through `npm run lexical:backfill -- --all --n <N>` at each value:
+ *
+ *      N = 4   MRR 0.1114   recall@10 0.2250   zero-row 6
+ *      N = 5   MRR 0.1113   recall@10 0.2250   zero-row 7
+ *      N = 6   MRR 0.1495   recall@10 0.2250   zero-row 9   <- chosen
+ *
+ *  THE MARGIN IS ONE QUESTION WIDE AND MUST NOT BE READ AS A FINDING. recall@10 is
+ *  IDENTICAL at all three values, and the entire MRR difference decomposes into `n08`
+ *  moving from rank 9 to rank 1 (58 % of it) plus three questions swapping between ranks 1
+ *  and 2. The complementarity ceiling — the number this phase actually turns on — is
+ *  0.625 at every value of N and every bitmask. N was chosen by following the rule that was
+ *  declared before the data, not because the rule found something.
+ *
+ *  IT ALSO DISAGREES WITH THE MORPHOLOGY TABLE, AND THAT DISAGREEMENT IS THE RECORD.
+ *  `tests/lexical.test.mjs` measures that on the committed inflection groups N = 4 collapses
+ *  all four, N = 5 splits `данък` two ways, and N = 6 splits it THREE ways — so on
+ *  morphology 6 is the worst of the three. 05-05 wrote that down and said explicitly that it
+ *  is evidence about Bulgarian morphology rather than about retrieval, and that it does not
+ *  pre-empt this sweep. It did not: retrieval MRR chose the value the inflection table likes
+ *  least. Both measurements stand; neither is softened. */
+export const LEXICAL_TRUNCATION_N = 6;
 
 /** LEX-07. The hash of every term the normaliser filters through, re-exported under a
  *  language-neutral name because both languages' lists feed it. It enters the config

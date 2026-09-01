@@ -907,7 +907,9 @@ function complementarity(lexicalRecords, baseline) {
     lexicalOnlyIds: ids.filter((id) => inLex.has(id) && !inVec.has(id)),
     vectorOnlyIds: ids.filter((id) => inVec.has(id) && !inLex.has(id)),
     neitherIds: ids.filter((id) => !either.has(id)),
-    armDepth: lexicalRecords[0] ? null : null,
+    // Set by the caller from the run's own declared depth, so the caveat above travels with
+    // the numbers rather than living only in prose.
+    armDepth: null,
   };
 }
 
@@ -1082,6 +1084,14 @@ async function main() {
             recallAt5: run.summary.recallAt['5'],
             zeroRowQuestions: run.summary.zeroRowQuestions,
             stopwordListSha256: LEXICAL_STOPWORDS_SHA256,
+            // THE PER-QUESTION RANKS FOR EVERY CONFIGURATION, NOT ONLY THE WINNER.
+            // At n=40 the whole sweep spans a couple of questions' worth of MRR, and the
+            // difference between "a real effect" and "one question moved four places" is
+            // not visible in an aggregate. Committing the ranks is what lets the choice of
+            // truncation length be read as a measurement instead of taken on trust — and it
+            // is what makes "this was a noise tie" a checkable claim rather than a hedge.
+            ranks: Object.fromEntries(run.records.map((r) => [r.id, r.rank])),
+            nRows: Object.fromEntries(run.records.map((r) => [r.id, r.nRows])),
           });
         }
       }
