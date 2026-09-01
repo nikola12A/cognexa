@@ -47,6 +47,7 @@ import {
   CHUNK_TARGET_TOKENS,
 } from '../config';
 import type { ExtractedDocument } from '../extract/types';
+import { lexicalContent } from '../text/lexical';
 import { splitSentences } from '../text/sentences';
 import { countTokens, decodeTokens, encodeTokens } from '../text/tokens';
 import type { ChunkDraft, ChunkStats } from './types';
@@ -304,6 +305,12 @@ function render(chunk: PackedChunk, chunkIndex: number): ChunkDraft {
     // sha256 of the CHUNK TEXT. Unrelated to documents.content_hash, which is the
     // sha256 of the raw file bytes computed in the browser (DOC-05).
     contentHash: createHash('sha256').update(content).digest('hex'),
+    // LEX-02. Computed HERE, in the pass that already walks the chunk text, beside the
+    // hash that already reads the same string — not in a second traversal of the corpus
+    // and not in the store. One place produces it, so `content_norm` cannot be written by
+    // one code path and forgotten by another, and `chunks.content_tsv` follows from it in
+    // the database automatically.
+    contentNorm: lexicalContent(content),
   };
 }
 

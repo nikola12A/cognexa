@@ -89,6 +89,16 @@ export async function replaceChunks(
     char_start: d.charStart,
     char_end: d.charEnd,
     content_hash: d.contentHash,
+    // LEX-02. Written EXPLICITLY on every insert, never left to a default — the same
+    // discipline `embedding_model` / `embedding_dims` needed after the schema defaults
+    // were found claiming a model for 55 rows that carried no vector. The column has no
+    // default precisely so that a row this code forgot would be NULL and therefore
+    // findable, instead of silently claiming to be normalised.
+    //
+    // `content_tsv` is deliberately ABSENT: it is GENERATED ALWAYS in the database, and
+    // naming it in an insert is an error, not an optimisation. The generated Insert type
+    // lists it because the type generator cannot see the difference; the database can.
+    content_norm: d.contentNorm,
     // `embedding` is left UNDEFINED (not null) — Phase 3 owns it, and an explicit
     // null would be an assertion that this row has been considered and has none.
     // `embedding_model` and `embedding_dims` take their schema defaults.
@@ -266,6 +276,112 @@ export async function updateChunkEmbeddings(
     if (failed?.error) {
       console.error('[DATABASE] updateChunkEmbeddings', `batch@${i}`, failed.error);
       throw new RagError('DATABASE', MESSAGES.embeddingFailed, failed.error);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Phase 5
+// LEX-02. The lexical column's read/write pair. Same tenancy rule as everything
+// above, and the same D-03 evaluation seam: the trailing tenant argument is what
+// lets a backfill target EVAL_TENANT_ID without the product being able to pass a
+// tenant by accident, because the product passes nothing.
+
+// prettier-ignore
+const CHUNK_LEXICAL_COLUMNS = 'id, content';
+
+/**
+ * Chunks whose normalised text is missing or stale.
+ *
+ * THREE ARMS ARE REQUIRED, for the same reason `listChunksNeedingEmbedding` needs three:
+ * a row can be un-normalised, or normalised by an OLDER VERSION of the normaliser, or
+ * normalised under a DIFFERENT TRUNCATION LENGTH. Only the first is expressible here.
+ *
+ * WHY THE OTHER TWO ARE SCRIPT-SIDE, AND WHAT THE CALLER MUST DO ABOUT IT. `chunks` has
+ * no column recording which normaliser version or which `N` produced a row, so arms two
+ * and three are a comparison against the CONFIG STAMP rather than against a column:
+ * `scripts/lexical-backfill.mjs` takes `--all`, which re-normalises every row regardless
+ * of `content_norm`. **A change to `LEXICAL_NORMALIZER_VERSION`, to `LEXICAL_TRUNCATION_N`
+ * or to either stop-word list therefore requires `npm run lexical:backfill -- --all`.**
+ * This function alone will report zero rows and be wrong.
+ *
+ * Two version columns were the alternative and were NOT taken: the `N` sweep in 05-09
+ * re-runs the backfill wholesale anyway, and a per-row version column would be written
+ * from exactly one place and read from exactly one place — a schema commitment bought to
+ * express something the config stamp already says out loud on every results file.
+ *
+ * Rows stop matching as soon as they are updated, so the caller loops on page 0 until this
+ * returns an empty array — no offset arithmetic, and an interrupted run resumes. That is
+ * false for `--all` (every row always matches), which is why `opts.offset` exists and is
+ * used only on that path.
+ */
+export async function listChunksNeedingLexical(
+  limit: number,
+  /** D-03 evaluation seam. Omitted in the product; supplied by a backfill run. */
+  tenantId?: string,
+  /** `all` disables the `content_norm is null` filter; `offset` pages a run that
+   *  therefore never clears its own predicate. Both are backfill-only. */
+  opts: { all?: boolean; offset?: number } = {},
+): Promise<Array<{ id: string; content: string }>> {
+  const tenant = await resolveTenantId(tenantId);
+
+  let query = ragClient()
+    .from('chunks')
+    .select(CHUNK_LEXICAL_COLUMNS)
+    .eq('tenant_id', tenant);
+
+  if (!opts.all) query = query.is('content_norm', null);
+
+  const offset = opts.offset ?? 0;
+  const { data, error } = await query
+    .order('document_id', { ascending: true })
+    .order('chunk_index', { ascending: true })
+    .range(offset, offset + limit - 1);
+
+  if (error) {
+    console.error('[DATABASE] listChunksNeedingLexical', error);
+    throw new RagError('DATABASE', MESSAGES.chunkWriteFailed, error);
+  }
+
+  return (data ?? []).map((r) => ({ id: r.id, content: r.content }));
+}
+
+/**
+ * The normalised-text write-back. Per-row UPDATE at bounded concurrency, deliberately NOT
+ * a bulk insert-on-conflict, for the reason `updateChunkEmbeddings` records: PostgREST
+ * builds the full INSERT tuple before conflict resolution and `chunks` has NOT NULL
+ * columns without defaults, so the INSERT arm blows up (PostgREST#4046).
+ *
+ * `content_tsv` is never named: the database generates it from `content_norm` inside this
+ * same UPDATE. That is the whole reason the column is generated rather than written — two
+ * writers of one derived value is how index and query drift apart.
+ *
+ * The normalisation itself is not performed here. It is produced by lib/rag/chunk/, in the
+ * pass that already walks the chunk text; this function only persists what it is handed.
+ */
+export async function updateChunkNormalized(
+  rows: readonly { id: string; contentNorm: string }[],
+  /** D-03 evaluation seam. Omitted in the product; supplied by a backfill run. */
+  tenantId?: string,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const tenant = await resolveTenantId(tenantId);
+  const client = ragClient();
+
+  for (let i = 0; i < rows.length; i += EMBED_WRITE_CONCURRENCY) {
+    const slice = rows.slice(i, i + EMBED_WRITE_CONCURRENCY);
+    const results = await Promise.all(
+      slice.map((r) =>
+        client
+          .from('chunks')
+          .update({ content_norm: r.contentNorm })
+          .eq('tenant_id', tenant)
+          .eq('id', r.id),
+      ),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      console.error('[DATABASE] updateChunkNormalized', `batch@${i}`, failed.error);
+      throw new RagError('DATABASE', MESSAGES.chunkWriteFailed, failed.error);
     }
   }
 }
