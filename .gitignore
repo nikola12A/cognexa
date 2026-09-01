@@ -19,3 +19,8 @@ tests/fixtures/*
 # Losing them means rewriting a translation pair by hand.
 !tests/fixtures/*.md
 !tests/fixtures/*.txt
+# Scratch eval outputs. `eval:retrieval --json` / `eval:compare --json` write these
+# during a verification run; a results file that is worth keeping goes to
+# eval/baselines/ under a name that says what it measured. Committing a .tmp- file
+# would put a second, unlabelled copy of a measurement beside the labelled one.
+.tmp-*.json
