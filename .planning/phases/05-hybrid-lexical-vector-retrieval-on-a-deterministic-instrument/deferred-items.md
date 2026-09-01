@@ -107,6 +107,25 @@ conceptual" is therefore not uniform across documents; on the НАП document it
 The conceptual subgroup is 7 questions, below the >= 10 threshold the non-regression clause uses,
 so it cannot block — worth knowing before anyone reads a conceptual improvement there as signal.
 
+### ⏳ HALF-RESOLVED in 05-07 — `pg_trgm` is now declared; `pgroonga` is still drift
+
+**`pg_trgm` is settled.** `supabase/migrations/0002_lexical_columns.sql` carries
+`create extension if not exists pg_trgm with schema extensions`, uses it for
+`chunks_content_norm_trgm_idx`, and `tests/schema.test.sql` now asserts it is installed **in
+the `extensions` schema** on both the local and `--remote` paths. A replay from zero would
+now produce it.
+
+**`pgroonga` is deliberately still undeclared, and that is a decision rather than an
+omission.** Nothing in 0002 uses it. A migration that installs an extension it does not use
+makes every replayed database carry a dependency it cannot justify, and if 05-09's positive
+control kills the PGroonga arm the migration would carry it forever. It stays here for
+**05-09**, the plan that decides whether that arm survives — which should either adopt it in
+its own migration (with a matching `db-verify.mjs` assertion) or drop it from the hosted
+project. Until then the hosted project and a replay-from-zero differ by exactly one
+extension, and this paragraph is the record of it.
+
+The original text is kept below.
+
 ### `pgroonga` and `pg_trgm` are installed on the hosted project and no migration declares them
 
 `npm run probes:platform` (05-04 task 1) ran `create extension if not exists pgroonga with schema

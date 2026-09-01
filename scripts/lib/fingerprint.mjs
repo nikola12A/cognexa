@@ -130,9 +130,10 @@ function assertTenant(tenantId) {
  *
  * The parts are chosen so that every way the corpus can move is visible: a document
  * added, removed, retitled, re-uploaded (its file hash) or left out of `ready`; a
- * chunk count that moved; a vector that went missing; a re-embed under another model
- * or another dimension count; and — the strong one — the multiset of chunk texts,
- * folded to one md5 in Postgres so a 138-row corpus does not cross the wire.
+ * chunk count that moved; a vector that went missing; a normalised column that is
+ * missing or only half written; a re-embed under another model or another dimension
+ * count; and — the strong one — the multiset of chunk texts, folded to one md5 in
+ * Postgres so a 138-row corpus does not cross the wire.
  *
  * `sql` is the runner from openDatabase(). Hashing happens in Node with utf8 (the
  * default), which is the same convention eval-corpus-dump.mjs documents and what makes
@@ -141,10 +142,12 @@ function assertTenant(tenantId) {
 export async function corpusFingerprint(sql, tenantId) {
   const tenant = assertTenant(tenantId);
 
-  // TODO(05-07): once chunks.content_norm exists, add
-  //   (select count(*) from public.chunks where tenant_id = $1 and content_norm is not null) as n_normed
-  // as a further part, so a half-populated normalisation column cannot be measured
-  // against as though it were complete.
+  // `nNormed` counts the rows that have been through lib/rag/text/lexical.ts. It is a
+  // fingerprint part and not a config-stamp field on purpose: a half-populated
+  // normalisation column changes WHAT WAS SEARCHED, and a lexical run measured against it
+  // would report the arm as weak when the truth is that most of the corpus is invisible to
+  // it. `is not null` rather than `<> ''` is the whole point of the column being nullable —
+  // a chunk that legitimately normalises to an empty string HAS been normalised.
   const rows = await sql(`
 select
   (select string_agg(d.id::text || '|' || coalesce(d.content_hash,'') || '|' ||
@@ -152,6 +155,7 @@ select
      from public.documents d where d.tenant_id = '${tenant}')                                as docs,
   (select count(*) from public.chunks where tenant_id = '${tenant}')                         as n_chunks,
   (select count(*) from public.chunks where tenant_id = '${tenant}' and embedding is not null) as n_embedded,
+  (select count(*) from public.chunks where tenant_id = '${tenant}' and content_norm is not null) as n_normed,
   (select string_agg(distinct embedding_model, ',' order by embedding_model)
      from public.chunks where tenant_id = '${tenant}')                                       as models,
   (select string_agg(distinct embedding_dims::text, ',' order by embedding_dims::text)
@@ -165,6 +169,7 @@ select
     docs: row.docs === null || row.docs === undefined ? '' : String(row.docs),
     nChunks: String(row.n_chunks ?? '0'),
     nEmbedded: String(row.n_embedded ?? '0'),
+    nNormed: String(row.n_normed ?? '0'),
     models: row.models === null || row.models === undefined ? '' : String(row.models),
     dims: row.dims === null || row.dims === undefined ? '' : String(row.dims),
     chunkHashes: row.chunk_hashes === null || row.chunk_hashes === undefined ? '' : String(row.chunk_hashes),
@@ -209,8 +214,11 @@ export function diffParts(expected, actual) {
  * `N` or an entry in a stop list without re-running the backfill is then a visible stamp
  * difference rather than an unexplained recall movement.
  *
- * Still to join, as their plans land (05-07 / 05-10):
+ * Still to join, as their plans land (05-09 / 05-10):
  *   rrfK, lexicalArmDepth, semanticArmDepth, tsRankNormalization.
+ * 05-07 adds none of them: it writes storage, not a retrieval configuration. What it does
+ * add is `nNormed`, and it goes in the FINGERPRINT rather than here, because a corpus that
+ * is only half normalised is a different corpus and not a different way of searching one.
  */
 export async function configStamp(sql, opts = {}) {
   const rows = await sql(`

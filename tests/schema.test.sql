@@ -72,4 +72,94 @@ do $$ begin
   then raise exception 'private documents bucket missing'; end if;
 end $$;
 
-select 'schema assertions passed' as result;
+-- ==========================================================================
+-- 0002_lexical_columns.sql — LEX-02's storage. Four assertions.
+-- These run in BOTH modes: `db:verify` replays the migrations into a local
+-- database first, `db:verify:remote` runs them against the hosted project.
+-- ==========================================================================
+
+-- LEX-02 (1): chunks.content_norm is text and NULLABLE.
+-- The nullability is the assertion that matters. NULL is the unambiguous
+-- "never normalised" signal, and it is the only thing that keeps a chunk
+-- nobody has processed distinguishable from one that legitimately normalised
+-- to an empty string. A NOT NULL with a '' default would erase that
+-- distinction the same way the embedding_model default erased "no vector yet".
+do $$
+declare col information_schema.columns%rowtype;
+begin
+  select * into col from information_schema.columns
+   where table_schema='public' and table_name='chunks' and column_name='content_norm';
+  if col is null then raise exception 'LEX-02 violated: chunks.content_norm does not exist'; end if;
+  if col.data_type <> 'text' then
+    raise exception 'LEX-02 violated: chunks.content_norm is % , expected text', col.data_type;
+  end if;
+  if col.is_nullable <> 'YES' then
+    raise exception 'LEX-02 violated: chunks.content_norm must be NULLABLE (NULL is the "never normalised" signal)';
+  end if;
+  if col.column_default is not null then
+    raise exception 'LEX-02 violated: chunks.content_norm must have NO default, found %', col.column_default;
+  end if;
+end $$;
+
+-- LEX-02 (2): chunks.content_tsv is a GENERATED tsvector whose expression reads
+-- content_norm and does NOT read the raw content column.
+-- This is the one assertion that protects the phase's central invariant. A
+-- tsvector generated from `content` would be built by Postgres' `simple`
+-- configuration over unnormalised text while the query side builds its terms in
+-- TypeScript — the index/query asymmetry whose symptom is silence, not an error.
+-- \m and \M are word boundaries, so `content_norm` does not satisfy \mcontent\M.
+do $$
+declare col information_schema.columns%rowtype;
+begin
+  select * into col from information_schema.columns
+   where table_schema='public' and table_name='chunks' and column_name='content_tsv';
+  if col is null then raise exception 'LEX-02 violated: chunks.content_tsv does not exist'; end if;
+  if col.udt_name <> 'tsvector' then
+    raise exception 'LEX-02 violated: chunks.content_tsv is % , expected tsvector', col.udt_name;
+  end if;
+  if col.is_generated <> 'ALWAYS' or col.generation_expression is null then
+    raise exception 'LEX-02 violated: chunks.content_tsv is not a generated column (is_generated=%)', col.is_generated;
+  end if;
+  if col.generation_expression !~ 'content_norm' then
+    raise exception 'LEX-02 violated: content_tsv is generated from %, which does not reference content_norm', col.generation_expression;
+  end if;
+  if col.generation_expression ~ '\mcontent\M' then
+    raise exception 'LEX-02 violated: content_tsv reads the RAW content column (%) — index and query would drift', col.generation_expression;
+  end if;
+end $$;
+
+-- LEX-02 (3): the GIN index over the tsvector exists.
+do $$
+declare def text;
+begin
+  select indexdef into def from pg_indexes
+   where schemaname='public' and indexname='chunks_content_tsv_idx';
+  if def is null then raise exception 'LEX-02 violated: chunks_content_tsv_idx does not exist'; end if;
+  if def !~* 'USING gin' then
+    raise exception 'LEX-02 violated: chunks_content_tsv_idx is not a GIN index: %', def;
+  end if;
+end $$;
+
+-- LEX-02 (4): pg_trgm is installed in the `extensions` schema.
+-- 05-04's probe run created it on the hosted project with no migration naming
+-- it; 0002 adopts it and therefore declares it. This assertion is what turns
+-- that reconciliation into a fact rather than an intention.
+do $$ begin
+  if not exists (
+    select 1 from pg_extension e join pg_namespace n on n.oid = e.extnamespace
+     where e.extname='pg_trgm' and n.nspname='extensions')
+  then raise exception 'LEX-02 violated: pg_trgm is not installed in the extensions schema'; end if;
+end $$;
+
+-- The sentinel carries the lexical facts so the RUN's OUTPUT names them, rather
+-- than only proving that nothing raised.
+select
+  'schema assertions passed' as result,
+  (select string_agg(column_name, ', ' order by column_name)
+     from information_schema.columns
+    where table_schema='public' and table_name='chunks'
+      and column_name in ('content_norm','content_tsv'))            as lexical_columns,
+  (select indexname from pg_indexes
+    where schemaname='public' and indexname='chunks_content_tsv_idx') as lexical_index,
+  (select indexname from pg_indexes
+    where schemaname='public' and indexname='chunks_content_norm_trgm_idx') as trigram_index;

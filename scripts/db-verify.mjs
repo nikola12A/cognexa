@@ -89,6 +89,16 @@ if (REMOTE) {
     if (!JSON.stringify(data ?? null).includes(SENTINEL)) {
       fail(`the assertions raised no error but never produced "${SENTINEL}"`);
     }
+    // The sentinel row carries the lexical facts (0002). Printing them is what
+    // makes the run's OUTPUT name the columns and indexes it just proved, rather
+    // than leaving "nothing raised" as the only evidence a reader ever sees.
+    const row = Array.isArray(data) ? data[0] : null;
+    if (row) {
+      for (const [key, value] of Object.entries(row)) {
+        if (key === 'result') continue;
+        console.log(`  ${key.padEnd(16)} ${value ?? '(absent)'}`);
+      }
+    }
   } finally {
     await pgMeta.end();
   }

@@ -16,6 +16,8 @@ export type Database = {
           chunk_index: number
           content: string
           content_hash: string | null
+          content_norm: string | null
+          content_tsv: unknown
           created_at: string
           document_id: string
           embedding: string | null
@@ -34,6 +36,8 @@ export type Database = {
           chunk_index: number
           content: string
           content_hash?: string | null
+          content_norm?: string | null
+          content_tsv?: unknown
           created_at?: string
           document_id: string
           embedding?: string | null
@@ -52,6 +56,8 @@ export type Database = {
           chunk_index?: number
           content?: string
           content_hash?: string | null
+          content_norm?: string | null
+          content_tsv?: unknown
           created_at?: string
           document_id?: string
           embedding?: string | null
