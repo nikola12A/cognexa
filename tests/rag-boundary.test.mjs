@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * The retrieval code boundary, asserted mechanically.
+ *
+ * `lib/rag/retrieve/index.ts` has declared in prose since Phase 3 that it is the only file
+ * that reaches the retrieval function, and until this file existed NOTHING tested it.
+ * `tests/llm-boundary.test.mjs` covers the generation and embedding vendor surfaces only.
+ *
+ * WHY THIS MATTERS MORE FROM PHASE 5 ONWARD. The lexical arm is a SECOND path to chunk
+ * data, and the service role bypasses row-level security entirely — there is no database
+ * backstop. A second path is a second place Phase 6's per-client filter can be forgotten,
+ * and forgetting it there returns another company's document to a paying customer. The
+ * cheapest defence available today is that both paths are countable, and this file counts
+ * them.
+ *
+ * THREE SURFACES ARE TRACKED, and the split between the first two is the load-bearing
+ * design decision in this file — read the note above RPC_MENTION_PATTERN before changing it.
+ *
+ * SCOPE NOTE FOR FUTURE READERS — do not "fix" this. The three walked roots are lib/, app/
+ * and components/. This file lives outside all three, so the patterns written below cannot
+ * match the file that defines them. Widening the walk to cover the test directory would make
+ * the suite fail on itself, exactly as the sibling boundary test warns.
+ */
+
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const WALKED_ROOTS = ['lib', 'app', 'components'];
+const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
+
+/**
+ * SURFACE 1 — the retrieval RPC CALL. This is the surface FUSE-05 exists for: "exactly one
+ * call site". It matches the call syntax, never a mention, for the same reason the sibling
+ * boundary test matches `openai.chat(` rather than the vendor's name in prose.
+ *
+ * BOTH function names are covered deliberately. The first is what production calls today;
+ * the second is what plan 05-10 introduces. Covering both means this assertion is
+ * non-vacuous now AND survives the rename without being edited under schedule pressure —
+ * a boundary test that has to be touched to make a rename compile is a boundary test that
+ * gets widened during the rename.
+ */
+const RPC_PATTERN = /\.rpc\(\s*['"`](?:match_chunks|search_chunks_hybrid)['"`]/;
+
+/** The only directory from which the retrieval RPC may be called. */
+const ALLOWED_RPC_PREFIXES = ['lib/rag/retrieve/'];
+
+/**
+ * SURFACE 2 — the retrieval RPC NAMED anywhere at all, in prose, in a generated type key,
+ * or in a call.
+ *
+ * WHY THIS IS A SEPARATE SURFACE WITH A SEPARATE ALLOW-LIST. A single broad pattern over
+ * both would be unusable: the name legitimately appears in the generated database types, in
+ * the type aliases derived from them, and in eight explanatory comments across three
+ * directories. Allow-listing the DIRECTORIES those live in would permit a real call from
+ * `components/` and `lib/rag/process.ts`, which is the exact thing surface 1 forbids — the
+ * broad pattern would have bought a longer allow-list and less enforcement. So the call is
+ * allow-listed by PREFIX (new callers may land beside the existing one) and the mention is
+ * allow-listed by EXACT PATH (a new file naming it is a decision somebody makes on purpose).
+ *
+ * This inventory is deliberately asymmetric: a path leaving it is fine and does not fail,
+ * a path ENTERING it fails. Plan 05-11 drives this list toward empty once FUSE-07 drops the
+ * superseded function; that direction is free, the other direction is reviewed.
+ */
+const RPC_MENTION_PATTERN = /match_chunks|search_chunks_hybrid/;
+
+const ALLOWED_RPC_MENTION_PATHS = [
+  'components/chat/Composer.tsx',
+  'components/chat/RefusalCard.tsx',
+  'components/search/SearchPanel.tsx',
+  'lib/database.types.ts',
+  'lib/rag/chat/types.ts',
+  'lib/rag/process.ts',
+  'lib/rag/retrieve/index.ts',
+  'lib/rag/retrieve/types.ts',
+  'lib/rag/store/chunks.ts',
+  'lib/rag/store/client.ts',
+];
+
+/**
+ * SURFACE 3 — a direct read of the chunks table through the query builder.
+ *
+ * Independent of surface 1 on purpose. `lib/rag/store/chunks.ts` exports
+ * `listChunkHeadingPaths`, a second, NON-retrieval read that renders document titles and
+ * quoted passages and sits outside the retrieval function entirely. It is the most easily
+ * missed hole in Phase 6's scoping work. This assertion is what makes that a one-file change
+ * rather than an audit.
+ */
+const CHUNKS_READ_PATTERN = /\.from\(\s*['"`]chunks['"`]\s*\)/;
+
+/** The only directory from which the chunks table may be read directly. */
+const ALLOWED_CHUNKS_PREFIXES = ['lib/rag/store/'];
+
+/**
+ * SURFACE 4 — a hosted cross-encoder reranker.
+ *
+ * THIS IS A DECISION, NOT A FORMALITY, and it is recorded here rather than left to drift.
+ * The sibling boundary test's generation pattern matches an `@ai-sdk/` specifier, a
+ * generation model id, or a chat call. A cross-encoder reranker is reached as a plain
+ * function import with a bare model string and matches NONE of those three — so a reranker
+ * landing inside `lib/rag/retrieve/` would leave that file's "the retrieval pipeline stays
+ * free of the generation dependency" assertion passing while a hosted vendor call ran in the
+ * middle of retrieval.
+ *
+ * The decision: RERANKING IS INFERENCE BUT IT IS NOT GENERATION. It gets its own directory,
+ * `lib/rag/rerank/`, and its own allow-list here. The distinction is drawn where it is
+ * because the generation boundary exists so retrieval stays runnable and diagnosable with no
+ * inference in the loop — that is what makes a bad answer attributable, and it is the
+ * property this project's retired Phase 3 premise cost it once already. A reranker is a
+ * ranking component with a different failure mode from an answer generator, but it is still
+ * a hosted vendor call and it must be VISIBLE at the boundary rather than invisible.
+ */
+const RERANK_PATTERN = /\brerank\s*\(|['"`]cohere\/rerank/;
+
+/** Where a hosted reranker is permitted to live if one is ever added. */
+const ALLOWED_RERANK_PREFIXES = ['lib/rag/rerank/'];
+
+function collectSourceFiles(dir, out) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectSourceFiles(full, out);
+    else if (SOURCE_EXTENSIONS.has(path.extname(entry.name))) out.push(full);
+  }
+  return out;
+}
+
+function walkedFiles() {
+  const files = [];
+  for (const root of WALKED_ROOTS) {
+    const abs = path.join(REPO_ROOT, root);
+    if (fs.existsSync(abs)) collectSourceFiles(abs, files);
+  }
+  return files;
+}
+
+function referencingPaths(pattern) {
+  return walkedFiles()
+    .filter((f) => pattern.test(fs.readFileSync(f, 'utf8')))
+    .map((f) => path.relative(REPO_ROOT, f).split(path.sep).join('/'))
+    .sort();
+}
+
+const RPC_MATCHES = referencingPaths(RPC_PATTERN);
+const RPC_MENTIONS = referencingPaths(RPC_MENTION_PATTERN);
+const CHUNKS_MATCHES = referencingPaths(CHUNKS_READ_PATTERN);
+const RERANK_MATCHES = referencingPaths(RERANK_PATTERN);
+
+test('the walk actually reads source files (the assertions below are not vacuous)', () => {
+  const scanned = walkedFiles();
+  assert.ok(
+    scanned.length > 50,
+    `expected the three walked roots to hold a real codebase, found ${scanned.length} files. ` +
+      'Every assertion in this file can pass over an empty set, so this one goes first. ' +
+      'Do not delete this assertion.',
+  );
+});
+
+test('the retrieval RPC is called only from lib/rag/retrieve/', () => {
+  const offenders = RPC_MATCHES.filter(
+    (file) => !ALLOWED_RPC_PREFIXES.some((prefix) => file.startsWith(prefix)),
+  );
+  assert.deepEqual(
+    offenders,
+    [],
+    `these files call the retrieval RPC from outside the allow-list ` +
+      `[${ALLOWED_RPC_PREFIXES.join(', ')}]: ${offenders.join(', ')}. The service role bypasses ` +
+      'row-level security, so a second call site is a second place the tenant filter — and, from ' +
+      'Phase 6, the per-client filter — can be forgotten, with no database backstop. Funnel the ' +
+      'call through lib/rag/retrieve/ — do not delete this assertion and do not widen the ' +
+      'allow-list to make a new caller compile.',
+  );
+});
+
+test('lib/rag/retrieve/index.ts IS in the RPC call set (the RPC half is not vacuous)', () => {
+  assert.ok(
+    RPC_MATCHES.includes('lib/rag/retrieve/index.ts'),
+    'the retrieval module no longer calls the retrieval RPC by name — the assertion above would ' +
+      'then pass over an empty set and prove nothing, which is precisely what a rename done in ' +
+      'a hurry looks like. Found: ' +
+      (RPC_MATCHES.join(', ') || '(nothing)') +
+      '. Both the current and the successor function name are covered by the pattern, so a ' +
+      'legitimate rename keeps this green. Do not delete this assertion.',
+  );
+});
+
+test('no NEW file names the retrieval RPC outside the committed inventory', () => {
+  const newcomers = RPC_MENTIONS.filter((file) => !ALLOWED_RPC_MENTION_PATHS.includes(file));
+  assert.deepEqual(
+    newcomers,
+    [],
+    `these files name the retrieval RPC and are not in the committed inventory: ` +
+      `${newcomers.join(', ')}. Naming it is not itself a violation — the generated types and ` +
+      'several explanatory comments do it by right. Landing a NEW one without saying so is the ' +
+      'violation, because prose that names the function is how a second call site gets ' +
+      'rationalised later. Add the path above deliberately, or move the reference.',
+  );
+
+  // The inventory cannot be vacuous either: every caller necessarily names what it calls.
+  assert.ok(RPC_MENTIONS.length > 0, 'nothing names the retrieval RPC — see the assertion above');
+  for (const caller of RPC_MATCHES) {
+    assert.ok(
+      RPC_MENTIONS.includes(caller),
+      `${caller} calls the retrieval RPC but does not appear in the mention set — the two ` +
+        'patterns have drifted out of agreement and the inventory is no longer a superset.',
+    );
+  }
+});
+
+test('the chunks table is read directly only from lib/rag/store/', () => {
+  const offenders = CHUNKS_MATCHES.filter(
+    (file) => !ALLOWED_CHUNKS_PREFIXES.some((prefix) => file.startsWith(prefix)),
+  );
+  assert.deepEqual(
+    offenders,
+    [],
+    `these files read the chunks table directly from outside the allow-list ` +
+      `[${ALLOWED_CHUNKS_PREFIXES.join(', ')}]: ${offenders.join(', ')}. This is tracked ` +
+      'independently of the RPC surface: a file may sit inside the retrieval allow-list and ' +
+      'still violate this rule, which is the point of counting two surfaces rather than one. ' +
+      'Every read must go through a helper that takes tenantId as a required argument, so the ' +
+      'filter cannot be forgotten at a call site. Do not delete this assertion.',
+  );
+});
+
+test('lib/rag/store/chunks.ts IS in the chunks read set (the chunks half is not vacuous)', () => {
+  assert.ok(
+    CHUNKS_MATCHES.includes('lib/rag/store/chunks.ts'),
+    'the chunk store no longer reads its own table through the query builder — the assertion ' +
+      'above would then pass over an empty set. Found: ' +
+      (CHUNKS_MATCHES.join(', ') || '(nothing)') +
+      '. Do not delete this assertion.',
+  );
+});
+
+test('the hosted reranker surface is empty today, and is asserted as empty rather than skipped', () => {
+  assert.deepEqual(
+    RERANK_MATCHES,
+    [],
+    `these files reach a hosted reranker: ${RERANK_MATCHES.join(', ')}. Reranking is inference ` +
+      `and belongs in [${ALLOWED_RERANK_PREFIXES.join(', ')}], not inline in the retrieval ` +
+      'pipeline, where the sibling generation boundary cannot see it. If a reranker has landed ' +
+      'legitimately, plan 05-13 is where this flips from an emptiness assertion into a positive ' +
+      'anti-vacuity assertion naming the file that must match — do not simply delete the test.',
+  );
+});
