@@ -41,17 +41,43 @@
  *   they ever did, this whole check would be meaningless and the script says so.
  *
  * WHY IT EXPLAINS THE BODY, NOT THE FUNCTION:
- *   `match_chunks` carries two SET clauses, so pg_proc.proconfig is non-null and
- *   PostgreSQL can NEVER inline it. `EXPLAIN ANALYZE select * from match_chunks(...)`
- *   returns a bare `Function Scan` with no inner plan — which is easy to misread as
- *   "no Seq Scan, therefore pass". Assertion 2 below therefore EXPLAINs the body
- *   query, and assertion 1 checks pg_get_functiondef so the two cannot drift apart.
- *   The real inner plan is only visible via auto_explain, whose output goes to the
- *   Postgres logs and therefore cannot be read by a script — which is precisely why
- *   D-24 splits this into "script asserts, human eyeballs".
+ *   The retrieval function carries two SET clauses, so pg_proc.proconfig is non-null
+ *   and PostgreSQL can NEVER inline it. `EXPLAIN ANALYZE select * from
+ *   search_chunks_hybrid(...)` returns a bare `Function Scan` with no inner plan —
+ *   which is easy to misread as "no Seq Scan, therefore pass". Assertions 2 and 6
+ *   below therefore EXPLAIN the two arms' body queries, and assertion 1 checks
+ *   pg_get_functiondef so the copies cannot drift apart from the deployment. The real
+ *   inner plan is only visible via auto_explain, whose output goes to the Postgres
+ *   logs and therefore cannot be read by a script — which is precisely why D-24
+ *   splits this into "script asserts, human eyeballs".
+ *
+ * WHAT PLAN 05-11 CHANGED, AND THE RULE IT FOLLOWED:
+ *   `0003_hybrid_search.sql` renamed the retrieval function, dropped its predecessor
+ *   and replaced the single vector query with a two-arm fusion. Four places in this
+ *   file named the old shape and stopped passing. The reflex — delete the offending
+ *   fragment until the script goes green — is the exact failure this docblock warns
+ *   against, so the repair went the other way: the assertion count went from FOUR to
+ *   SIX, and the body-drift fragment list from four entries to TWELVE.
+ *
+ *     A5 is new: the superseded pre-fusion function must be absent from pg_proc
+ *        ENTIRELY. "Exactly one X" would still pass if somebody re-added the
+ *        overload under the old name; "zero of the old AND exactly one of the new"
+ *        cannot. That overload takes no query terms and applies no fusion, so it is
+ *        the unscoped path a stale bundle or a hand-written SQL Editor query reaches.
+ *     A6 is new: the lexical arm has an index too, and it was never asserted. It is
+ *        proved usable by the SAME falsifiable structure assertion 2 uses — a cost
+ *        penalty rather than a prohibition, plus a NEGATIVE CONTROL through a
+ *        predicate a `gin (content_tsv)` index cannot serve. Without that control the
+ *        positive assertion matches noise, which is what 2c exists to prevent.
+ *        OBSERVED FAILING, both halves, by deliberate misdirection on the live project:
+ *        point the positive assertion at the trigram index and it fails (the @@ plan
+ *        names the tsvector index and only that one); point the negative control at the
+ *        trigram index — which the `like '%…%'` predicate genuinely DOES reach — and it
+ *        fails too. Assertion 6 is therefore index-SPECIFIC in both directions, not
+ *        "some index was used". Re-run the misdirection before trusting any edit here.
  *
  * Usage:  npm run retrieval:verify
- * Exit 0 = 4/4 assertions passed. Exit 1 = the first failure, with its reason.
+ * Exit 0 = 6/6 assertions passed. Exit 1 = the first failure, with its reason.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -68,6 +94,23 @@ const TEST_DOC_PATH = `${TEST_TENANT}/zzz-retrieval-verify/zzz-test.txt`;
 const FOREIGN_MARKER = 'ZZZ FOREIGN TENANT CHUNK';
 const FOREIGN_CONTENT = `${FOREIGN_MARKER} — retrieval:verify`;
 const HNSW_INDEX = 'chunks_embedding_hnsw_idx';
+/** The lexical arm's index — `gin (content_tsv)`, created by 0002_lexical_columns.sql. */
+const LEXICAL_INDEX = 'chunks_content_tsv_idx';
+/**
+ * The trigram index over the SAME column, created by 0002 so LEX-05's mechanism
+ * comparison would be a query change rather than a second backfill. The trigram arm
+ * LOST that comparison in 05-09 (MRR 0.0036 against ts_rank_cd's 0.1495) and did not
+ * ship, so this index serves no arm today. It is used below as assertion 6's negative
+ * control precisely because it is the index a `like '%…%'` predicate CAN reach — which
+ * makes "the tsvector index is not named" a real observation rather than the absence of
+ * any index at all.
+ */
+const TRIGRAM_INDEX = 'chunks_content_norm_trgm_idx';
+/** FUSE-07. The one retrieval function, matching lib/rag/config.ts's RETRIEVAL_FUNCTION. */
+const RETRIEVAL_FN = 'search_chunks_hybrid';
+/** How many assertions this script is contracted to run. Plan 05-11's rule: this number
+ *  may go up and may never go down. It was 4 before the fusion landed. */
+const TOTAL_ASSERTIONS = 6;
 
 // -------------------------------------------------------------------- helpers
 
@@ -222,21 +265,26 @@ process.on('exit', () => {
 // ----------------------------------------------------------------------- main
 
 async function main() {
-  console.log('\nretrieval:verify — proving Phase 3 success criteria 4 and 5 against the hosted project\n');
+  console.log(
+    '\nretrieval:verify — proving Phase 3 success criteria 4 and 5, and FUSE-06/FUSE-07, ' +
+      `against the hosted project\n  ${TOTAL_ASSERTIONS} assertions: pinned+drift, vector index, ` +
+      'tenant isolation, missing-tenant, superseded-absent, lexical index\n',
+  );
 
   // ============================================================ ASSERTION 1
   // hnsw.ef_search is pinned (EMB-04). Table-size independent, no plan required.
+  const STEP1 = `1) ${RETRIEVAL_FN} is pinned and has not drifted`;
   const fns = await q(
-    '1) match_chunks is pinned and has not drifted',
+    STEP1,
     `select p.proconfig, p.prosecdef, pg_get_functiondef(p.oid) as def
        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.proname = 'match_chunks';`,
+      where n.nspname = 'public' and p.proname = '${RETRIEVAL_FN}';`,
   );
 
   if (fns.length !== 1) {
     fail(
-      '1) match_chunks is pinned and has not drifted',
-      `expected exactly one public.match_chunks, found ${fns.length}. More than one means an ` +
+      STEP1,
+      `expected exactly one public.${RETRIEVAL_FN}, found ${fns.length}. More than one means an ` +
         'overload exists and the RPC the app calls may not be the one asserted here.',
     );
   }
@@ -245,21 +293,18 @@ async function main() {
 
   if (!config.includes('hnsw.ef_search=100')) {
     fail(
-      '1) match_chunks is pinned and has not drifted',
+      STEP1,
       `proconfig does not pin hnsw.ef_search=100 — got ${JSON.stringify(proconfig)}. Without it ` +
         'the RPC searches with ef_search=40 and silently loses recall.',
     );
   }
   const searchPath = config.find((c) => c.startsWith('search_path='));
   if (!searchPath) {
-    fail(
-      '1) match_chunks is pinned and has not drifted',
-      `proconfig has no search_path entry — got ${JSON.stringify(proconfig)}.`,
-    );
+    fail(STEP1, `proconfig has no search_path entry — got ${JSON.stringify(proconfig)}.`);
   }
   if (!searchPath.includes('extensions')) {
     fail(
-      '1) match_chunks is pinned and has not drifted',
+      STEP1,
       `search_path is "${searchPath}" and does not include "extensions". pgvector lives in the ` +
         'extensions schema, so the <=> operator is not resolvable. Do NOT "fix" the Supabase ' +
         'advisor warning by setting search_path = \'\' on this function.',
@@ -267,37 +312,80 @@ async function main() {
   }
   if (prosecdef !== false) {
     fail(
-      '1) match_chunks is pinned and has not drifted',
-      'FOUND-04 violated: match_chunks is SECURITY DEFINER. Milestone 2 RLS would then enforce ' +
-        'nothing on the hottest query in the product.',
+      STEP1,
+      `FOUND-04 violated: ${RETRIEVAL_FN} is SECURITY DEFINER. Milestone 2 RLS would then ` +
+        'enforce nothing on the hottest query in the product.',
     );
   }
 
-  // Drift check: the body EXPLAINed in assertion 2 must still be the body deployed.
+  // THE TRIGRAM BRANCH, ASSERTED IN THE DIRECTION IT ACTUALLY WENT.
+  // A trigram lexical arm would need `pg_trgm.strict_word_similarity_threshold` pinned in
+  // this function's SET clause, for the same reason hnsw.ef_search is: a GUC left at its
+  // default silently changes what the arm returns. That arm lost 05-09's comparison and
+  // did NOT ship, so the entry must be ABSENT. Asserting the absence rather than skipping
+  // the check is what keeps the two branches distinguishable — a version of this script
+  // that only tested the branch that shipped would go green on either.
+  const trigramGuc = config.find((c) => c.startsWith('pg_trgm.'));
+  if (trigramGuc) {
+    fail(
+      STEP1,
+      `proconfig pins "${trigramGuc}", which means a trigram arm shipped after all. 05-09 ` +
+        'measured that arm at MRR 0.0036 against ts_rank_cd\'s 0.1495 and dropped it. If it ' +
+        'has legitimately returned, change this branch to REQUIRE the entry — do not delete ' +
+        'the check, or neither branch is tested.',
+    );
+  }
+
+  // Drift check: the bodies EXPLAINed in assertions 2 and 6 must still be the bodies
+  // deployed. TWELVE fragments, up from four before the fusion landed. Each one names an
+  // invariant whose absence would be a real defect, not merely a text change:
+  //   - the join shape (an intersection-only join can merely reorder the intersection,
+  //     which deletes the whole point of fusing two arms)
+  //   - both reciprocal-rank terms, each with its coalesce (NULL + 0.0164 is NULL, and
+  //     every single-arm row would sort to one end of the list regardless of its rank)
+  //   - the lexical predicate and the ranking function (ts_rank_cd needs POSITIONAL
+  //     information; a stripped tsvector returns a silent zero on every row, which reads
+  //     from outside as "hybrid did not help" rather than as a defect)
+  //   - both tenant and status filters (a missing one is a cross-tenant or unpublished leak)
+  //   - both arm depth limits (an arm sized from the requested row count would make
+  //     recall@5 and recall@20 describe two different retrieval systems)
+  //   - the final ordering INCLUDING the declared tiebreak (HARN-04: the reciprocal-rank
+  //     sum produces genuine exact ties at every position, so without the secondary sort
+  //     two runs of the identical configuration return different lists)
   const normalisedDef = norm(def);
   const REQUIRED_FRAGMENTS = [
-    'order by c.embedding <=> p_query_embedding',
-    '1 - (c.embedding <=> p_query_embedding) as similarity',
-    'c.embedding is not null',
+    'full outer join',
+    'coalesce(1.0 / (p_rrf_k + lex.rank_ix), 0.0)',
+    'coalesce(1.0 / (p_rrf_k + vec.rank_ix), 0.0)',
+    'c.content_tsv @@',
+    'ts_rank_cd(c.content_tsv',
     "d.status = 'ready'",
+    'c.tenant_id = p_tenant_id',
+    'c.embedding is not null',
+    '1 - (c.embedding <=> p_query_embedding) as similarity',
+    'limit p_lex_depth',
+    'limit p_vec_depth',
+    'order by f.fused_score desc, c.document_id, c.chunk_index',
   ];
   const missing = REQUIRED_FRAGMENTS.filter((f) => !normalisedDef.includes(norm(f)));
   if (missing.length > 0) {
     fail(
-      '1) match_chunks is pinned and has not drifted',
+      STEP1,
       `the deployed body no longer contains: ${missing.map((m) => `"${m}"`).join(', ')}. ` +
-        'Assertion 2 EXPLAINs a hand-written copy of this body; if they diverge, assertion 2 ' +
-        'measures a query the product does not run.',
+        'Assertions 2 and 6 EXPLAIN hand-written copies of this body; if they diverge, they ' +
+        'measure a query the product does not run. Update the copy, never the fragment list ' +
+        'alone — this list may grow and may not shrink.',
     );
   }
   pass(
-    '1) match_chunks is pinned and has not drifted',
-    `proconfig ${JSON.stringify(config)}, security invoker, all 4 body fragments present`,
+    STEP1,
+    `proconfig ${JSON.stringify(config)}, security invoker, no trigram GUC, all ` +
+      `${REQUIRED_FRAGMENTS.length} body fragments present`,
   );
 
   // ============================================================ ASSERTION 2
   // The HNSW index is usable by <=>.
-  const STEP2 = `2) ${HNSW_INDEX} is usable by <=>`;
+  const STEP2 = `2) ${HNSW_INDEX} is usable by <=> (the VECTOR arm)`;
 
   // 2a. A REAL probe vector, as text — `pg` has no vector parser, so cast it.
   const probeRows = await q(
@@ -339,18 +427,28 @@ async function main() {
     );
   }
 
-  // 2c. The body query, parameterised only by the distance operator, so the same
+  // 2c. The VECTOR ARM's CTE, parameterised only by the distance operator, so the same
   // text can serve as its own negative control.
+  //
+  // UPDATED IN 05-11 to the `vec_raw` CTE of the fusion function, including the declared
+  // tiebreak columns and the arm's own depth. Both matter and neither is cosmetic: the
+  // extra ORDER BY keys are what a planner could use as an excuse to abandon the ANN
+  // index, and `limit p_vec_depth` (60, deliberately independent of match_count) is what
+  // makes the ORDER BY … LIMIT shape the index needs. Measured on the live project: the
+  // plan still resolves to an Index Scan using the HNSW index with all three keys present.
   const bodyFor = (op) => `
-    select c.id, 1 - (c.embedding ${op} '${probe}'::extensions.vector) as similarity
+    select c.id,
+           1 - (c.embedding ${op} '${probe}'::extensions.vector) as similarity,
+           c.document_id,
+           c.chunk_index
       from public.chunks c
       join public.documents d on d.id = c.document_id
      where c.tenant_id = '${TENANT_A}'
        and d.tenant_id = '${TENANT_A}'
        and d.status = 'ready'
        and c.embedding is not null
-     order by c.embedding ${op} '${probe}'::extensions.vector
-     limit 8;`;
+     order by c.embedding ${op} '${probe}'::extensions.vector, c.document_id, c.chunk_index
+     limit 60;`;
 
   const planFor = async (op) => {
     const rows = await q(STEP2, `explain (analyze, buffers, format json)${bodyFor(op)}`);
@@ -433,10 +531,17 @@ async function main() {
   // absent row in the tenant-A search could be explained by the fixture being
   // invisible for some unrelated reason (wrong status, NULL vector), and the
   // isolation assertion would pass for the wrong cause.
+  //
+  // The term array is deliberately EMPTY. `websearch_to_tsquery('simple', '')` matches
+  // nothing, so the lexical arm contributes no rows and the fused ordering is
+  // byte-identical to pure vector search — proved by 05-10's `zzzqqq` control. That keeps
+  // this assertion measuring tenancy and nothing else: a foreign row absent because the
+  // lexical arm did not match it would prove nothing about the tenant filter.
   const foreignOwnSearch = await q(
     STEP3,
     `select chunk_id, content, similarity
-       from public.match_chunks('${TEST_TENANT}', '${probe}'::extensions.vector, 20, 0.0, null);`,
+       from public.${RETRIEVAL_FN}(
+         '${TEST_TENANT}', '${probe}'::extensions.vector, array[]::text[], 20);`,
   );
   const selfHit = foreignOwnSearch.find((r) => String(r.content).includes(FOREIGN_MARKER));
   if (!selfHit) {
@@ -450,7 +555,8 @@ async function main() {
   const tenantASearch = await q(
     STEP3,
     `select chunk_id, content, similarity
-       from public.match_chunks('${TENANT_A}', '${probe}'::extensions.vector, 20, 0.0, null);`,
+       from public.${RETRIEVAL_FN}(
+         '${TENANT_A}', '${probe}'::extensions.vector, array[]::text[], 20);`,
   );
   if (tenantASearch.length === 0) {
     fail(STEP3, 'search returned nothing; isolation was not actually exercised');
@@ -471,12 +577,16 @@ async function main() {
   );
 
   // ============================================================ ASSERTION 4
-  const STEP4 = '4) match_chunks raises when called with no tenant id';
+  const STEP4 = `4) ${RETRIEVAL_FN} raises when called with no tenant id`;
+  // The full argument list minus its FIRST parameter — embedding, terms, count. There is
+  // no overload with that shape and there must never be one: p_tenant_id has no default,
+  // so a caller that forgets it fails loudly instead of searching every tenant.
   const noTenant = await tryQuery(
-    `select * from public.match_chunks('${probe}'::extensions.vector, 8);`,
+    `select * from public.${RETRIEVAL_FN}(
+       '${probe}'::extensions.vector, array[]::text[], 8);`,
   );
   if (!noTenant.error) {
-    fail(STEP4, 'match_chunks accepted a call with no tenant id');
+    fail(STEP4, `${RETRIEVAL_FN} accepted a call with no tenant id`);
   }
   const signature = `${String(noTenant.error.message ?? '')}${String(noTenant.error.code ?? '')}`;
   if (!/does not exist|42883/i.test(signature)) {
@@ -490,6 +600,128 @@ async function main() {
       '      omission is a TypeScript compile error, and through PostgREST it is HTTP 404 PGRST202.',
   );
   pass(STEP4, `SQLSTATE ${noTenant.error.code ?? '?'} — ${String(noTenant.error.message).split('\n')[0]}`);
+
+  // ============================================================ ASSERTION 5
+  // FUSE-07, mechanised. The superseded pre-fusion function must be GONE, not merely
+  // outnumbered.
+  //
+  // WHY THIS IS THE STRONG FORM AND ASSERTION 1'S "exactly one" IS NOT. Before 0003 this
+  // script asserted "exactly one function called <the old name>", which a re-added
+  // overload satisfies perfectly. The old signature takes no query terms, applies no
+  // fusion and — from Phase 6 — would take no client scope, so anything reaching it
+  // returns unfiltered rows with nothing anywhere raising. Zero-of-the-old paired with
+  // assertion 1's exactly-one-of-the-new is the pair that cannot be satisfied by a
+  // resurrected overload, and it is the assertion a future one would trip.
+  const STEP5 = '5) the superseded pre-fusion retrieval function is absent from pg_proc';
+  const superseded = await q(
+    STEP5,
+    `select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = 'match_chunks';`,
+  );
+  const supersededCount = superseded[0]?.n;
+  if (supersededCount !== 0) {
+    fail(
+      STEP5,
+      `found ${supersededCount} function(s) under the superseded name asserted above. It was ` +
+        'DROPPED by 0003_hybrid_search.sql on purpose, and its return has to be deliberate: it ' +
+        'takes no query terms, applies no fusion, and is the unscoped path a stale bundle or a ' +
+        'hand-written SQL Editor query reaches. Drop it again, or change this script only after ' +
+        'writing down why two retrieval functions are correct.',
+    );
+  }
+  pass(STEP5, `0 superseded, and assertion 1 found exactly 1 ${RETRIEVAL_FN}`);
+
+  // ============================================================ ASSERTION 6
+  // The LEXICAL arm's index is usable, by the same falsifiable structure assertion 2 uses.
+  //
+  // This arm had no assertion at all until 05-11, which is how the vector arm would have
+  // looked without assertion 2: a GIN index that silently fails to serve the `@@` operator
+  // costs the arm nothing visible, because ts_rank_cd still returns the right rows — just
+  // by reading every chunk. At 282 chunks that is invisible; it is the whole query at any
+  // real corpus size, on a path 05-13's tuning loop runs hundreds of times.
+  const STEP6 = `6) ${LEXICAL_INDEX} is usable by @@ (the LEXICAL arm)`;
+  await q(STEP6, 'set search_path = public, extensions;');
+  await q(STEP6, 'set enable_seqscan = off;');
+  const lexSettings = await q(STEP6, `select current_setting('enable_seqscan') as seqscan;`);
+  if (lexSettings[0]?.seqscan !== 'off') {
+    fail(
+      STEP6,
+      `enable_seqscan did not persist onto the connection this assertion EXPLAINs on ` +
+        `(got ${lexSettings[0]?.seqscan}); every plan read below would be measuring a ` +
+        'different session. The pool is opened with max: 1 for exactly this reason.',
+    );
+  }
+
+  // The lex_raw CTE of the fusion function, with a real multi-term query. The terms are
+  // stems in the shape lib/rag/text/lexical.ts emits, so this matches rows rather than
+  // EXPLAINing an empty predicate the planner is free to optimise away.
+  const lexBody = `
+    with q as (select websearch_to_tsquery('simple', 'договор or срок or плаща') as tsq)
+    select c.id, ts_rank_cd(c.content_tsv, (select tsq from q), 33) as score,
+           c.document_id, c.chunk_index
+      from public.chunks c
+      join public.documents d on d.id = c.document_id
+     where c.tenant_id = '${TENANT_A}'
+       and d.tenant_id = '${TENANT_A}'
+       and d.status = 'ready'
+       and c.content_tsv @@ (select tsq from q)
+     order by ts_rank_cd(c.content_tsv, (select tsq from q), 33) desc,
+              c.document_id, c.chunk_index
+     limit 60;`;
+
+  // THE NEGATIVE CONTROL, and it is mandatory for the same reason 2c's is. A `like '%…%'`
+  // predicate over content_norm cannot be served by a `gin (content_tsv)` index — there is
+  // no operator class connecting them. It CAN be served by the trigram index over the same
+  // column, so this control is not merely "no index was used": an index IS used, and it is
+  // the wrong one. If the tsvector index were named here too, the positive assertion above
+  // would be matching something other than real index usage and would prove nothing.
+  const lexNegativeControl = `
+    select c.id, c.document_id, c.chunk_index
+      from public.chunks c
+      join public.documents d on d.id = c.document_id
+     where c.tenant_id = '${TENANT_A}'
+       and d.tenant_id = '${TENANT_A}'
+       and d.status = 'ready'
+       and c.content_norm like '%xyz%'
+     limit 60;`;
+
+  const explainJson = async (sql) => {
+    const rows = await q(STEP6, `explain (analyze, buffers, format json)${sql}`);
+    return rows[0]?.['QUERY PLAN'] ?? rows[0] ?? null;
+  };
+
+  const lexPlan = await explainJson(lexBody);
+  if (!JSON.stringify(lexPlan).includes(LEXICAL_INDEX)) {
+    fail(
+      STEP6,
+      `the plan for the @@ query does NOT name ${LEXICAL_INDEX}, even with enable_seqscan off. ` +
+        'The GIN index does not serve the tsvector match operator, so the lexical arm is a ' +
+        'brute-force scan of every chunk with no error anywhere:\n' +
+        summarisePlan(lexPlan).join('\n        '),
+    );
+  }
+
+  const lexControlPlan = await explainJson(lexNegativeControl);
+  if (JSON.stringify(lexControlPlan).includes(LEXICAL_INDEX)) {
+    fail(
+      STEP6,
+      `NEGATIVE CONTROL FAILED: the plan for a like '%…%' predicate over content_norm also ` +
+        `names ${LEXICAL_INDEX}. No operator class connects that predicate to a tsvector GIN ` +
+        'index, so the positive assertion above is matching something other than real index ' +
+        'usage and must not be trusted.',
+    );
+  }
+  const controlNamesTrigram = JSON.stringify(lexControlPlan).includes(TRIGRAM_INDEX);
+
+  console.log(
+    `      variant: enable_seqscan=off, index required to APPEAR in plan\n` +
+      `      plan: ${summarisePlan(lexPlan).join(' / ').trim()}\n` +
+      `      negative control: like '%…%' does NOT name ${LEXICAL_INDEX}` +
+      (controlNamesTrigram ? ` (it reaches ${TRIGRAM_INDEX} instead)` : ' (and reaches no index)'),
+  );
+  pass(STEP6, `plan names ${LEXICAL_INDEX}; the like-predicate control does not`);
+
+  await q(STEP6, 'reset all;');
 }
 
 // --------------------------------------------------------------------- runner
@@ -510,8 +742,8 @@ try {
 }
 
 if (exitCode === 0) {
-  console.log(`\n✔ retrieval:verify — ${passed}/4 assertions passed\n`);
+  console.log(`\n✔ retrieval:verify — ${passed}/${TOTAL_ASSERTIONS} assertions passed\n`);
 } else {
-  console.error(`\n✖ retrieval:verify — failed after ${passed}/4 assertions\n`);
+  console.error(`\n✖ retrieval:verify — failed after ${passed}/${TOTAL_ASSERTIONS} assertions\n`);
 }
 process.exit(exitCode);

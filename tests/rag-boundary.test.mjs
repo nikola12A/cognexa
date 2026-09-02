@@ -18,8 +18,9 @@ import { fileURLToPath } from 'node:url';
  * cheapest defence available today is that both paths are countable, and this file counts
  * them.
  *
- * THREE SURFACES ARE TRACKED, and the split between the first two is the load-bearing
- * design decision in this file — read the note above RPC_MENTION_PATTERN before changing it.
+ * FIVE SURFACES ARE TRACKED — the RPC call, the RPC name, the SUPERSEDED RPC name, the direct
+ * chunks read, and a hosted reranker. The split between the first two is the load-bearing design
+ * decision in this file — read the note above RPC_MENTION_PATTERN before changing it.
  *
  * SCOPE NOTE FOR FUTURE READERS — do not "fix" this. The three walked roots are lib/, app/
  * and components/. This file lives outside all three, so the patterns written below cannot
@@ -91,6 +92,28 @@ const ALLOWED_RPC_MENTION_PATHS = [
 ];
 
 /**
+ * SURFACE 2b — the SUPERSEDED retrieval function, which must now appear in NO file at all.
+ *
+ * WHY THIS COULD NOT BE WRITTEN IN 05-08 AND CAN BE WRITTEN NOW. When this file was created
+ * the superseded function was the one serving production, so every one of the ten inventoried
+ * mentions described live behaviour and a zero-occurrence assertion would have been simply
+ * false. Migration 0003 DROPPED it. `scripts/retrieval-verify.mjs` assertion 5 now proves it is
+ * gone from `pg_proc`; this proves the same thing about the TypeScript sources, and the two
+ * together are what make its return a deliberate act rather than an accident.
+ *
+ * WHY BOTH PROOFS ARE NEEDED. The database assertion catches a resurrected function that
+ * nothing calls. This one catches the opposite and more dangerous case: a caller — or a
+ * comment that rationalises one later — naming a function that no longer exists, which fails
+ * at RUN TIME with PGRST202 on a customer request rather than at build time.
+ *
+ * THE SUCCESSOR NAME IS DELIBERATELY NOT REMOVED FROM `RPC_PATTERN` above. Covering both names
+ * there is what keeps the anti-vacuity assertion on `lib/rag/retrieve/index.ts` meaningful:
+ * narrowing that pattern to the surviving name would make a future rename silently disarm it,
+ * which is the whole reason it was written to cover two names before either rename happened.
+ */
+const SUPERSEDED_RPC_PATTERN = /match_chunks/;
+
+/**
  * SURFACE 3 — a direct read of the chunks table through the query builder.
  *
  * Independent of surface 1 on purpose. `lib/rag/store/chunks.ts` exports
@@ -155,6 +178,7 @@ function referencingPaths(pattern) {
 
 const RPC_MATCHES = referencingPaths(RPC_PATTERN);
 const RPC_MENTIONS = referencingPaths(RPC_MENTION_PATTERN);
+const SUPERSEDED_MENTIONS = referencingPaths(SUPERSEDED_RPC_PATTERN);
 const CHUNKS_MATCHES = referencingPaths(CHUNKS_READ_PATTERN);
 const RERANK_MATCHES = referencingPaths(RERANK_PATTERN);
 
@@ -217,6 +241,30 @@ test('no NEW file names the retrieval RPC outside the committed inventory', () =
         'patterns have drifted out of agreement and the inventory is no longer a superset.',
     );
   }
+});
+
+test('the superseded retrieval function is named in ZERO files under lib/, app/ and components/', () => {
+  assert.deepEqual(
+    SUPERSEDED_MENTIONS,
+    [],
+    `these files still name the retrieval function that migration 0003 DROPPED: ` +
+      `${SUPERSEDED_MENTIONS.join(', ')}. It no longer exists in the database — ` +
+      'scripts/retrieval-verify.mjs assertion 5 proves that against pg_proc — so a call reaching ' +
+      'it fails at RUN TIME with PGRST202 on a customer request, and a comment naming it is how a ' +
+      'caller gets rationalised back into existence. Point the reference at the surviving ' +
+      'function, or delete it. Do not add an allow-list to this assertion: the inventory above ' +
+      'exists for names that may legitimately appear, and this one may not appear at all.',
+  );
+
+  // ANTI-VACUITY. A pattern that matched nothing would pass this test for the wrong reason, and
+  // so would a walk that never reached lib/rag/. The surviving function IS named by real files,
+  // so requiring at least one of them proves the walk and the matcher both work before the
+  // emptiness above is believed.
+  assert.ok(
+    RPC_MENTIONS.length > 0,
+    'no file names the surviving retrieval function either, so the zero-occurrence assertion ' +
+      'above passed over a walk that found nothing and proves nothing. Do not delete this check.',
+  );
 });
 
 test('the chunks table is read directly only from lib/rag/store/', () => {
