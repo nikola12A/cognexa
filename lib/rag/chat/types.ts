@@ -6,6 +6,7 @@
  * this path — the import is erased at compile time and pulls nothing into the bundle.
  */
 import type { UIMessage } from 'ai';
+import type { RelevanceReason } from '../retrieve/relevance';
 
 /**
  * One retrieved chunk, made citable.
@@ -51,7 +52,17 @@ export type ChatMessage = UIMessage<
   { generation: 'skipped' | 'ran' },
   {
     citations: Citation[];
-    refusal: { gate: 'no-match' | 'abstained' };
+    /**
+     * WHICH gate refused, and — for gate 1 since 05-12 — WHY.
+     *
+     * `reason` is `judgeRelevance`'s verdict reason and is MACHINE-READABLE ONLY. The
+     * UI must not branch on it: `RefusalCard` renders identically for both gates by a
+     * deliberate rule (04-UI-SPEC), because the user must not be able to tell whether
+     * retrieval came back empty or the model abstained. This field exists so a
+     * verification script and a log line can, which is the distinction `REFUSE-04`
+     * turns on. Optional because gate 2 has no relevance verdict to report.
+     */
+    refusal: { gate: 'no-match' | 'abstained'; reason?: RelevanceReason };
     stage: { stage: 'retrieving' | 'generating' };
   }
 >;

@@ -21,9 +21,14 @@ import { MESSAGES } from '@/lib/rag/messages';
  *    Sources next to a refusal read as "it found something after all". The
  *    suppression itself is enforced upstream, in MessageTurn.
  * 4. Identical rendering for both gates. The user must not be able to tell
- *    whether the similarity floor left the retrieval result empty or the model
+ *    whether gate 1 judged the retrieved context unable to answer or the model
  *    emitted the abstention marker; the machine-readable signal carries that
- *    distinction, not the UI.
+ *    distinction, not the UI. Since 05-12 gate 1's data frame also carries a
+ *    `reason` from `judgeRelevance`, and rule 4 means NOTHING here reads it: it
+ *    exists for logs and verification scripts. The copy below is deliberately
+ *    true under every branch that function can ship — it says the documents do
+ *    not contain the answer, which is the claim being made, and never describes
+ *    the mechanism that reached it.
  *
  * The rephrasing hint is not filler. Phase 3's single strongest measured finding
  * is that retrieval succeeds when the user's wording overlaps the document's and

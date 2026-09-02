@@ -57,6 +57,11 @@ export { normalizeExtractedText } from './text/normalize';
 export { detectLanguage } from './text/language';
 export { checkExtractionIntegrity, mojibakeReport } from './text/integrity';
 export type { IntegrityVerdict } from './text/integrity';
+// LEX-01. The query side of the ONE normaliser that also wrote `chunks.content_norm`.
+// Exported here because `app/api/chat/route.ts` needs the question's terms to hand to
+// `judgeRelevance` — and a second normaliser at that call site is exactly the asymmetry
+// `lib/rag/text/lexical.ts` exists to make impossible.
+export { lexicalTerms, normalizeForLexical } from './text/lexical';
 // Everything else under lib/rag/text/ (dewrap, sentences, tokens) stays internal:
 // it is an implementation detail of extraction and chunking, not a public API.
 
@@ -113,6 +118,12 @@ export { embedQuery } from './embed/query';
 // `searchChunks` owns the ONLY vector-search RPC call site in the repository.
 export { searchChunks } from './retrieve';
 export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/types';
+// REFUSE-02 (Phase 5). The refusal decision, pure and unit-tested. Re-exported here for
+// the chat route's convenience only — `./retrieve/relevance` has no runtime import at
+// all and stays importable directly by anything that must not pull this barrel's
+// server-guarded modules into its bundle.
+export { judgeRelevance } from './retrieve/relevance';
+export type { RelevanceReason, RelevanceVerdict } from './retrieve/relevance';
 
 // --- Citations (Phase 4) -----------------------------------------------------
 // Pure and I/O-free. Client components still import '@/lib/rag/citations'

@@ -18,6 +18,8 @@ import {
   buildRagPrompt,
   classifyGenerationError,
   detectLanguage,
+  judgeRelevance,
+  lexicalTerms,
   pumpWithAbstentionGate,
   searchChunks,
   toHttpStatus,
@@ -40,7 +42,10 @@ export const maxDuration = 60;
  *
  * 1. Gate 1 (D-01) returns ABOVE the model call site, so "the model was never called"
  *    is a structural fact rather than an assertion, and the response header carries the
- *    same signal so a committed script can read it without parsing SSE (D-08).
+ *    same signal so a committed script can read it without parsing SSE (D-08). Since
+ *    05-12 the DECISION it acts on lives in `lib/rag/retrieve/relevance.ts` — pure,
+ *    unit-tested offline, and the only place a future refusal signal would touch. The
+ *    ordering guarantee is this file's; the judgement is not.
  * 2. Sources are written to the stream BEFORE any model token (D-21). That ordering is
  *    the feature — it is what makes the staged indicator real and lets the client
  *    resolve a `[n]` the instant it renders.
@@ -128,7 +133,17 @@ export async function POST(request: NextRequest) {
       documentIds: documentIds ?? null,
     });
 
-    // ---- GATE 1 (D-01 / CHAT-04): nothing cleared the floor. ----
+    // ---- GATE 1 (D-01 / CHAT-04 / REFUSE-02): can this context answer the question? ----
+    //
+    // THE JUDGEMENT ITSELF LIVES IN `lib/rag/retrieve/relevance.ts`, NOT HERE. Since
+    // 05-12 this route asks a pure function and acts on its verdict, so swapping the
+    // signal that drives gate 1 is a change to that one file and never a change to this
+    // one. That matters because every edit to this file re-opens the two ordering
+    // guarantees below, and they are the guarantees `REFUSE-04` turns on.
+    //
+    // The terms come from the SAME normaliser that wrote `chunks.content_norm`, so the
+    // seam a future query-coverage signal needs is already the right shape.
+    //
     // This branch sits above the model call site on purpose: the strongest available
     // proof that no generation request was made is that the function returns before one
     // can be constructed. The signal is sent TWICE by design — the response header is
@@ -138,16 +153,27 @@ export async function POST(request: NextRequest) {
     // It also sits above the API-key pre-flight below, and that ordering is deliberate:
     // a refusal that provably never touches the generation provider must not require
     // the provider's credentials to be reachable. Making it depend on the key would
-    // make Success Criterion 4 untestable in exactly the environment where it matters.
-    if (results.length === 0) {
+    // make Success Criterion 4 untestable in exactly the environment where it matters,
+    // and 04-08 proved it live with no key present (200 + `x-cognexa-generation: skipped`).
+    const verdict = judgeRelevance(results, lexicalTerms(question));
+    if (!verdict.answerable) {
       // D-05: used here and only here. It never branches the prompt — no model is
       // involved at all and the only thing being chosen is a log field.
       const lang = detectLanguage(question) ?? 'bg';
-      console.info('[CHAT] gate=no-match lang=%s q_len=%d', lang, question.length);
+      console.info(
+        '[CHAT] gate=no-match reason=%s lang=%s q_len=%d',
+        verdict.reason,
+        lang,
+        question.length,
+      );
       const stream = createUIMessageStream<ChatMessage>({
         execute: ({ writer }) => {
           writer.write({ type: 'start', messageMetadata: { generation: 'skipped' } });
-          writer.write({ type: 'data-refusal', data: { gate: 'no-match' } });
+          // `gate` is unchanged and remains the field every existing consumer reads —
+          // `chat-refusal-verify.mjs` classifies on it and `RefusalCard` renders the
+          // same card for both gates by rule. `reason` is additive and machine-readable
+          // only; nothing in the UI branches on it.
+          writer.write({ type: 'data-refusal', data: { gate: 'no-match', reason: verdict.reason } });
           writer.write({ type: 'finish', messageMetadata: { generation: 'skipped' } });
         },
       });
