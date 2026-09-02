@@ -129,8 +129,19 @@ test('a Citation carries no retrieval score, at runtime as well as in the type',
   // a `{...chunk}` spread would carry every one of them into the model's view of a
   // citation. Naming them individually is deliberate: the loop below would still pass on
   // a fifth field nobody listed, so the final assertion pins the key set exactly.
+  //
+  // NAMED LITERALLY IN 05-11, in addition to the loop and not instead of it. The loop
+  // reads its keys from an array, so no reader — and no grep — can see from the assertion
+  // itself WHICH fields are forbidden, and a key deleted from that array silently removes
+  // a check. `fusedScore` is the one that matters most: /search now displays it to the
+  // BUILDER, one import away from a component that renders to a CUSTOMER, and the standing
+  // v1.0 decision is that no retrieval number is ever shown to an end user. These three
+  // lines are the assertion that survives somebody "tidying" the array.
   const scoreShaped = ['similarity', 'score', 'lexicalRank', 'lexicalScore', 'semanticRank', 'fusedScore'];
   for (const c of buildCitations(chunks())) {
+    assert.equal('similarity' in c, false, 'Citation must not carry similarity');
+    assert.equal('lexicalScore' in c, false, 'Citation must not carry lexicalScore');
+    assert.equal('fusedScore' in c, false, 'Citation must not carry fusedScore');
     for (const key of scoreShaped) {
       assert.equal(key in c, false, `Citation must not carry ${key}`);
     }
