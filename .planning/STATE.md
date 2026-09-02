@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-10-PLAN.md
-last_updated: "2026-09-01T18:33:37.772Z"
+stopped_at: Completed 05-12-PLAN.md (05-11 still at its human-verification checkpoint)
+last_updated: "2026-09-02T15:21:20.847Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State
@@ -24,7 +24,83 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 11 of 15 (05-01 … 05-10 complete; 05-07 and 05-08 executed in parallel)
+Plan: 13 of 15 (05-01 … 05-10 and **05-12** complete; **05-11 is still at its human-verification
+checkpoint with 2 of 3 tasks committed** — 05-11 and 05-12 executed in parallel, as 05-07 and 05-08 did)
+
+**ALL FOUR CANDIDATE REFUSAL SIGNALS FAIL, AND THE MEASUREMENT IS COMMITTED.** 05-12 swept four
+signals over 78 questions in four populations — 50 answerable (the false-refusal arm) against 28
+unanswerable — with seeded bootstrap intervals and full operating curves:
+
+    s1_top1_similarity   AUC 0.4993  [0.362, 0.634]   coverage 1/28   BG 0.4661   THE CONTROL
+    s2_top1_lexical      AUC 0.4346  [0.298, 0.581]   coverage 0/28
+    s3_arm_agreement     AUC 0.4086  [0.289, 0.534]   coverage 0/28
+    s4_term_coverage     AUC 0.3532  [0.217, 0.507]   coverage 0/28   (IDF variant 0.3282)
+
+**AUC below 0.5 means the populations are INVERTED — the unanswerable side sits above the answerable
+one. Three of four are.** v1.0's prediction that S1 would come out below 0.5 for Bulgarian is
+CONFIRMED (BG 0.4661), not reversed. For s2, s3 and s4 the feasible region at D-15's hard ceiling of
+zero false refusals contains only **"refuse nobody"**. S1's `1/28` is one English question
+(`un-en-12`) resting on a gap of `0.021317` above the lowest of 50 answerable values, with a CI
+containing 0.5 — and shipping it would mean raising `MIN_SIMILARITY` to 0.2034, which **D-17
+forbids**. Reported, not applied: `lib/rag/config.ts:155` still reads `0.16`. Gate 1 at 0.16 fires
+on **0 of 78**.
+
+**So `REFUSE-04`'s measurement points at D-16 — `CHAT-04` HONESTLY UNMET — which is its SECOND
+passing outcome, not a failure.** 05-15 renders the verdict; `05-REFUSAL.md` § 9 assembles both
+candidates with their evidence and chooses neither. Nothing supports the "met" candidate.
+
+**Two diagnostics that close old questions.** The fused RRF score is measured **flat** over exactly
+`[1/61, 2/61]`, AUC 0.4500 — thresholding it is thresholding a constant, and that claim is now a
+measurement rather than arithmetic. And **scoping does NOT explain the Bulgarian inversion**: the
+answerable side sits lower scoped (median 0.3290) than unscoped (0.3465), both below unanswerable
+(0.3797). The inversion is a property of the corpus and the model.
+
+**`judgeRelevance` EXISTS AND SHIPS ONLY THE `no-rows` BRANCH — by measurement, not as a stub.**
+`lib/rag/retrieve/relevance.ts` is pure (one `import type`, erased at runtime), unit-tested offline
+with no database and no credential. Four reasons are declared RESERVED, individually documented with
+the measurement that keeps them unreachable, and asserted unreachable by test. **Gate 1 was not
+deleted** — deleting it would make the model the only refusal net *by architecture* rather than *by
+measurement*, and that distinction is the whole of REFUSE-04. Its position is unchanged and quoted
+mechanically: `judgeRelevance` at **route L158**, the `OPENAI_API_KEY` pre-flight at **L192**,
+`streamText` at **L241**. Gate 2 untouched. A future signal is now a one-FILE change, not a route
+change.
+
+**THE FALSE-REFUSAL ARM IS LIVE AND IT CAUGHT SOMETHING ON ITS FIRST RUN.** `npm run chat:refusal`
+now runs 14 answerable questions in the SAME invocation as the 6 unanswerable ones. Against
+`npm run dev` with the real key, on the fused configuration:
+
+- **unanswerable refused 6/6 — 0 via gate 1, 6 via gate 2**, bg 3/3 and en 3/3. The v1.0 number
+  RE-ASSERTED, not inherited. `CHAT-04`'s first half is true; its second half is false on all six —
+  the header reads `ran` six times out of six.
+- **gate-1 control PASS** (200, `x-cognexa-generation: skipped`), so the branch carrying Success
+  Criterion 4 is alive and correct — it is simply not the path a real refusal takes.
+- **answerable refused 4/14 — 0 via gate 1, 4 via gate 2**: `n01`, `p6-04`, `xen2-01`, `xen2-04`,
+  **identical ids on two runs 40 minutes apart.** Before 05-12 this configuration would have printed
+  a clean `6/6` and said nothing about them.
+
+**The v1.0 `0 of 14` false-refusal figure does NOT re-assert, and the comparison is NOT
+like-for-like.** `04-RESEARCH.md` carries a mandatory caveat that *the answerable population behind
+that column was only 2 control questions*; the retrieval underneath has changed from pure vector to
+fused; and that probe omitted `reasoningEffort` entirely. This is the FIRST measurement of
+over-refusal on a real answerable population. **What is flatly true is the number D-15 actually
+binds: gate 1 false-refused 0 of 14.**
+
+**THE FOUR GATE-2 REFUSALS ARE UNATTRIBUTED AND 05-15 NEEDS THEM ATTRIBUTED.** A gate-2 refusal on
+an answerable question is either over-refusal *or* correct abstention over a retrieval miss
+surfacing at the refusal gate, and `chat:refusal` cannot tell them apart — it makes no retrieval
+call by design, which is what lets it run against a deployed URL from any shell. `n01` is one of the
+eight questions 05-10 measured fusion as losing, but `p6-02` and `p6-03` are on that same list and
+both **answered** here. One overlapping id out of eight lost and four refused is a hint, not an
+attribution. The settling measurement — an eval run at the chat's shape (`DEFAULT_TENANT_ID`,
+unscoped, chat top-k, reporting whether the gold chunk was retrieved) — is named in `05-REFUSAL.md`
+§ 8.3 and `deferred-items.md`, and is NOT run. It bears directly on whether the fused configuration
+carries a **customer-visible** cost that `recall@5` does not show.
+
+**Every separation above is measured over `search_chunks_hybrid` — the configuration under review.**
+If 05-15 disables the lexical arm (the one-line change that restores 23/40 exactly), the negative
+result does not automatically survive; it needs re-measuring, cheaply, with the same script.
+
+**`m` is still 0 of 5 and `gate-runs.md` still has zero data rows.** 05-12 spent no budget.
 
 **FUSION IS BUILT, AND IT IS A REGRESSION. 15/40 against the accepted 23/40 baseline, `b = 0`,
 `c = 8`.** Measured in 05-10 on the frozen 40, deterministically (`identical: 3/3` on both fixtures).
@@ -363,6 +439,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P08 | 25min | 2 tasks tasks | 1 file files |
 | Phase 05 P07 | 15min | 3 tasks tasks | 13 files files |
 | Phase 05 P10 | 40min | 3 tasks | 26 files |
+| Phase 05 P12 | 300 | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -548,6 +625,7 @@ Recent decisions affecting current work:
 - [Phase 05]: RetrievedChunk.similarity became nullable rather than coerced to 0 — 0 reads as 'maximally dissimilar', the opposite of 'not measured'
 - [Phase 05]: tests/schema.test.sql asserts ZERO match_chunks AND exactly one search_chunks_hybrid, which the old 'exactly one match_chunks' form could not do — a re-added overload would have passed it
 - [Phase 05]: A migration that pins an extension GUC must load that extension's library first: hnsw.ef_search is an unrecognised placeholder until a vector VALUE is evaluated, and only a superuser may put a placeholder in a function SET clause (Supabase's postgres role is not one)
+- [Phase 05]: 05-12: all four candidate refusal signals FAIL — AUC 0.4993 / 0.4346 / 0.4086 / 0.3532, three of four inverted, three admitting no threshold at all at zero false refusals. No signal ships; MIN_SIMILARITY stays 0.16 (D-17). REFUSE-04's measurement points at D-16, honestly unmet.
 
 ### Pending Todos
 
@@ -608,8 +686,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-01T18:33:27.564Z
-Stopped at: Completed 05-10-PLAN.md
+Last session: 2026-09-02T15:20:24.080Z
+Stopped at: Completed 05-12-PLAN.md (05-11 still at its human-verification checkpoint)
 
 **2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
 received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before

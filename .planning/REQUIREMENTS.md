@@ -51,9 +51,9 @@ PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed 
 
 Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal runs through the model, because gate 1 fires 0/6 on real questions.
 
-- [ ] **REFUSE-01**: Four candidate refusal signals are measured side by side on answerable and unanswerable question populations before any one is chosen — a fused RRF score is rank-derived and near-constant at the top of the ranking, so it cannot be assumed usable
-- [ ] **REFUSE-02**: The refusal decision lives in an isolated, pure, unit-testable function, decoupled from whichever signal wins
-- [ ] **REFUSE-03**: A false-refusal regression arm is measured in the same run as the refusal arm, so over-refusal cannot be traded silently for refusal coverage
+- [x] **REFUSE-01**: Four candidate refusal signals are measured side by side on answerable and unanswerable question populations before any one is chosen — a fused RRF score is rank-derived and near-constant at the top of the ranking, so it cannot be assumed usable
+- [x] **REFUSE-02**: The refusal decision lives in an isolated, pure, unit-testable function, decoupled from whichever signal wins
+- [x] **REFUSE-03**: A false-refusal regression arm is measured in the same run as the refusal arm, so over-refusal cannot be traded silently for refusal coverage
 - [ ] **REFUSE-04**: Gate 1 fires on real unanswerable questions in both languages without calling the generation model — **or the requirement is recorded as honestly unmet with the measured distributions as evidence.** A confident pick that is not supported by separation between the populations is not an acceptable outcome
 
 ### Statistical Honesty of the Gate
