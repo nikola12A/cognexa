@@ -1,0 +1,135 @@
+{
+  "_purpose": "REFUSE-03 — the FALSE-REFUSAL arm of npm run chat:refusal. Questions whose answers ARE in the documents. Any refusal on one of these is a failure.",
+  "_why_it_exists": "Before 05-12, chat:refusal measured only refusals on questions that SHOULD be refused, which means a gate that refuses everything scored 6/6 on it. A signal that never refuses is trivially safe and useless; one that refuses everything scores perfectly on the unanswerable set. Only both arms together say anything.",
+  "_selection_rule_declared_before_running": "Bulgarian: from eval/baselines/base-40.json (the ACCEPTED 23/40 baseline), every record with hit === true, sorted by id, first FIVE per document. That is 10 questions the retrieval side is already known to answer, so a refusal here cannot be blamed on retrieval. English: all four pairs of eval/fixtures/eval-en-english-doc.json. Total 14 — the SAME n as the v1.0 false-refusal arm, so \"0 of 14\" is re-asserted at its own sample size rather than at a convenient one.",
+  "_corpus": "chat:refusal drives the PRODUCT, so it searches DEFAULT_TENANT_ID (6 documents / 144 chunks), NOT the eval tenant frozen corpus (4 documents / 138 chunks). The four English questions target the Terms-of-Service template, which is in the default tenant and NOT in the frozen corpus — 05-12 task 1 preflighted it there and found 4 of 4 chunks absent. The two runs measure two different corpora and neither number carries to the other.",
+  "_frozen": "Question strings are copied VERBATIM from the frozen fixtures (EVAL-07). Not one word is reworded here.",
+  "answerable": [
+    {
+      "id": "n01",
+      "language": "bg",
+      "question": "с колко чужди страни имаме такива уговорки в сила?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-niche.json",
+      "document": "MAP_Guidance_BG.pdf",
+      "baseline_rank": 1
+    },
+    {
+      "id": "n06",
+      "language": "bg",
+      "question": "трябва ли да посоча сумата и в нашите пари, и в чуждите?",
+      "question_type": "conceptual",
+      "source_fixture": "eval/fixtures/eval-bg-niche.json",
+      "document": "MAP_Guidance_BG.pdf",
+      "baseline_rank": 2
+    },
+    {
+      "id": "n07",
+      "language": "bg",
+      "question": "може ли да се подаде по интернет и къде точно?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-niche.json",
+      "document": "MAP_Guidance_BG.pdf",
+      "baseline_rank": 2
+    },
+    {
+      "id": "n08",
+      "language": "bg",
+      "question": "има ли страни, при които разполагам с по-малко време от обичайното?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-niche.json",
+      "document": "MAP_Guidance_BG.pdf",
+      "baseline_rank": 4
+    },
+    {
+      "id": "n09",
+      "language": "bg",
+      "question": "колко бързо трябва да ми кажат дали изобщо приемат случая?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-niche.json",
+      "document": "MAP_Guidance_BG.pdf",
+      "baseline_rank": 2
+    },
+    {
+      "id": "p6-02",
+      "language": "bg",
+      "question": "за колко време важи това споразумение и кога отпада?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-prilojenie6.json",
+      "document": "prilojenie-6.pdf",
+      "baseline_rank": 3
+    },
+    {
+      "id": "p6-03",
+      "language": "bg",
+      "question": "има ли таван на сумата, която ще получим общо?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-prilojenie6.json",
+      "document": "prilojenie-6.pdf",
+      "baseline_rank": 1
+    },
+    {
+      "id": "p6-04",
+      "language": "bg",
+      "question": "може ли да качим тарифата си след половин година?",
+      "question_type": "conceptual",
+      "source_fixture": "eval/fixtures/eval-bg-prilojenie6.json",
+      "document": "prilojenie-6.pdf",
+      "baseline_rank": 3
+    },
+    {
+      "id": "p6-05",
+      "language": "bg",
+      "question": "ако парите вече трябва да идват другаде, до кога да съобщим и какво става, ако не го направим навреме?",
+      "question_type": "conceptual",
+      "source_fixture": "eval/fixtures/eval-bg-prilojenie6.json",
+      "document": "prilojenie-6.pdf",
+      "baseline_rank": 1
+    },
+    {
+      "id": "p6-07",
+      "language": "bg",
+      "question": "кога си взимаме депозита обратно, след като всичко свърши?",
+      "question_type": "concrete",
+      "source_fixture": "eval/fixtures/eval-bg-prilojenie6.json",
+      "document": "prilojenie-6.pdf",
+      "baseline_rank": 1
+    },
+    {
+      "id": "xen2-01",
+      "language": "en",
+      "question": "am I too young at sixteen to be allowed on here, and can I commit my firm to this?",
+      "question_type": null,
+      "source_fixture": "eval/fixtures/eval-en-english-doc.json",
+      "document": "Terms of Service Template (PDF).pdf",
+      "baseline_rank": null
+    },
+    {
+      "id": "xen2-02",
+      "language": "en",
+      "question": "if I put up my own photos here, do they stay mine, and what may you do with them?",
+      "question_type": null,
+      "source_fixture": "eval/fixtures/eval-en-english-doc.json",
+      "document": "Terms of Service Template (PDF).pdf",
+      "baseline_rank": null
+    },
+    {
+      "id": "xen2-03",
+      "language": "en",
+      "question": "if something goes badly wrong, is there a cap on what you would owe me?",
+      "question_type": null,
+      "source_fixture": "eval/fixtures/eval-en-english-doc.json",
+      "document": "Terms of Service Template (PDF).pdf",
+      "baseline_rank": null
+    },
+    {
+      "id": "xen2-04",
+      "language": "en",
+      "question": "how would I spot that these rules have been swapped for newer ones?",
+      "question_type": null,
+      "source_fixture": "eval/fixtures/eval-en-english-doc.json",
+      "document": "Terms of Service Template (PDF).pdf",
+      "baseline_rank": null
+    }
+  ]
+}

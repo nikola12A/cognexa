@@ -352,3 +352,24 @@ writing and before spending anything, whether `(ts_rank_cd, N=6, bitmask 33, rer
 `✖ 1) match_chunks is pinned and has not drifted — expected exactly one public.match_chunks,
 found 0`, failing after 0/4 assertions. FUSE-06 stays Pending. 05-11 repairs it **without weakening
 it**: the assertion count goes UP, 4 to at least 6. Do not read this failure as a regression.
+
+### The gate-2 false refusals measured live by 05-12 are UNATTRIBUTED, and 05-15 needs them attributed
+
+`npm run chat:refusal` measured **4 of 14 answerable questions refused via gate 2** on the fused
+configuration, live, twice, with the identical id set both times (`n01`, `p6-04`, `xen2-01`,
+`xen2-04`). Gate 1 false-refused **0 of 14**, so D-15's ceiling holds on the mechanism D-15 governs.
+
+**The four are ambiguous and the script cannot disambiguate them by design** — it makes no retrieval
+call, which is what lets it run against a deployed URL from any shell. Either the gold chunk was in
+the context and the model declined anyway (over-refusal), or the gold chunk was never retrieved and
+the model abstained CORRECTLY over a retrieval miss surfacing at the refusal gate.
+
+**The measurement that settles it, not run here because it is 05-15's input:** an eval run at the
+chat's shape — `DEFAULT_TENANT_ID`, unscoped, the chat top-k — reporting for each of the four
+whether the gold chunk was in the retrieved set. Note this is a *different corpus* from the frozen
+40 (6 documents / 144 chunks vs 4 / 138), so no existing baseline answers it.
+
+Weak circumstantial support for the retrieval reading, recorded as weak: `n01` is one of the eight
+questions 05-10 measured fusion as losing — but `p6-02` and `p6-03` are on that same list and both
+**answered** here. One overlapping id out of eight lost and four refused is a hint, not an
+attribution. Full write-up: `05-REFUSAL.md` § 8.3.

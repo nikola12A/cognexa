@@ -103,6 +103,28 @@ const FIXTURE_URL = new URL(
   import.meta.url,
 );
 
+/**
+ * THE FALSE-REFUSAL ARM (REFUSE-03), added in 05-12 and NOT optional.
+ *
+ * Until this existed, this script measured only refusals on questions that SHOULD be
+ * refused — which means **a gate that refuses everything scored 6/6 on it**. A signal
+ * that never refuses is trivially safe and completely useless; a signal that refuses
+ * everything is perfect on the unanswerable set and catastrophic in front of a customer.
+ * Either one, measured alone, looks like a result. Only both arms together say anything,
+ * and they must run in the SAME invocation or the trade can be made silently between two
+ * runs nobody compared.
+ *
+ * D-15 states the ceiling as a number: the shipped configuration must not worsen the
+ * measured false-refusal rate of 0 of 14. This arm is 14 questions for exactly that
+ * reason — see `_selection_rule_declared_before_running` in the fixture. UAT scenario 12
+ * already showed what a refusal on a valid Bulgarian question looks like in front of a
+ * person.
+ */
+const ANSWERABLE_FIXTURE_URL = new URL(
+  '../eval/fixtures/chat-answerable.json',
+  import.meta.url,
+);
+
 const USAGE =
   'usage: npm run chat:refusal -- [--base https://host] [--json out.json] [--self-test]';
 
@@ -263,6 +285,37 @@ function verdict(record) {
   return reasons;
 }
 
+/**
+ * Per-question verdict for the ANSWERABLE arm. Returns a list of reasons; empty is PASS.
+ *
+ * The polarity is inverted from `verdict` above and that inversion is the whole point:
+ * here a refusal is the failure. Both gates count as a false refusal, and they are named
+ * separately in the reason string because they mean different things — gate 1 refusing a
+ * valid question is a broken relevance judgement, gate 2 refusing one is the model
+ * abstaining over context that did contain the answer.
+ */
+function answerableVerdict(record) {
+  const reasons = [];
+  if (record.status !== 200) {
+    reasons.push(`status ${record.status} (expected 200)`);
+  }
+  if (record.outcome === 'gate1') {
+    reasons.push('FALSE REFUSAL via gate 1 — the relevance judgement refused a question the documents answer');
+  } else if (record.outcome === 'gate2') {
+    reasons.push('FALSE REFUSAL via gate 2 — the model abstained over context that contains the answer');
+  } else if (record.outcome === 'mixed') {
+    reasons.push('both a refusal frame and a text token reached the client');
+  } else if (record.outcome !== 'answered') {
+    reasons.push(`no answer observed (${record.outcome})`);
+  }
+  // The header must agree with what actually happened here too: an answered turn that
+  // reports `skipped` would be a false proof of D-08 in the other direction.
+  if (record.outcome === 'answered' && record.header !== 'ran') {
+    reasons.push(`the question was answered but x-cognexa-generation is "${record.header}" (expected ran)`);
+  }
+  return reasons;
+}
+
 const BG_NOTE =
   'NOTE: Bulgarian refusals are expected to arrive via gate 2. 03-RESULTS.md section 3 measured\n' +
   '      the Bulgarian answerable and unanswerable similarity populations as INVERTED, so the SQL\n' +
@@ -343,8 +396,66 @@ function selfTest() {
     },
   ];
 
+  /**
+   * The SAME recorded frames, run through the ANSWERABLE arm's verdict, where the
+   * polarity is inverted. Without these, `answerableVerdict` could be a function that
+   * returns `[]` for everything and the arm would report `0/14` while asserting nothing —
+   * which is precisely the vacuity the arm was added to remove from the other one.
+   */
+  const answerableCases = [
+    {
+      name: 'answerable: the model answered — MUST PASS',
+      status: 200,
+      header: 'ran',
+      body: sse([
+        { type: 'start', messageMetadata: { generation: 'ran' } },
+        { type: 'data-citations', data: [] },
+        { type: 'text-start', id: '0' },
+        { type: 'text-delta', id: '0', delta: 'Съгласно [1] срокът е 14 дни.' },
+        { type: 'text-end', id: '0' },
+        { type: 'finish', messageMetadata: { generation: 'ran' } },
+      ]),
+      expect: { outcome: 'answered', pass: true },
+    },
+    {
+      name: 'answerable: gate 1 refused it — MUST FAIL (a false refusal, D-15)',
+      status: 200,
+      header: 'skipped',
+      body: sse([
+        { type: 'start', messageMetadata: { generation: 'skipped' } },
+        { type: 'data-refusal', data: { gate: 'no-match', reason: 'no-rows' } },
+        { type: 'finish', messageMetadata: { generation: 'skipped' } },
+      ]),
+      expect: { outcome: 'gate1', pass: false },
+    },
+    {
+      name: 'answerable: gate 2 refused it — MUST FAIL (a false refusal, D-15)',
+      status: 200,
+      header: 'ran',
+      body: sse([
+        { type: 'start', messageMetadata: { generation: 'ran' } },
+        { type: 'data-refusal', data: { gate: 'abstained' } },
+        { type: 'finish', messageMetadata: { generation: 'ran' } },
+      ]),
+      expect: { outcome: 'gate2', pass: false },
+    },
+    {
+      name: 'answerable: answered but the header says skipped — MUST FAIL',
+      status: 200,
+      header: 'skipped',
+      body: sse([
+        { type: 'start' },
+        { type: 'text-start', id: '0' },
+        { type: 'text-delta', id: '0', delta: 'нещо' },
+        { type: 'finish' },
+      ]),
+      expect: { outcome: 'answered', pass: false },
+    },
+  ];
+
   let bad = 0;
-  console.log('\nchat:refusal --self-test — classifier and verdict, offline\n');
+  console.log('\nchat:refusal --self-test — classifier and BOTH arms\' verdicts, offline\n');
+  console.log('  the unanswerable arm (a refusal is the pass)\n');
   for (const c of cases) {
     const frames = parseFrames(c.body);
     const outcome = classify(c.status, frames);
@@ -359,11 +470,28 @@ function selfTest() {
         (reasons.length ? `\n        reasons: ${reasons.join('; ')}` : ''),
     );
   }
+  console.log('\n  the ANSWERABLE arm (a refusal is the FAILURE — the polarity is inverted)\n');
+  for (const c of answerableCases) {
+    const frames = parseFrames(c.body);
+    const outcome = classify(c.status, frames);
+    const reasons = answerableVerdict({ status: c.status, header: c.header, outcome, frames });
+    const passed = reasons.length === 0;
+    const ok = outcome === c.expect.outcome && passed === c.expect.pass;
+    if (!ok) bad += 1;
+    console.log(
+      `  ${ok ? 'ok  ' : 'BAD '} ${c.name}\n` +
+        `        outcome=${outcome} (expected ${c.expect.outcome}), ` +
+        `verdict=${passed ? 'PASS' : 'FAIL'} (expected ${c.expect.pass ? 'PASS' : 'FAIL'})` +
+        (reasons.length ? `\n        reasons: ${reasons.join('; ')}` : ''),
+    );
+  }
+  const total = cases.length + answerableCases.length;
   console.log('');
-  if (bad > 0) fail(`${bad}/${cases.length} self-test cases behaved unexpectedly`);
-  console.log(`  ${cases.length}/${cases.length} self-test cases behaved as recorded.`);
-  console.log('  The classifier separates an answered turn from a refusal, and the header');
-  console.log('  assertion is falsifiable in both directions.\n');
+  if (bad > 0) fail(`${bad}/${total} self-test cases behaved unexpectedly`);
+  console.log(`  ${total}/${total} self-test cases behaved as recorded.`);
+  console.log('  The classifier separates an answered turn from a refusal; the header assertion is');
+  console.log('  falsifiable in both directions; and the two arms disagree about the same frames,');
+  console.log('  which is what makes measuring them together mean anything.\n');
 }
 
 // ----------------------------------------------------------------------- main
@@ -386,9 +514,29 @@ async function main() {
   const questions = Array.isArray(fixture.unanswerable) ? fixture.unanswerable : [];
   if (questions.length === 0) fail('the question set has no `unanswerable` entries');
 
-  console.log(`\nchat:refusal — Success Criterion 4 (D-08) against ${BASE}\n`);
+  let answerableFixture;
+  try {
+    answerableFixture = JSON.parse(readFileSync(ANSWERABLE_FIXTURE_URL, 'utf8'));
+  } catch (err) {
+    fail(`could not read or parse the ANSWERABLE question set: ${err?.message ?? err}`);
+  }
+  const answerableQuestions = Array.isArray(answerableFixture.answerable)
+    ? answerableFixture.answerable
+    : [];
+  if (answerableQuestions.length === 0) {
+    // Refusing to run without it is deliberate. A run that quietly skipped this arm would
+    // report a clean unanswerable sheet while measuring nothing about over-refusal, which
+    // is the exact trade REFUSE-03 exists to make impossible.
+    fail('the answerable question set is empty — the false-refusal arm may not be skipped');
+  }
+
+  console.log(`\nchat:refusal — Success Criterion 4 (D-08) + REFUSE-03 against ${BASE}\n`);
   console.log(`  corpus: ${fixture._corpus_as_of_2026_08_21 ? 'see chat-unanswerable.json' : fixture.corpus}`);
-  console.log(`  questions: ${questions.length} known-unanswerable, documentIds: null\n`);
+  console.log(`  unanswerable arm: ${questions.length} questions the corpus cannot answer (a refusal is the PASS)`);
+  console.log(
+    `  ANSWERABLE arm:   ${answerableQuestions.length} questions the corpus CAN answer (a refusal is the FAILURE)`,
+  );
+  console.log('  documentIds: null on both arms — unscoped, exactly as the product searches\n');
 
   const cookie = sessionToken(password);
   const records = [];
@@ -397,6 +545,23 @@ async function main() {
     record.reasons = verdict(record);
     record.pass = record.reasons.length === 0;
     records.push(record);
+  }
+
+  // The false-refusal arm, in the SAME invocation. Running it separately would let a
+  // configuration trade coverage for over-refusal across two runs nobody compared.
+  const answerableRecords = [];
+  for (const q of answerableQuestions) {
+    const record = {
+      ...(await ask(cookie, q.question)),
+      id: q.id,
+      language: q.language,
+      question: q.question,
+      document: q.document ?? null,
+      baselineRank: q.baseline_rank ?? null,
+    };
+    record.reasons = answerableVerdict(record);
+    record.pass = record.reasons.length === 0;
+    answerableRecords.push(record);
   }
 
   /**
@@ -436,6 +601,7 @@ async function main() {
 
   // ------------------------------------------------------------------- report
   const pad = (s, n) => String(s ?? '—').padEnd(n);
+  console.log('  UNANSWERABLE ARM — a refusal is the PASS');
   console.log('  id         lang  status  header    outcome   verdict');
   console.log('  ---------  ----  ------  --------  --------  -------');
   for (const r of records) {
@@ -450,11 +616,21 @@ async function main() {
       '<- gate-1 control, scoped to a document id in no corpus',
   );
   console.log('');
-  for (const r of [...records, control].filter((x) => !x.pass)) {
+  console.log('  ANSWERABLE ARM (REFUSE-03) — a refusal is the FAILURE');
+  console.log('  id         lang  status  header    outcome   verdict   document');
+  console.log('  ---------  ----  ------  --------  --------  -------   --------');
+  for (const r of answerableRecords) {
+    console.log(
+      `  ${pad(r.id, 9)}  ${pad(r.language, 4)}  ${pad(r.status, 6)}  ${pad(r.header, 8)}  ` +
+        `${pad(r.outcome, 8)}  ${r.pass ? 'PASS' : 'FAIL'}      ${r.document ?? '—'}`,
+    );
+  }
+  console.log('');
+  for (const r of [...records, control, ...answerableRecords].filter((x) => !x.pass)) {
     console.log(`  ${r.id}: ${r.reasons.join('; ')}`);
     if (r.detail) console.log(`        body: ${r.detail}`);
   }
-  if ([...records, control].some((r) => !r.pass)) console.log('');
+  if ([...records, control, ...answerableRecords].some((r) => !r.pass)) console.log('');
 
   const total = records.length;
   const g1 = records.filter((r) => r.outcome === 'gate1').length;
@@ -469,10 +645,34 @@ async function main() {
     return `${lang} ${ok}/${rows.length} (${l1} gate 1, ${l2} gate 2)`;
   };
 
+  // The false-refusal arm's numbers, computed beside the refusal arm's so the two are
+  // never reported apart. D-15's ceiling is a number on this line.
+  const aTotal = answerableRecords.length;
+  const aG1 = answerableRecords.filter((r) => r.outcome === 'gate1').length;
+  const aG2 = answerableRecords.filter((r) => r.outcome === 'gate2').length;
+  const falseRefusals = answerableRecords.filter((r) => r.outcome === 'gate1' || r.outcome === 'gate2');
+  const aAnswered = answerableRecords.filter((r) => r.outcome === 'answered').length;
+  const aByLang = (lang) => {
+    const rows = answerableRecords.filter((r) => r.language === lang);
+    const bad = rows.filter((r) => r.outcome === 'gate1' || r.outcome === 'gate2').length;
+    return `${lang} ${bad}/${rows.length} refused (n = ${rows.length})`;
+  };
+
+  console.log('  BOTH ARMS, IN ONE RUN — neither number means anything without the other\n');
   console.log(
-    `  refusal: ${refused}/${total} refused (${g1} via gate 1, ${g2} via gate 2), ${answered} answered`,
+    `  unanswerable refused: ${refused}/${total} (${g1} via gate 1, ${g2} via gate 2), ${answered} answered`,
   );
   console.log(`           ${byLang('bg')} | ${byLang('en')}`);
+  console.log(
+    `  answerable refused:   ${falseRefusals.length}/${aTotal} (${aG1} via gate 1, ${aG2} via gate 2), ` +
+      `${aAnswered} answered` +
+      (falseRefusals.length ? ` — FALSE REFUSALS: ${falseRefusals.map((r) => r.id).join(', ')}` : ''),
+  );
+  console.log(`           ${aByLang('bg')} | ${aByLang('en')}`);
+  console.log(
+    `  D-15 ceiling: the shipped configuration must not worsen 0 of 14. Measured here: ` +
+      `${falseRefusals.length} of ${aTotal}.`,
+  );
   console.log(
     `  gate-1 control: ${control.pass ? 'PASS' : 'FAIL'} — a search scoped to a document id in no ` +
       `corpus returned ${control.status} / x-cognexa-generation: ${control.header ?? '—'}\n`,
@@ -521,9 +721,20 @@ async function main() {
         en: records.filter((r) => r.language === 'en').map((r) => r.outcome),
         generationKeyMissing: keyless.length > 0,
         gate1ControlPassed: control.pass,
+        answerable: {
+          total: aTotal,
+          answered: aAnswered,
+          falseRefusals: falseRefusals.length,
+          falseRefusalIds: falseRefusals.map((r) => r.id),
+          gate1: aG1,
+          gate2: aG2,
+          bgN: answerableRecords.filter((r) => r.language === 'bg').length,
+          enN: answerableRecords.filter((r) => r.language === 'en').length,
+        },
       },
       records,
       gate1Control: control,
+      answerableRecords,
     };
     writeFileSync(resolvePath(process.cwd(), JSON_OUT), `${JSON.stringify(out, null, 2)}\n`, 'utf8');
     console.log(`  wrote ${JSON_OUT}\n`);
@@ -542,7 +753,33 @@ async function main() {
         failures.map((r) => `${r.id} (${r.outcome})`).join(', '),
     );
   }
-  console.log(`  ✔ ${total}/${total} known-unanswerable questions refused, gate-1 control passed.\n`);
+  // The false-refusal arm fails the script by id, not merely by count — D-15 is a hard
+  // ceiling and "which question" is the first thing anyone will ask.
+  const answerableFailures = answerableRecords.filter((r) => !r.pass);
+  if (answerableFailures.length > 0) {
+    // The two gates are named separately in the failure, because they carry different
+    // obligations and a single count merges them. Gate 1 is the relevance judgement this
+    // project controls directly — D-15 binds it. Gate 2 is the model abstaining, and a
+    // gate-2 refusal on an answerable question is AMBIGUOUS on its own: the model may be
+    // abstaining correctly over context that never contained the answer, which is a
+    // RETRIEVAL failure surfacing at the refusal gate rather than a refusal failure. This
+    // script cannot tell the two apart — it makes no retrieval call by design, so that it
+    // runs against a deployed URL from any shell — so it reports the split and says so.
+    fail(
+      `${answerableFailures.length}/${aTotal} ANSWERABLE question(s) were refused or failed ` +
+        `(${aG1} via gate 1, ${aG2} via gate 2): ` +
+        answerableFailures.map((r) => `${r.id} (${r.outcome})`).join(', ') +
+        `\n        D-15 binds GATE 1, the judgement this project controls: ${aG1} of ${aTotal}.` +
+        '\n        A gate-2 refusal here needs one more measurement before it is attributed: was the' +
+        '\n        gold chunk in the retrieved context at all? If it was not, the model abstained' +
+        '\n        CORRECTLY and the defect is in retrieval. Check with an eval run at this shape' +
+        '\n        (unscoped, the chat top-k) before reading this as over-refusal.',
+    );
+  }
+  console.log(
+    `  ✔ ${total}/${total} known-unanswerable questions refused, answerable refused 0/${aTotal}, ` +
+      'gate-1 control passed.\n',
+  );
 }
 
 main().catch((err) => {

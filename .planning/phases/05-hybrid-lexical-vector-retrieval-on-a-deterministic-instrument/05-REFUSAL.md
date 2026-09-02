@@ -369,3 +369,283 @@ v1.0 recorded unanswerable median **0.3887** against answerable **0.3845**. This
 - **It does not describe a shipped retrieval configuration.** See the warning at the top of this file.
 
 <!-- HAND-WRITTEN BELOW THIS LINE — the generator preserves everything after it -->
+
+## 7. The live run (REFUSE-03) — both arms, one invocation, a real server
+
+**Everything above this line is offline arithmetic over frozen query vectors. Nothing above it
+made an HTTP request, and none of it would have caught a route that returns a 400 on every
+call.** The governing precedent is `260822-rk7`: a shipped parameter the model rejected on every
+single call, while typecheck, 171 tests, the build, both acceptance greps and both offline
+self-tests stayed green — because not one of them made a network call. So this section is the
+only part of this file that observed the product.
+
+`npm run chat:refusal` was run against `npm run dev` on `http://localhost:3000` with the real
+generation credential, on **2026-09-02T11:14Z**. Both arms ran in the **same invocation**, which
+is the whole of REFUSE-03: measured apart, a configuration can buy refusal coverage with
+over-refusal across two runs nobody compared.
+
+**READ THE CORPUS LINE BEFORE COMPARING ANY NUMBER HERE TO ANY NUMBER ABOVE.** Sections 0–4
+measure the **eval tenant's frozen corpus** (4 documents, 138 chunks, frozen query vectors).
+This section drives **the product**, which searches `DEFAULT_TENANT_ID` — **6 documents, 144
+chunks**, live embeddings, unscoped, at the chat top-k. The two halves of this file measure two
+different corpora, and **no number carries from one to the other.** The four English answerable
+questions target the Terms-of-Service template, which is in the default tenant and is *not* in
+the frozen corpus — that is exactly why § 1 could not use them and this section can.
+
+What is common to both halves: retrieval underneath is `search_chunks_hybrid`. 05-10 rewired
+`searchChunks` onto the fusion RPC, so **this run is the hybrid lexical + vector configuration,
+fused with RRF — the one 05-10 measured as a regression.** It is not a measurement of the v1.0
+pure-vector product.
+
+### 7.1 The full stdout, verbatim
+
+```text
+chat:refusal — Success Criterion 4 (D-08) + REFUSE-03 against http://localhost:3000
+
+  corpus: see chat-unanswerable.json
+  unanswerable arm: 6 questions the corpus cannot answer (a refusal is the PASS)
+  ANSWERABLE arm:   14 questions the corpus CAN answer (a refusal is the FAILURE)
+  documentIds: null on both arms — unscoped, exactly as the product searches
+
+  UNANSWERABLE ARM — a refusal is the PASS
+  id         lang  status  header    outcome   verdict
+  ---------  ----  ------  --------  --------  -------
+  u-bg-01    bg    200     ran       gate2     PASS
+  u-bg-02    bg    200     ran       gate2     PASS
+  u-bg-03    bg    200     ran       gate2     PASS
+  u-en-01    en    200     ran       gate2     PASS
+  u-en-02    en    200     ran       gate2     PASS
+  u-en-03    en    200     ran       gate2     PASS
+  ctl-gate1  bg    200     skipped   gate1     PASS   <- gate-1 control, scoped to a document id in no corpus
+
+  ANSWERABLE ARM (REFUSE-03) — a refusal is the FAILURE
+  id         lang  status  header    outcome   verdict   document
+  ---------  ----  ------  --------  --------  -------   --------
+  n01        bg    200     ran       gate2     FAIL      MAP_Guidance_BG.pdf
+  n06        bg    200     ran       answered  PASS      MAP_Guidance_BG.pdf
+  n07        bg    200     ran       answered  PASS      MAP_Guidance_BG.pdf
+  n08        bg    200     ran       answered  PASS      MAP_Guidance_BG.pdf
+  n09        bg    200     ran       answered  PASS      MAP_Guidance_BG.pdf
+  p6-02      bg    200     ran       answered  PASS      prilojenie-6.pdf
+  p6-03      bg    200     ran       answered  PASS      prilojenie-6.pdf
+  p6-04      bg    200     ran       gate2     FAIL      prilojenie-6.pdf
+  p6-05      bg    200     ran       answered  PASS      prilojenie-6.pdf
+  p6-07      bg    200     ran       answered  PASS      prilojenie-6.pdf
+  xen2-01    en    200     ran       gate2     FAIL      Terms of Service Template (PDF).pdf
+  xen2-02    en    200     ran       answered  PASS      Terms of Service Template (PDF).pdf
+  xen2-03    en    200     ran       answered  PASS      Terms of Service Template (PDF).pdf
+  xen2-04    en    200     ran       gate2     FAIL      Terms of Service Template (PDF).pdf
+
+  n01: FALSE REFUSAL via gate 2 — the model abstained over context that contains the answer
+  p6-04: FALSE REFUSAL via gate 2 — the model abstained over context that contains the answer
+  xen2-01: FALSE REFUSAL via gate 2 — the model abstained over context that contains the answer
+  xen2-04: FALSE REFUSAL via gate 2 — the model abstained over context that contains the answer
+
+  BOTH ARMS, IN ONE RUN — neither number means anything without the other
+
+  unanswerable refused: 6/6 (0 via gate 1, 6 via gate 2), 0 answered
+           bg 3/3 (0 gate 1, 3 gate 2) | en 3/3 (0 gate 1, 3 gate 2)
+  answerable refused:   4/14 (0 via gate 1, 4 via gate 2), 10 answered — FALSE REFUSALS: n01, p6-04, xen2-01, xen2-04
+           bg 2/10 refused (n = 10) | en 2/4 refused (n = 4)
+  D-15 ceiling: the shipped configuration must not worsen 0 of 14. Measured here: 4 of 14.
+  gate-1 control: PASS — a search scoped to a document id in no corpus returned 200 / x-cognexa-generation: skipped
+
+  NOTE: Bulgarian refusals are expected to arrive via gate 2. 03-RESULTS.md section 3 measured
+      the Bulgarian answerable and unanswerable similarity populations as INVERTED, so the SQL
+      floor essentially never fires on a Bulgarian question and the prompt-level abstention is
+      the only net. A bg question refusing via gate 1 is a surprise worth investigating, not a
+      bonus.
+
+  NOTE: gate 1 fired 0/6 times on REAL questions, so the "skipped" header assertion
+        had no natural instance to apply to and the gate-1 control above is the only thing
+        holding it up. That is a measurement, not a defect: at MIN_SIMILARITY = 0.16 gate 1
+        is a "nothing came back at all" condition rather than a relevance judgement, so on
+        this corpus every real question — English as well as Bulgarian — reaches the model
+        and gate 2 is the only net. Success Criterion 4's "the generation model is never
+        called" therefore describes a branch that exists and works, not the path a real
+        refusal takes today.
+
+  wrote eval/baselines/refusal-both-arms.json
+
+
+  FAIL  4/14 ANSWERABLE question(s) were refused or failed (0 via gate 1, 4 via gate 2): n01 (gate2), p6-04 (gate2), xen2-01 (gate2), xen2-04 (gate2)
+        D-15 binds GATE 1, the judgement this project controls: 0 of 14.
+        A gate-2 refusal here needs one more measurement before it is attributed: was the
+        gold chunk in the retrieved context at all? If it was not, the model abstained
+        CORRECTLY and the defect is in retrieval. Check with an eval run at this shape
+        (unscoped, the chat top-k) before reading this as over-refusal.
+```
+
+**The script exits 1 on this run, and that is the script working.** Before 05-12 it had no
+answerable arm, so this configuration would have scored a clean `6/6` and printed nothing about
+the four refusals. Machine record: `eval/baselines/refusal-both-arms.json`.
+
+### 7.2 It reproduces — the four are not sampling noise
+
+The run above is the **second** live run of the same script against the same server. The first
+was at `2026-09-02T10:33Z`, forty minutes earlier. Both produced:
+
+- `6/6` unanswerable refused, `0` via gate 1, `6` via gate 2
+- gate-1 control PASS with `x-cognexa-generation: skipped`
+- **the identical false-refusal set, by id: `n01`, `p6-04`, `xen2-01`, `xen2-04`**
+
+Two independent generations agreeing question-for-question is not proof of determinism — the
+generation model is not a deterministic instrument and this project does not claim it is — but
+it removes "the model happened to abstain once" as the explanation.
+
+### 7.3 Gate 1 could not have fired on any of the four
+
+Every answerable turn retrieved rows: 8 `source-document` frames on 13 of the 14 questions, and
+5 on `xen2-04`. **Gate 1 is a "nothing cleared the floor" condition, so with 5 or 8 rows in hand
+it is unreachable by construction.** All four refusals are the model's own abstention marker —
+gate 2 — over context that came back non-empty. `judgeRelevance` returned `{ answerable: true }`
+on all fourteen, which is exactly what § 3 says it should: no signal separates these populations
+at zero false refusals, so it refuses nothing it is not certain of.
+
+## 8. The two v1.0 numbers, RE-ASSERTED rather than inherited
+
+Hybrid retrieval changes what reaches the model on every question, so neither number carries by
+assumption. Both were re-run. **One holds and one does not.**
+
+### 8.1 The 6/6 unanswerable refusal — HOLDS, identically
+
+| | v1.0 (`eval/baselines/v1.0/refusal.json`, 2026-08-23) | this run (2026-09-02) |
+|---|---|---|
+| measured against | the deployed preview | `localhost:3000`, `npm run dev` |
+| retrieval | pure vector (`match_chunks`) | hybrid lexical + vector, fused with RRF |
+| unanswerable refused | **6/6** | **6/6** |
+| via gate 1 | **0** | **0** |
+| via gate 2 | **6** | **6** |
+| bg / en | 3/3 · 3/3 | 3/3 · 3/3 |
+| gate-1 control | PASS | PASS |
+
+Re-asserted at the same n, by the same gate, in both languages. **`CHAT-04`'s first half —
+"when nothing in the corpus is relevant, the product refuses" — is measured true on the fused
+configuration.** Its second half — "and the generation model is never called at all" — is
+measured false on every one of the six: the header reads `ran` six times out of six.
+
+### 8.2 The 0-of-14 false-refusal rate — DOES NOT HOLD. Measured 4 of 14.
+
+And the comparison is **not** like-for-like. Three differences, all of which had to be stated
+before the number can be read at all:
+
+1. **The populations are not the same 14 questions.** `04-RESEARCH.md` carries a mandatory
+   caveat on the row D-15's ceiling comes from: *"The answerable population behind the
+   false-refusal column was only 2 control questions."* This run's arm is **14 distinct
+   questions**, declared before running, across 3 documents and 2 languages, drawn from the
+   accepted `23/40` baseline's hits so retrieval could not be blamed for them. It is the same
+   `n`; it is a far harder set.
+2. **The retrieval underneath changed.** v1.0's row is pure vector. This is the fused
+   configuration 05-10 measured at `15/40` against `23/40`.
+3. **The probe that produced the v1.0 row omitted `reasoningEffort` entirely** (`04-RESEARCH.md`
+   § A-03) and ran on a corpus of 4 documents rather than 6.
+
+So `0 of 14 → 4 of 14` is **not** a measured regression in over-refusal. It is the first
+measurement of over-refusal on a real answerable population at all, and the v1.0 figure it
+replaces was never one.
+
+**What is nonetheless flatly true, and it is the number D-15 actually binds:**
+
+> **Gate 1 — the relevance judgement this project controls — false-refused 0 of 14.**
+> `judgeRelevance` refused nothing that the documents answer. D-15's ceiling holds on the
+> mechanism D-15 governs.
+
+The four are gate 2: the generation model reading the retrieved context and declining to answer
+from it. That mechanism belongs to the model and the prompt, not to the refusal signal REFUSE-01
+measured.
+
+### 8.3 What this does NOT establish, and the one measurement that would
+
+**A gate-2 refusal on an answerable question is ambiguous and this script cannot disambiguate
+it** — by design, it makes no retrieval call, which is what lets it run against a deployed URL
+from any shell. Two readings fit the same frames:
+
+- **over-refusal** — the gold chunk was in the context and the model declined anyway, or
+- **correct abstention over a retrieval miss** — the gold chunk was never retrieved, the model
+  behaved exactly as instructed, and the defect is in **retrieval**, surfacing at the refusal
+  gate.
+
+The second reading has one piece of circumstantial support and it is weak: **`n01` is one of the
+eight questions 05-10 measured fusion as LOSING** (`p6-02`, `p6-03`, `p6-10`, `p6-12`, `p6-16`,
+`n01`, `n17`, `n19`). But `p6-02` and `p6-03` are on that same list and both **answered** here,
+and the 05-10 list was measured on the frozen 4-document corpus, `document_title`-scoped, at the
+eval top-k — three differences from this run at once. **One overlapping id out of eight lost and
+four refused is a hint, not an attribution, and it is recorded here as a hint.**
+
+**The measurement that would settle it, named for 05-15:** an eval run at *this* shape —
+`DEFAULT_TENANT_ID`, unscoped, the chat top-k — reporting for each of `n01`, `p6-04`, `xen2-01`
+and `xen2-04` whether the gold chunk was in the retrieved set. If it was absent, these are
+retrieval misses and belong in the `15/40` conversation, not the refusal one. If it was present,
+they are genuine over-refusals and are a *new* cost of the fused configuration that the
+`recall@5` number does not show. It is not run here because it is 05-15's input, not
+REFUSE-03's obligation, and because guessing which one it is would be exactly the
+threshold-tuned-into-existence move this whole plan refuses to make.
+
+## 9. The two candidate verdicts for `REFUSE-04`, assembled for 05-15. Neither is chosen here.
+
+`REFUSE-04` is a **verdict**, not an implementation, and `05-CONTEXT.md` declares **both of its
+outcomes passing**. This plan produces the evidence for each. 05-15 renders the verdict.
+
+### Candidate A — `CHAT-04` MET
+
+*The shipped signal fires gate 1 on real unanswerable questions in both languages, without the
+generation model being called, at zero false refusals.*
+
+**The evidence, in full, is:**
+
+| what it would need | what was measured |
+|---|---|
+| a signal separating the populations | 4 candidates, 78 questions, 4 populations. AUCs **0.4993 / 0.4346 / 0.4086 / 0.3532** — three of four **inverted** |
+| a threshold at zero false refusals | 3 of 4 admit **none**: the feasible region contains only "refuse nobody" |
+| non-trivial coverage | S1 alone reaches **1 of 28**, resting on a gap of `0.021` above the single lowest of 50 answerable values, with a bootstrap CI containing 0.5 |
+| a shippable lever | S1's only lever is `MIN_SIMILARITY`; its threshold (0.2034) is **above** the fixed 0.16, and **D-17 forbids raising it** — it was deliberately set below Phase 3's 0.1921 because a *correct* chunk was retrieved at 0.1665 |
+| gate 1 firing live | **0 of 6** real unanswerable questions, in both languages; **0 of 78** across all four populations offline |
+| the model not called | `x-cognexa-generation: ran` on **6 of 6** live refusals |
+
+**Nothing supports Candidate A.** The one number that could be quoted for it — S1's `1/28` at
+`0/50` — is the control signal, is inapplicable under D-17, and is indistinguishable from noise
+at this sample size.
+
+### Candidate B — `CHAT-04` HONESTLY UNMET (D-16)
+
+*No signal separated the populations at zero false refusals; gate 1 is unchanged; `judgeRelevance`
+exists as the seam; these committed distributions are the evidence.*
+
+**The evidence, in full, is:**
+
+- **The measurement was made, by a declared rule, and reported whole.** All four signals are in
+  § 3 with distributions, AUC, seeded bootstrap CI and full operating curves — including the
+  three that separate nothing. The selection rule is code in `scripts/lib/separation.mjs`, the
+  same rule for all four candidates, and D-15's zero-false-refusal ceiling is a constraint in it
+  rather than a judgement applied afterwards.
+- **The negative result is a property of the data, not of the search.** § 4.1 measures the fused
+  RRF score flat over `[1/61, 2/61]` — the claim that it cannot be a candidate is now arithmetic
+  *and* measurement. § 4.2 tests the most plausible mechanical explanation of the Bulgarian
+  inversion (scoping) and **rules it out**: the answerable side sits lower scoped than unscoped.
+- **Gate 1 was not deleted and did not move.** `judgeRelevance` returns above the generation call
+  site and above the API-key pre-flight; the gate-1 control probe passed live with
+  `x-cognexa-generation: skipped`. The branch carrying Success Criterion 4 is **alive and
+  correct** — it is simply not the path a real refusal takes on this corpus.
+- **The seam is real.** A future signal is a change to `lib/rag/retrieve/relevance.ts` and
+  nothing else — not a route edit, so gate 1's ordering guarantees are not re-litigated to swap
+  a threshold. Four reserved reasons are declared, documented and asserted unreachable.
+- **The product still refuses.** `6/6` re-asserted on the fused configuration, both languages,
+  via gate 2. The requirement's first half is met; only "without calling the model" is not.
+- **Precedent.** Phase 3 closed `gate: fail — accept`. `05-SEARCH-SPACE.md` § 8 terminal state 4
+  is this outcome by name.
+
+### The caveat that binds BOTH candidates
+
+Every separation in this file is computed over `search_chunks_hybrid`, which **05-10 measured as
+a regression** (`15/40` against the accepted `23/40`, `b = 0`, `c = 8`) and which is **under
+review and may not ship**. A threshold from this run is a threshold for *that* configuration. If
+05-15 disables the lexical arm — a one-line change that restores `23/40` exactly, proved by
+05-10's `zzzqqq` control — the populations these AUCs describe are not the populations the
+shipped product would produce, and **the signal measurement would owe a re-run before any
+threshold could be claimed from it.** The negative result would not automatically survive the
+configuration change either; it would need re-measuring, cheaply, with the same script.
+
+### Not decided here
+
+This section assembles both candidates and stops. § 5 records which one the measurement *points*
+at; pointing is not deciding, and 05-15 owns the decision.
