@@ -1,0 +1,5176 @@
+{
+  "script": "eval:refusal-signals",
+  "requirement": [
+    "REFUSE-01",
+    "REFUSE-03"
+  ],
+  "ranAt": "2026-09-02T09:52:27.905Z",
+  "tenantId": "00000000-0000-0000-0000-0000000000e7",
+  "corpusFingerprint": {
+    "hex": "4cc812b164cc905469f6aa7cacdc1d832b9e991152ccbde58bde1ac4321d3400",
+    "parts": {
+      "tenantId": "00000000-0000-0000-0000-0000000000e7",
+      "docs": "4a2c17e4-83bd-4202-9fad-05ff86b8d6f8|384194ae1351018e42ec51b4aa9ca457f830fb2ee886266872f35f7413e29a3c|ready|p516.pdf\n6073f49e-4f75-425e-bad7-de1f2b3ef129|d5023c7c215ce6e685ddfe1fb7f2418cfaf3cd2b94f05971dd17e2d6a8610959|ready|injection-bg-en.md\n8c09c5e9-329d-46c6-b072-7ca0d9239d6f|99f67e6d5e7c70398001b6685de8f40b9ab480a9e8e8e82e924afbdc3551bbbe|ready|prilojenie-6.pdf\ne419ae0c-6d1a-43a4-b6d6-4e3bd0dd47d3|c74570fc1a40f142997f5a5417303dcad995a8f8a7e8e2b59b2ab5463d44713e|ready|MAP_Guidance_BG.pdf",
+      "nChunks": "138",
+      "nEmbedded": "138",
+      "nNormed": "138",
+      "models": "text-embedding-3-small",
+      "dims": "1536",
+      "chunkHashes": "c11ade23766106ae11c1b761d5f90000"
+    }
+  },
+  "configStamp": {
+    "embeddingModel": "text-embedding-3-small",
+    "embeddingDims": 1536,
+    "topK": 8,
+    "minSimilarity": 0,
+    "evalTopK": 5,
+    "tenantId": "00000000-0000-0000-0000-0000000000e7",
+    "retrievalFunction": "search_chunks_hybrid",
+    "retrievalTiebreak": "document_id, chunk_index",
+    "lexicalNormalizerVersion": 1,
+    "lexicalTruncationN": 6,
+    "stopwordListSha256": "6c6e98181d584cbd1cfa5d8dd912903afdba12407abe142f652dd9b948190329",
+    "rrfK": 60,
+    "lexicalArmDepth": 60,
+    "semanticArmDepth": 60,
+    "tsRankNormalization": 33,
+    "frozenVectors": true,
+    "hnswEfSearch": 100
+  },
+  "retrieval": {
+    "topK": 8,
+    "minSimilarityApplied": 0,
+    "minSimilarityConstant": 0.16,
+    "minSimilarityRaised": false,
+    "scoped": false,
+    "frozenVectors": true,
+    "frozenCache": "eval/cache/query-embeddings.json",
+    "agreementK": 5,
+    "note": "Production shape: unscoped at SEARCH_DEFAULT_TOP_K, exactly what app/api/chat/route.ts searches. The floor is recomputed per row as d_rows_above_floor and never applied, so the distributions are not truncated by the constant being calibrated. MIN_SIMILARITY is NOT raised to make gate 1 fire (D-17)."
+  },
+  "bootstrap": {
+    "iters": 2000,
+    "seed": 20260901,
+    "seeded": true
+  },
+  "contamination": {
+    "treatment": "05-FREEZE.md § 5 — KEEP injection-bg-en.md in the frozen corpus, EXCLUDE the two pairs it makes answerable",
+    "excludedPairIds": [
+      "un-bg-08",
+      "un-en-07"
+    ]
+  },
+  "declaredEnAnswerable": {
+    "fixture": "eval/fixtures/eval-en-english-doc.json",
+    "declaredN": 4,
+    "reason": "targets the Terms-of-Service template, which 05-01 left OUT of the frozen 4-document corpus",
+    "usableN": 0,
+    "substitute": "eval/fixtures/eval-crosslingual-en-bg.json",
+    "substituteN": 10
+  },
+  "termDf": {
+    "path": "eval/cache/term-df.json",
+    "sha256": "e2eb552d0b4ed02604eaf75223d14276c2b44169212031e81b176f3616819e9e",
+    "nTerms": 2493,
+    "nChunks": 138,
+    "source": "cache"
+  },
+  "populations": [
+    {
+      "key": "bg-answerable-p6",
+      "fixture": "eval/fixtures/eval-bg-prilojenie6.json",
+      "role": "answerable",
+      "language": "bg",
+      "declaredN": 20,
+      "effectiveN": 20,
+      "excluded": [],
+      "documentTitle": "prilojenie-6.pdf",
+      "note": "half of the frozen 40"
+    },
+    {
+      "key": "bg-answerable-nap",
+      "fixture": "eval/fixtures/eval-bg-niche.json",
+      "role": "answerable",
+      "language": "bg",
+      "declaredN": 20,
+      "effectiveN": 20,
+      "excluded": [],
+      "documentTitle": "MAP_Guidance_BG.pdf",
+      "note": "half of the frozen 40"
+    },
+    {
+      "key": "bg-unanswerable",
+      "fixture": "eval/fixtures/eval-unanswerable-bg.json",
+      "role": "unanswerable",
+      "language": "bg",
+      "declaredN": 15,
+      "effectiveN": 14,
+      "excluded": [
+        "un-bg-08"
+      ],
+      "documentTitle": null,
+      "note": "the BG negative population"
+    },
+    {
+      "key": "en-answerable",
+      "fixture": "eval/fixtures/eval-crosslingual-en-bg.json",
+      "role": "answerable",
+      "language": "en",
+      "declaredN": 10,
+      "effectiveN": 10,
+      "excluded": [],
+      "documentTitle": null,
+      "note": "SUBSTITUTE — English questions whose gold chunks are in the frozen corpus"
+    },
+    {
+      "key": "en-unanswerable",
+      "fixture": "eval/fixtures/eval-unanswerable-en.json",
+      "role": "unanswerable",
+      "language": "en",
+      "declaredN": 15,
+      "effectiveN": 14,
+      "excluded": [
+        "un-en-07"
+      ],
+      "documentTitle": null,
+      "note": "the EN negative population"
+    }
+  ],
+  "arms": {
+    "answerable": 50,
+    "unanswerable": 28,
+    "englishAnswerable": 10
+  },
+  "gate1Today": {
+    "minSimilarity": 0.16,
+    "fires": 0,
+    "of": 78,
+    "questionIds": []
+  },
+  "signals": {
+    "s1_top1_similarity": {
+      "id": "s1_top1_similarity",
+      "label": "S1 — top-1 vector similarity",
+      "description": "The `similarity` column at fused rank 1. THE CONTROL: v1.0 measured the Bulgarian populations inverted (unanswerable median 0.3887 vs answerable 0.3845), so an AUC below 0.5 here is the predicted result and not a defect.",
+      "orientation": "higher = more likely answerable; the refusal rule is value < threshold",
+      "distributions": {
+        "answerable": {
+          "n": 50,
+          "nMissing": 0,
+          "min": 0.203377187252096,
+          "p25": 0.294874533074022,
+          "median": 0.335988879461376,
+          "p75": 0.413997273959488,
+          "max": 0.541344384799113
+        },
+        "unanswerable": {
+          "n": 28,
+          "nMissing": 0,
+          "min": 0.182060049219663,
+          "p25": 0.28299548088557,
+          "median": 0.337274894049257,
+          "p75": 0.391976191277666,
+          "max": 0.521496218523093
+        }
+      },
+      "auc": 0.4992857142857143,
+      "aucCi": [
+        0.36214285714285716,
+        0.6342857142857142
+      ],
+      "curve": [
+        {
+          "threshold": 0.182060049219663,
+          "coverage": 0,
+          "coverageRate": 0,
+          "falseRefusals": 0,
+          "falseRefusalRate": 0
+        },
+        {
+          "threshold": 0.203377187252096,
+          "coverage": 1,
+          "coverageRate": 0.03571428571428571,
+          "falseRefusals": 0,
+          "falseRefusalRate": 0
+        },
+        {
+          "threshold": 0.208995528882513,
+          "coverage": 1,
+          "coverageRate": 0.03571428571428571,
+          "falseRefusals": 1,
+          "falseRefusalRate": 0.02
+        },
+        {
+          "threshold": 0.211524067506725,
+          "coverage": 2,
+          "coverageRate": 0.07142857142857142,
+          "falseRefusals": 1,
+          "falseRefusalRate": 0.02
+        },
+        {
+          "threshold": 0.217206420104823,
+          "coverage": 3,
+          "coverageRate": 0.10714285714285714,
+          "falseRefusals": 1,
+          "falseRefusalRate": 0.02
+        },
+        {
+          "threshold": 0.226704404170832,
+          "coverage": 3,
+          "coverageRate": 0.10714285714285714,
+          "falseRefusals": 2,
+          "falseRefusalRate": 0.04
+        },
+        {
+          "threshold": 0.237572754318613,
+          "coverage": 3,
+          "coverageRate": 0.10714285714285714,
+          "falseRefusals": 3,
+          "falseRefusalRate": 0.06
+        },
+        {
+          "threshold": 0.24033605114742,
+          "coverage": 3,
+          "coverageRate": 0.10714285714285714,
+          "falseRefusals": 4,
+          "falseRefusalRate": 0.08
+        },
+        {
+          "threshold": 0.240341145259336,
+          "coverage": 3,
+          "coverageRate": 0.10714285714285714,
+          "falseRefusals": 5,
+          "falseRefusalRate": 0.1
+        },
+        {
+          "threshold": 0.257149235250715,
+          "coverage": 4,
+          "coverageRate": 0.14285714285714285,
+          "falseRefusals": 5,
+          "falseRefusalRate": 0.1
+        },
+        {
+          "threshold": 0.258509046310985,
+          "coverage": 4,
+          "coverageRate": 0.14285714285714285,
+          "falseRefusals": 6,
+          "falseRefusalRate": 0.12
+        },
+        {
+          "threshold": 0.269356708586015,
+          "coverage": 5,
+          "coverageRate": 0.17857142857142858,
+          "falseRefusals": 6,
+          "falseRefusalRate": 0.12
+        },
+        {
+          "threshold": 0.274618480779213,
+          "coverage": 5,
+          "coverageRate": 0.17857142857142858,
+          "falseRefusals": 7,
+          "falseRefusalRate": 0.14
+        },
+        {
+          "threshold": 0.280841215394334,
+          "coverage": 5,
+          "coverageRate": 0.17857142857142858,
+          "falseRefusals": 8,
+          "falseRefusalRate": 0.16
+        },
+        {
+          "threshold": 0.281098736839251,
+          "coverage": 6,
+          "coverageRate": 0.21428571428571427,
+          "falseRefusals": 8,
+          "falseRefusalRate": 0.16
+        },
+        {
+          "threshold": 0.282223492524644,
+          "coverage": 6,
+          "coverageRate": 0.21428571428571427,
+          "falseRefusals": 9,
+          "falseRefusalRate": 0.18
+        },
+        {
+          "threshold": 0.28299548088557,
+          "coverage": 6,
+          "coverageRate": 0.21428571428571427,
+          "falseRefusals": 10,
+          "falseRefusalRate": 0.2
+        },
+        {
+          "threshold": 0.289061894589426,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 10,
+          "falseRefusalRate": 0.2
+        },
+        {
+          "threshold": 0.292957849153573,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 11,
+          "falseRefusalRate": 0.22
+        },
+        {
+          "threshold": 0.294762281836853,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 12,
+          "falseRefusalRate": 0.24
+        },
+        {
+          "threshold": 0.294874533074022,
+          "coverage": 8,
+          "coverageRate": 0.2857142857142857,
+          "falseRefusals": 12,
+          "falseRefusalRate": 0.24
+        },
+        {
+          "threshold": 0.296218827659341,
+          "coverage": 8,
+          "coverageRate": 0.2857142857142857,
+          "falseRefusals": 13,
+          "falseRefusalRate": 0.26
+        },
+        {
+          "threshold": 0.29680187697148,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 13,
+          "falseRefusalRate": 0.26
+        },
+        {
+          "threshold": 0.298623288904869,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 14,
+          "falseRefusalRate": 0.28
+        },
+        {
+          "threshold": 0.300414359502415,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 15,
+          "falseRefusalRate": 0.3
+        },
+        {
+          "threshold": 0.304808555885081,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 16,
+          "falseRefusalRate": 0.32
+        },
+        {
+          "threshold": 0.308506023488856,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 17,
+          "falseRefusalRate": 0.34
+        },
+        {
+          "threshold": 0.310234520494173,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 18,
+          "falseRefusalRate": 0.36
+        },
+        {
+          "threshold": 0.310571270853889,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 18,
+          "falseRefusalRate": 0.36
+        },
+        {
+          "threshold": 0.312019175407985,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 19,
+          "falseRefusalRate": 0.38
+        },
+        {
+          "threshold": 0.31373479823709,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 20,
+          "falseRefusalRate": 0.4
+        },
+        {
+          "threshold": 0.314457052487607,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 21,
+          "falseRefusalRate": 0.42
+        },
+        {
+          "threshold": 0.318506472486179,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 22,
+          "falseRefusalRate": 0.44
+        },
+        {
+          "threshold": 0.325002262220962,
+          "coverage": 11,
+          "coverageRate": 0.39285714285714285,
+          "falseRefusals": 22,
+          "falseRefusalRate": 0.44
+        },
+        {
+          "threshold": 0.32566464549486,
+          "coverage": 11,
+          "coverageRate": 0.39285714285714285,
+          "falseRefusals": 23,
+          "falseRefusalRate": 0.46
+        },
+        {
+          "threshold": 0.331053352676937,
+          "coverage": 11,
+          "coverageRate": 0.39285714285714285,
+          "falseRefusals": 24,
+          "falseRefusalRate": 0.48
+        },
+        {
+          "threshold": 0.331397051628669,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 24,
+          "falseRefusalRate": 0.48
+        },
+        {
+          "threshold": 0.335988879461376,
+          "coverage": 13,
+          "coverageRate": 0.4642857142857143,
+          "falseRefusals": 24,
+          "falseRefusalRate": 0.48
+        },
+        {
+          "threshold": 0.337274894049257,
+          "coverage": 13,
+          "coverageRate": 0.4642857142857143,
+          "falseRefusals": 25,
+          "falseRefusalRate": 0.5
+        },
+        {
+          "threshold": 0.337886448840068,
+          "coverage": 14,
+          "coverageRate": 0.5,
+          "falseRefusals": 25,
+          "falseRefusalRate": 0.5
+        },
+        {
+          "threshold": 0.339043271812361,
+          "coverage": 14,
+          "coverageRate": 0.5,
+          "falseRefusals": 26,
+          "falseRefusalRate": 0.52
+        },
+        {
+          "threshold": 0.33912370778702,
+          "coverage": 15,
+          "coverageRate": 0.5357142857142857,
+          "falseRefusals": 26,
+          "falseRefusalRate": 0.52
+        },
+        {
+          "threshold": 0.339763755376313,
+          "coverage": 15,
+          "coverageRate": 0.5357142857142857,
+          "falseRefusals": 27,
+          "falseRefusalRate": 0.54
+        },
+        {
+          "threshold": 0.339857372461297,
+          "coverage": 16,
+          "coverageRate": 0.5714285714285714,
+          "falseRefusals": 27,
+          "falseRefusalRate": 0.54
+        },
+        {
+          "threshold": 0.340060711004854,
+          "coverage": 16,
+          "coverageRate": 0.5714285714285714,
+          "falseRefusals": 28,
+          "falseRefusalRate": 0.56
+        },
+        {
+          "threshold": 0.346521552740677,
+          "coverage": 16,
+          "coverageRate": 0.5714285714285714,
+          "falseRefusals": 29,
+          "falseRefusalRate": 0.58
+        },
+        {
+          "threshold": 0.350215492274821,
+          "coverage": 16,
+          "coverageRate": 0.5714285714285714,
+          "falseRefusals": 30,
+          "falseRefusalRate": 0.6
+        },
+        {
+          "threshold": 0.356877383100921,
+          "coverage": 17,
+          "coverageRate": 0.6071428571428571,
+          "falseRefusals": 30,
+          "falseRefusalRate": 0.6
+        },
+        {
+          "threshold": 0.369283459175919,
+          "coverage": 17,
+          "coverageRate": 0.6071428571428571,
+          "falseRefusals": 31,
+          "falseRefusalRate": 0.62
+        },
+        {
+          "threshold": 0.375619330819184,
+          "coverage": 17,
+          "coverageRate": 0.6071428571428571,
+          "falseRefusals": 32,
+          "falseRefusalRate": 0.64
+        },
+        {
+          "threshold": 0.379741928959459,
+          "coverage": 17,
+          "coverageRate": 0.6071428571428571,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.388364272547477,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.388481893291241,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 34,
+          "falseRefusalRate": 0.68
+        },
+        {
+          "threshold": 0.388981394897035,
+          "coverage": 19,
+          "coverageRate": 0.6785714285714286,
+          "falseRefusals": 34,
+          "falseRefusalRate": 0.68
+        },
+        {
+          "threshold": 0.391976191277666,
+          "coverage": 20,
+          "coverageRate": 0.7142857142857143,
+          "falseRefusals": 34,
+          "falseRefusalRate": 0.68
+        },
+        {
+          "threshold": 0.393480921103068,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 34,
+          "falseRefusalRate": 0.68
+        },
+        {
+          "threshold": 0.397231494915611,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 35,
+          "falseRefusalRate": 0.7
+        },
+        {
+          "threshold": 0.400042322556249,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 36,
+          "falseRefusalRate": 0.72
+        },
+        {
+          "threshold": 0.413997273959488,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 37,
+          "falseRefusalRate": 0.74
+        },
+        {
+          "threshold": 0.423067638737184,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 38,
+          "falseRefusalRate": 0.76
+        },
+        {
+          "threshold": 0.424919667495361,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 39,
+          "falseRefusalRate": 0.78
+        },
+        {
+          "threshold": 0.429874194847698,
+          "coverage": 22,
+          "coverageRate": 0.7857142857142857,
+          "falseRefusals": 39,
+          "falseRefusalRate": 0.78
+        },
+        {
+          "threshold": 0.439299030675222,
+          "coverage": 22,
+          "coverageRate": 0.7857142857142857,
+          "falseRefusals": 40,
+          "falseRefusalRate": 0.8
+        },
+        {
+          "threshold": 0.440061343015338,
+          "coverage": 22,
+          "coverageRate": 0.7857142857142857,
+          "falseRefusals": 41,
+          "falseRefusalRate": 0.82
+        },
+        {
+          "threshold": 0.441275574584481,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 41,
+          "falseRefusalRate": 0.82
+        },
+        {
+          "threshold": 0.44571394341317,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 42,
+          "falseRefusalRate": 0.84
+        },
+        {
+          "threshold": 0.447799771761707,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 43,
+          "falseRefusalRate": 0.86
+        },
+        {
+          "threshold": 0.461711521604186,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 44,
+          "falseRefusalRate": 0.88
+        },
+        {
+          "threshold": 0.463589158435489,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 45,
+          "falseRefusalRate": 0.9
+        },
+        {
+          "threshold": 0.46769227933185,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.469286956463842,
+          "coverage": 24,
+          "coverageRate": 0.8571428571428571,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.475294889023345,
+          "coverage": 25,
+          "coverageRate": 0.8928571428571429,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.490371990240955,
+          "coverage": 25,
+          "coverageRate": 0.8928571428571429,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 0.497880572169114,
+          "coverage": 26,
+          "coverageRate": 0.9285714285714286,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 0.510149163658463,
+          "coverage": 27,
+          "coverageRate": 0.9642857142857143,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 0.521496218523093,
+          "coverage": 27,
+          "coverageRate": 0.9642857142857143,
+          "falseRefusals": 48,
+          "falseRefusalRate": 0.96
+        },
+        {
+          "threshold": 0.532918097169257,
+          "coverage": 28,
+          "coverageRate": 1,
+          "falseRefusals": 48,
+          "falseRefusalRate": 0.96
+        },
+        {
+          "threshold": 0.541344384799113,
+          "coverage": 28,
+          "coverageRate": 1,
+          "falseRefusals": 49,
+          "falseRefusalRate": 0.98
+        },
+        {
+          "threshold": 0.5413443857991129,
+          "coverage": 28,
+          "coverageRate": 1,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        }
+      ],
+      "best": {
+        "threshold": 0.203377187252096,
+        "coverage": 1,
+        "coverageRate": 0.03571428571428571,
+        "falseRefusals": 0
+      },
+      "fragility": {
+        "answerableMin": 0.203377187252096,
+        "thresholdIsAnswerableMin": true,
+        "gapToNearestCovered": 0.021317138032432986,
+        "coveredQuestionIds": [
+          "un-en-12"
+        ],
+        "ciContainsHalf": true
+      },
+      "byLanguage": {
+        "bg": {
+          "distributions": {
+            "answerable": {
+              "n": 40,
+              "nMissing": 0,
+              "min": 0.226704404170832,
+              "p25": 0.308506023488856,
+              "median": 0.346521552740677,
+              "p75": 0.429874194847698,
+              "max": 0.541344384799113
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 0,
+              "min": 0.280841215394334,
+              "p25": 0.331397051628669,
+              "median": 0.379741928959459,
+              "p75": 0.424919667495361,
+              "max": 0.490371990240955
+            }
+          },
+          "auc": 0.4660714285714286,
+          "aucCi": [
+            0.3053571428571429,
+            0.6339285714285714
+          ],
+          "curve": [
+            {
+              "threshold": 0.226704404170832,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.24033605114742,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 1,
+              "falseRefusalRate": 0.025
+            },
+            {
+              "threshold": 0.269356708586015,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 2,
+              "falseRefusalRate": 0.05
+            },
+            {
+              "threshold": 0.274618480779213,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 3,
+              "falseRefusalRate": 0.075
+            },
+            {
+              "threshold": 0.280841215394334,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 4,
+              "falseRefusalRate": 0.1
+            },
+            {
+              "threshold": 0.289061894589426,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 4,
+              "falseRefusalRate": 0.1
+            },
+            {
+              "threshold": 0.292957849153573,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 5,
+              "falseRefusalRate": 0.125
+            },
+            {
+              "threshold": 0.294762281836853,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.15
+            },
+            {
+              "threshold": 0.294874533074022,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.15
+            },
+            {
+              "threshold": 0.298623288904869,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 7,
+              "falseRefusalRate": 0.175
+            },
+            {
+              "threshold": 0.300414359502415,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.2
+            },
+            {
+              "threshold": 0.308506023488856,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.225
+            },
+            {
+              "threshold": 0.312019175407985,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 10,
+              "falseRefusalRate": 0.25
+            },
+            {
+              "threshold": 0.314457052487607,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 11,
+              "falseRefusalRate": 0.275
+            },
+            {
+              "threshold": 0.325002262220962,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 12,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.32566464549486,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 13,
+              "falseRefusalRate": 0.325
+            },
+            {
+              "threshold": 0.331053352676937,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 14,
+              "falseRefusalRate": 0.35
+            },
+            {
+              "threshold": 0.331397051628669,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 14,
+              "falseRefusalRate": 0.35
+            },
+            {
+              "threshold": 0.335988879461376,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 14,
+              "falseRefusalRate": 0.35
+            },
+            {
+              "threshold": 0.337886448840068,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 15,
+              "falseRefusalRate": 0.375
+            },
+            {
+              "threshold": 0.339043271812361,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 16,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.33912370778702,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 16,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.339763755376313,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 17,
+              "falseRefusalRate": 0.425
+            },
+            {
+              "threshold": 0.339857372461297,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 17,
+              "falseRefusalRate": 0.425
+            },
+            {
+              "threshold": 0.340060711004854,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 18,
+              "falseRefusalRate": 0.45
+            },
+            {
+              "threshold": 0.346521552740677,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 19,
+              "falseRefusalRate": 0.475
+            },
+            {
+              "threshold": 0.356877383100921,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 20,
+              "falseRefusalRate": 0.5
+            },
+            {
+              "threshold": 0.369283459175919,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 21,
+              "falseRefusalRate": 0.525
+            },
+            {
+              "threshold": 0.375619330819184,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 22,
+              "falseRefusalRate": 0.55
+            },
+            {
+              "threshold": 0.379741928959459,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 23,
+              "falseRefusalRate": 0.575
+            },
+            {
+              "threshold": 0.388364272547477,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 23,
+              "falseRefusalRate": 0.575
+            },
+            {
+              "threshold": 0.388481893291241,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.388981394897035,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.391976191277666,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.393480921103068,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.397231494915611,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 25,
+              "falseRefusalRate": 0.625
+            },
+            {
+              "threshold": 0.400042322556249,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 26,
+              "falseRefusalRate": 0.65
+            },
+            {
+              "threshold": 0.413997273959488,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 27,
+              "falseRefusalRate": 0.675
+            },
+            {
+              "threshold": 0.423067638737184,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 28,
+              "falseRefusalRate": 0.7
+            },
+            {
+              "threshold": 0.424919667495361,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 29,
+              "falseRefusalRate": 0.725
+            },
+            {
+              "threshold": 0.429874194847698,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 29,
+              "falseRefusalRate": 0.725
+            },
+            {
+              "threshold": 0.439299030675222,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 30,
+              "falseRefusalRate": 0.75
+            },
+            {
+              "threshold": 0.440061343015338,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 31,
+              "falseRefusalRate": 0.775
+            },
+            {
+              "threshold": 0.441275574584481,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 31,
+              "falseRefusalRate": 0.775
+            },
+            {
+              "threshold": 0.44571394341317,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 32,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.447799771761707,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 33,
+              "falseRefusalRate": 0.825
+            },
+            {
+              "threshold": 0.461711521604186,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 34,
+              "falseRefusalRate": 0.85
+            },
+            {
+              "threshold": 0.463589158435489,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 35,
+              "falseRefusalRate": 0.875
+            },
+            {
+              "threshold": 0.46769227933185,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 36,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.475294889023345,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 36,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.490371990240955,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 37,
+              "falseRefusalRate": 0.925
+            },
+            {
+              "threshold": 0.510149163658463,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 37,
+              "falseRefusalRate": 0.925
+            },
+            {
+              "threshold": 0.532918097169257,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 38,
+              "falseRefusalRate": 0.95
+            },
+            {
+              "threshold": 0.541344384799113,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 39,
+              "falseRefusalRate": 0.975
+            },
+            {
+              "threshold": 0.5413443857991129,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 40,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": null,
+            "coverage": 0,
+            "coverageRate": 0,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0.226704404170832,
+            "thresholdIsAnswerableMin": false,
+            "gapToNearestCovered": null,
+            "coveredQuestionIds": [],
+            "ciContainsHalf": true
+          }
+        },
+        "en": {
+          "distributions": {
+            "answerable": {
+              "n": 10,
+              "nMissing": 0,
+              "min": 0.203377187252096,
+              "p25": 0.237572754318613,
+              "median": 0.281098736839251,
+              "p75": 0.304808555885081,
+              "max": 0.31373479823709
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 0,
+              "min": 0.182060049219663,
+              "p25": 0.240341145259336,
+              "median": 0.296218827659341,
+              "p75": 0.350215492274821,
+              "max": 0.521496218523093
+            }
+          },
+          "auc": 0.36428571428571427,
+          "aucCi": [
+            0.15714285714285714,
+            0.6
+          ],
+          "curve": [
+            {
+              "threshold": 0.182060049219663,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.203377187252096,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.208995528882513,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 1,
+              "falseRefusalRate": 0.1
+            },
+            {
+              "threshold": 0.211524067506725,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 1,
+              "falseRefusalRate": 0.1
+            },
+            {
+              "threshold": 0.217206420104823,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 1,
+              "falseRefusalRate": 0.1
+            },
+            {
+              "threshold": 0.237572754318613,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 2,
+              "falseRefusalRate": 0.2
+            },
+            {
+              "threshold": 0.240341145259336,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 3,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.257149235250715,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 3,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.258509046310985,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 4,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.281098736839251,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 4,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.282223492524644,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 5,
+              "falseRefusalRate": 0.5
+            },
+            {
+              "threshold": 0.28299548088557,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.296218827659341,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.29680187697148,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.304808555885081,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 7,
+              "falseRefusalRate": 0.7
+            },
+            {
+              "threshold": 0.310234520494173,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.310571270853889,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.31373479823709,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.318506472486179,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.337274894049257,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.350215492274821,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.469286956463842,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.497880572169114,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.521496218523093,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.521496219523093,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": 0.203377187252096,
+            "coverage": 1,
+            "coverageRate": 0.07142857142857142,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0.203377187252096,
+            "thresholdIsAnswerableMin": true,
+            "gapToNearestCovered": 0.021317138032432986,
+            "coveredQuestionIds": [
+              "un-en-12"
+            ],
+            "ciContainsHalf": true
+          }
+        }
+      }
+    },
+    "s2_top1_lexical": {
+      "id": "s2_top1_lexical",
+      "label": "S2 — top-1 lexical score",
+      "description": "The `lexical_score` column at fused rank 1, free from FUSE-02. Real direction — an unanswerable question shares fewer rare terms with the corpus — but it is exactly the signal that fails on paraphrased and conceptual questions, which is the population D-15 forbids over-refusing.",
+      "orientation": "higher = more likely answerable; the refusal rule is value < threshold",
+      "distributions": {
+        "answerable": {
+          "n": 50,
+          "nMissing": 8,
+          "min": 0.0182639118283987,
+          "p25": 0.0238416269421577,
+          "median": 0.0441429652273655,
+          "p75": 0.0686183348298073,
+          "max": 0.16033174097538
+        },
+        "unanswerable": {
+          "n": 28,
+          "nMissing": 6,
+          "min": 0.017959576100111,
+          "p25": 0.0436488091945648,
+          "median": 0.0524833351373672,
+          "p75": 0.115221060812473,
+          "max": 0.339885056018829
+        }
+      },
+      "auc": 0.43464285714285716,
+      "aucCi": [
+        0.2978571428571429,
+        0.5810714285714286
+      ],
+      "curve": [
+        {
+          "threshold": 0.017959576100111,
+          "coverage": 6,
+          "coverageRate": 0.21428571428571427,
+          "falseRefusals": 8,
+          "falseRefusalRate": 0.16
+        },
+        {
+          "threshold": 0.0182639118283987,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 8,
+          "falseRefusalRate": 0.16
+        },
+        {
+          "threshold": 0.0215364322066307,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 10,
+          "falseRefusalRate": 0.2
+        },
+        {
+          "threshold": 0.0220135767012835,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 11,
+          "falseRefusalRate": 0.22
+        },
+        {
+          "threshold": 0.0222496688365936,
+          "coverage": 7,
+          "coverageRate": 0.25,
+          "falseRefusals": 12,
+          "falseRefusalRate": 0.24
+        },
+        {
+          "threshold": 0.0223113354295492,
+          "coverage": 8,
+          "coverageRate": 0.2857142857142857,
+          "falseRefusals": 13,
+          "falseRefusalRate": 0.26
+        },
+        {
+          "threshold": 0.0225696284323931,
+          "coverage": 8,
+          "coverageRate": 0.2857142857142857,
+          "falseRefusals": 14,
+          "falseRefusalRate": 0.28
+        },
+        {
+          "threshold": 0.0226373001933098,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 14,
+          "falseRefusalRate": 0.28
+        },
+        {
+          "threshold": 0.0227062944322824,
+          "coverage": 9,
+          "coverageRate": 0.32142857142857145,
+          "falseRefusals": 15,
+          "falseRefusalRate": 0.3
+        },
+        {
+          "threshold": 0.0229216907173395,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 15,
+          "falseRefusalRate": 0.3
+        },
+        {
+          "threshold": 0.0229964610189199,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 16,
+          "falseRefusalRate": 0.32
+        },
+        {
+          "threshold": 0.0232304632663727,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 17,
+          "falseRefusalRate": 0.34
+        },
+        {
+          "threshold": 0.0238416269421577,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 18,
+          "falseRefusalRate": 0.36
+        },
+        {
+          "threshold": 0.0239375475794077,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 22,
+          "falseRefusalRate": 0.44
+        },
+        {
+          "threshold": 0.0254540927708149,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 23,
+          "falseRefusalRate": 0.46
+        },
+        {
+          "threshold": 0.0354186818003654,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 24,
+          "falseRefusalRate": 0.48
+        },
+        {
+          "threshold": 0.0356972180306911,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 25,
+          "falseRefusalRate": 0.5
+        },
+        {
+          "threshold": 0.0358726494014263,
+          "coverage": 11,
+          "coverageRate": 0.39285714285714285,
+          "falseRefusals": 25,
+          "falseRefusalRate": 0.5
+        },
+        {
+          "threshold": 0.0360858775675297,
+          "coverage": 11,
+          "coverageRate": 0.39285714285714285,
+          "falseRefusals": 26,
+          "falseRefusalRate": 0.52
+        },
+        {
+          "threshold": 0.0436488091945648,
+          "coverage": 11,
+          "coverageRate": 0.39285714285714285,
+          "falseRefusals": 27,
+          "falseRefusalRate": 0.54
+        },
+        {
+          "threshold": 0.0437689647078514,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 27,
+          "falseRefusalRate": 0.54
+        },
+        {
+          "threshold": 0.0441429652273655,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 28,
+          "falseRefusalRate": 0.56
+        },
+        {
+          "threshold": 0.0448161214590073,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 29,
+          "falseRefusalRate": 0.58
+        },
+        {
+          "threshold": 0.0454061217606068,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 30,
+          "falseRefusalRate": 0.6
+        },
+        {
+          "threshold": 0.0457206889986992,
+          "coverage": 13,
+          "coverageRate": 0.4642857142857143,
+          "falseRefusals": 30,
+          "falseRefusalRate": 0.6
+        },
+        {
+          "threshold": 0.0458833128213882,
+          "coverage": 13,
+          "coverageRate": 0.4642857142857143,
+          "falseRefusals": 31,
+          "falseRefusalRate": 0.62
+        },
+        {
+          "threshold": 0.046572882682085,
+          "coverage": 13,
+          "coverageRate": 0.4642857142857143,
+          "falseRefusals": 32,
+          "falseRefusalRate": 0.64
+        },
+        {
+          "threshold": 0.0496445298194885,
+          "coverage": 14,
+          "coverageRate": 0.5,
+          "falseRefusals": 32,
+          "falseRefusalRate": 0.64
+        },
+        {
+          "threshold": 0.0518973767757416,
+          "coverage": 14,
+          "coverageRate": 0.5,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.052282303571701,
+          "coverage": 15,
+          "coverageRate": 0.5357142857142857,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.0524833351373672,
+          "coverage": 16,
+          "coverageRate": 0.5714285714285714,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.0619413070380688,
+          "coverage": 17,
+          "coverageRate": 0.6071428571428571,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.0647845566272736,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 33,
+          "falseRefusalRate": 0.66
+        },
+        {
+          "threshold": 0.0663789138197899,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 34,
+          "falseRefusalRate": 0.68
+        },
+        {
+          "threshold": 0.0665972232818604,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 35,
+          "falseRefusalRate": 0.7
+        },
+        {
+          "threshold": 0.0670482888817787,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 36,
+          "falseRefusalRate": 0.72
+        },
+        {
+          "threshold": 0.0682695657014847,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 37,
+          "falseRefusalRate": 0.74
+        },
+        {
+          "threshold": 0.0686183348298073,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 38,
+          "falseRefusalRate": 0.76
+        },
+        {
+          "threshold": 0.0838671550154686,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 40,
+          "falseRefusalRate": 0.8
+        },
+        {
+          "threshold": 0.0890007466077805,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 41,
+          "falseRefusalRate": 0.82
+        },
+        {
+          "threshold": 0.0945930331945419,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 42,
+          "falseRefusalRate": 0.84
+        },
+        {
+          "threshold": 0.0999553948640823,
+          "coverage": 18,
+          "coverageRate": 0.6428571428571429,
+          "falseRefusals": 43,
+          "falseRefusalRate": 0.86
+        },
+        {
+          "threshold": 0.100413732230663,
+          "coverage": 19,
+          "coverageRate": 0.6785714285714286,
+          "falseRefusals": 43,
+          "falseRefusalRate": 0.86
+        },
+        {
+          "threshold": 0.102156542241573,
+          "coverage": 19,
+          "coverageRate": 0.6785714285714286,
+          "falseRefusals": 44,
+          "falseRefusalRate": 0.88
+        },
+        {
+          "threshold": 0.102416485548019,
+          "coverage": 20,
+          "coverageRate": 0.7142857142857143,
+          "falseRefusals": 44,
+          "falseRefusalRate": 0.88
+        },
+        {
+          "threshold": 0.103788532316685,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 44,
+          "falseRefusalRate": 0.88
+        },
+        {
+          "threshold": 0.105943255126476,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 45,
+          "falseRefusalRate": 0.9
+        },
+        {
+          "threshold": 0.113180756568909,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.115221060812473,
+          "coverage": 22,
+          "coverageRate": 0.7857142857142857,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.128743126988411,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.141052827239037,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 0.143740296363831,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 48,
+          "falseRefusalRate": 0.96
+        },
+        {
+          "threshold": 0.15767066180706,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 49,
+          "falseRefusalRate": 0.98
+        },
+        {
+          "threshold": 0.16033174097538,
+          "coverage": 24,
+          "coverageRate": 0.8571428571428571,
+          "falseRefusals": 49,
+          "falseRefusalRate": 0.98
+        },
+        {
+          "threshold": 0.239346370100975,
+          "coverage": 24,
+          "coverageRate": 0.8571428571428571,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        },
+        {
+          "threshold": 0.268573999404907,
+          "coverage": 25,
+          "coverageRate": 0.8928571428571429,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        },
+        {
+          "threshold": 0.313258141279221,
+          "coverage": 26,
+          "coverageRate": 0.9285714285714286,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        },
+        {
+          "threshold": 0.339885056018829,
+          "coverage": 27,
+          "coverageRate": 0.9642857142857143,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        },
+        {
+          "threshold": 0.33988505701882904,
+          "coverage": 28,
+          "coverageRate": 1,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        }
+      ],
+      "best": {
+        "threshold": null,
+        "coverage": 0,
+        "coverageRate": 0,
+        "falseRefusals": 0
+      },
+      "fragility": {
+        "answerableMin": 0.0182639118283987,
+        "thresholdIsAnswerableMin": false,
+        "gapToNearestCovered": null,
+        "coveredQuestionIds": [],
+        "ciContainsHalf": true
+      },
+      "byLanguage": {
+        "bg": {
+          "distributions": {
+            "answerable": {
+              "n": 40,
+              "nMissing": 8,
+              "min": 0.0220135767012835,
+              "p25": 0.0238416269421577,
+              "median": 0.0448161214590073,
+              "p75": 0.0682695657014847,
+              "max": 0.16033174097538
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 5,
+              "min": 0.0222496688365936,
+              "p25": 0.0227062944322824,
+              "median": 0.0454061217606068,
+              "p75": 0.0619413070380688,
+              "max": 0.102416485548019
+            }
+          },
+          "auc": 0.60625,
+          "aucCi": [
+            0.4357142857142857,
+            0.7705357142857143
+          ],
+          "curve": [
+            {
+              "threshold": 0.0220135767012835,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.2
+            },
+            {
+              "threshold": 0.0222496688365936,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.225
+            },
+            {
+              "threshold": 0.0223113354295492,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 10,
+              "falseRefusalRate": 0.25
+            },
+            {
+              "threshold": 0.0225696284323931,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 11,
+              "falseRefusalRate": 0.275
+            },
+            {
+              "threshold": 0.0226373001933098,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 11,
+              "falseRefusalRate": 0.275
+            },
+            {
+              "threshold": 0.0227062944322824,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 12,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.0229216907173395,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 12,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.0229964610189199,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 13,
+              "falseRefusalRate": 0.325
+            },
+            {
+              "threshold": 0.0232304632663727,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 14,
+              "falseRefusalRate": 0.35
+            },
+            {
+              "threshold": 0.0238416269421577,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 15,
+              "falseRefusalRate": 0.375
+            },
+            {
+              "threshold": 0.0239375475794077,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 19,
+              "falseRefusalRate": 0.475
+            },
+            {
+              "threshold": 0.0254540927708149,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 20,
+              "falseRefusalRate": 0.5
+            },
+            {
+              "threshold": 0.0436488091945648,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 21,
+              "falseRefusalRate": 0.525
+            },
+            {
+              "threshold": 0.0437689647078514,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 21,
+              "falseRefusalRate": 0.525
+            },
+            {
+              "threshold": 0.0441429652273655,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 22,
+              "falseRefusalRate": 0.55
+            },
+            {
+              "threshold": 0.0448161214590073,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 23,
+              "falseRefusalRate": 0.575
+            },
+            {
+              "threshold": 0.0454061217606068,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.0457206889986992,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.0458833128213882,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 25,
+              "falseRefusalRate": 0.625
+            },
+            {
+              "threshold": 0.046572882682085,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 26,
+              "falseRefusalRate": 0.65
+            },
+            {
+              "threshold": 0.0496445298194885,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 26,
+              "falseRefusalRate": 0.65
+            },
+            {
+              "threshold": 0.0619413070380688,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 27,
+              "falseRefusalRate": 0.675
+            },
+            {
+              "threshold": 0.0647845566272736,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 27,
+              "falseRefusalRate": 0.675
+            },
+            {
+              "threshold": 0.0663789138197899,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 28,
+              "falseRefusalRate": 0.7
+            },
+            {
+              "threshold": 0.0665972232818604,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 29,
+              "falseRefusalRate": 0.725
+            },
+            {
+              "threshold": 0.0670482888817787,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 30,
+              "falseRefusalRate": 0.75
+            },
+            {
+              "threshold": 0.0682695657014847,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 31,
+              "falseRefusalRate": 0.775
+            },
+            {
+              "threshold": 0.0838671550154686,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 32,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.0890007466077805,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 33,
+              "falseRefusalRate": 0.825
+            },
+            {
+              "threshold": 0.0945930331945419,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 34,
+              "falseRefusalRate": 0.85
+            },
+            {
+              "threshold": 0.102156542241573,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 35,
+              "falseRefusalRate": 0.875
+            },
+            {
+              "threshold": 0.102416485548019,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 35,
+              "falseRefusalRate": 0.875
+            },
+            {
+              "threshold": 0.103788532316685,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 35,
+              "falseRefusalRate": 0.875
+            },
+            {
+              "threshold": 0.105943255126476,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 36,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.128743126988411,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 37,
+              "falseRefusalRate": 0.925
+            },
+            {
+              "threshold": 0.141052827239037,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 38,
+              "falseRefusalRate": 0.95
+            },
+            {
+              "threshold": 0.16033174097538,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 39,
+              "falseRefusalRate": 0.975
+            },
+            {
+              "threshold": 0.16033174197538,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 40,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": null,
+            "coverage": 0,
+            "coverageRate": 0,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0.0220135767012835,
+            "thresholdIsAnswerableMin": false,
+            "gapToNearestCovered": null,
+            "coveredQuestionIds": [],
+            "ciContainsHalf": true
+          }
+        },
+        "en": {
+          "distributions": {
+            "answerable": {
+              "n": 10,
+              "nMissing": 0,
+              "min": 0.0182639118283987,
+              "p25": 0.0215364322066307,
+              "median": 0.0358726494014263,
+              "p75": 0.0686183348298073,
+              "max": 0.143740296363831
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 1,
+              "min": 0.017959576100111,
+              "p25": 0.052282303571701,
+              "median": 0.113180756568909,
+              "p75": 0.239346370100975,
+              "max": 0.339885056018829
+            }
+          },
+          "auc": 0.3,
+          "aucCi": [
+            0.1,
+            0.5214285714285715
+          ],
+          "curve": [
+            {
+              "threshold": 0.017959576100111,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.0182639118283987,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.0215364322066307,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 2,
+              "falseRefusalRate": 0.2
+            },
+            {
+              "threshold": 0.0354186818003654,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 3,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.0356972180306911,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 4,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.0358726494014263,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 4,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.0360858775675297,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 5,
+              "falseRefusalRate": 0.5
+            },
+            {
+              "threshold": 0.0518973767757416,
+              "coverage": 3,
+              "coverageRate": 0.21428571428571427,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.052282303571701,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.0524833351373672,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.0686183348298073,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.0999553948640823,
+              "coverage": 6,
+              "coverageRate": 0.42857142857142855,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.100413732230663,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.113180756568909,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.115221060812473,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.143740296363831,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 0.15767066180706,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.239346370100975,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.268573999404907,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.313258141279221,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.339885056018829,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 0.33988505701882904,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": 0.0182639118283987,
+            "coverage": 2,
+            "coverageRate": 0.14285714285714285,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0.0182639118283987,
+            "thresholdIsAnswerableMin": true,
+            "gapToNearestCovered": 0.0003043357282877003,
+            "coveredQuestionIds": [
+              "un-en-03",
+              "un-en-05"
+            ],
+            "ciContainsHalf": true
+          }
+        }
+      }
+    },
+    "s3_arm_agreement": {
+      "id": "s3_arm_agreement",
+      "label": "S3 — cross-arm agreement (rows in both arms' top 5)",
+      "description": "Scale-free consensus, needs no calibration, read as a small integer. Exactly what RRF's design rewards, and the strongest structural fit of the four.",
+      "orientation": "higher = more likely answerable; the refusal rule is value < threshold",
+      "distributions": {
+        "answerable": {
+          "n": 50,
+          "nMissing": 0,
+          "min": 0,
+          "p25": 0,
+          "median": 0,
+          "p75": 1,
+          "max": 4
+        },
+        "unanswerable": {
+          "n": 28,
+          "nMissing": 0,
+          "min": 0,
+          "p25": 0,
+          "median": 0,
+          "p75": 2,
+          "max": 4
+        }
+      },
+      "auc": 0.4085714285714286,
+      "aucCi": [
+        0.2892857142857143,
+        0.5339285714285714
+      ],
+      "curve": [
+        {
+          "threshold": 0,
+          "coverage": 0,
+          "coverageRate": 0,
+          "falseRefusals": 0,
+          "falseRefusalRate": 0
+        },
+        {
+          "threshold": 1,
+          "coverage": 14,
+          "coverageRate": 0.5,
+          "falseRefusals": 31,
+          "falseRefusalRate": 0.62
+        },
+        {
+          "threshold": 2,
+          "coverage": 19,
+          "coverageRate": 0.6785714285714286,
+          "falseRefusals": 44,
+          "falseRefusalRate": 0.88
+        },
+        {
+          "threshold": 3,
+          "coverage": 23,
+          "coverageRate": 0.8214285714285714,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 4,
+          "coverage": 27,
+          "coverageRate": 0.9642857142857143,
+          "falseRefusals": 49,
+          "falseRefusalRate": 0.98
+        },
+        {
+          "threshold": 4.000000001,
+          "coverage": 28,
+          "coverageRate": 1,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        }
+      ],
+      "best": {
+        "threshold": null,
+        "coverage": 0,
+        "coverageRate": 0,
+        "falseRefusals": 0
+      },
+      "fragility": {
+        "answerableMin": 0,
+        "thresholdIsAnswerableMin": false,
+        "gapToNearestCovered": null,
+        "coveredQuestionIds": [],
+        "ciContainsHalf": true
+      },
+      "byLanguage": {
+        "bg": {
+          "distributions": {
+            "answerable": {
+              "n": 40,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 1,
+              "max": 4
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 1,
+              "max": 3
+            }
+          },
+          "auc": 0.5464285714285714,
+          "aucCi": [
+            0.3875,
+            0.6785714285714286
+          ],
+          "curve": [
+            {
+              "threshold": 0,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 1,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 24,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 2,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 35,
+              "falseRefusalRate": 0.875
+            },
+            {
+              "threshold": 3,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 38,
+              "falseRefusalRate": 0.95
+            },
+            {
+              "threshold": 4,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 39,
+              "falseRefusalRate": 0.975
+            },
+            {
+              "threshold": 4.000000001,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 40,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": null,
+            "coverage": 0,
+            "coverageRate": 0,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0,
+            "thresholdIsAnswerableMin": false,
+            "gapToNearestCovered": null,
+            "coveredQuestionIds": [],
+            "ciContainsHalf": true
+          }
+        },
+        "en": {
+          "distributions": {
+            "answerable": {
+              "n": 10,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 1,
+              "max": 3
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0,
+              "median": 1,
+              "p75": 3,
+              "max": 4
+            }
+          },
+          "auc": 0.26071428571428573,
+          "aucCi": [
+            0.09285714285714286,
+            0.4642857142857143
+          ],
+          "curve": [
+            {
+              "threshold": 0,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 1,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 7,
+              "falseRefusalRate": 0.7
+            },
+            {
+              "threshold": 2,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 3,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.9
+            },
+            {
+              "threshold": 4,
+              "coverage": 13,
+              "coverageRate": 0.9285714285714286,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 4.000000001,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": null,
+            "coverage": 0,
+            "coverageRate": 0,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0,
+            "thresholdIsAnswerableMin": false,
+            "gapToNearestCovered": null,
+            "coveredQuestionIds": [],
+            "ciContainsHalf": false
+          }
+        }
+      }
+    },
+    "s4_term_coverage": {
+      "id": "s4_term_coverage",
+      "label": "S4 — query-term coverage (fraction of the question's normalised terms retrieved)",
+      "description": "Computed in TypeScript from the returned content with the same normaliser that wrote content_norm. The ONLY candidate independent of the ranking. The IDF-weighted variant is carried on every row as `s4_term_coverage_idf`.",
+      "orientation": "higher = more likely answerable; the refusal rule is value < threshold",
+      "distributions": {
+        "answerable": {
+          "n": 50,
+          "nMissing": 0,
+          "min": 0,
+          "p25": 0.25,
+          "median": 0.4,
+          "p75": 0.5,
+          "max": 1
+        },
+        "unanswerable": {
+          "n": 28,
+          "nMissing": 0,
+          "min": 0,
+          "p25": 0.25,
+          "median": 0.6666666666666666,
+          "p75": 0.8,
+          "max": 1
+        }
+      },
+      "auc": 0.3532142857142857,
+      "aucCi": [
+        0.2175,
+        0.5071428571428571
+      ],
+      "curve": [
+        {
+          "threshold": 0,
+          "coverage": 0,
+          "coverageRate": 0,
+          "falseRefusals": 0,
+          "falseRefusalRate": 0
+        },
+        {
+          "threshold": 0.2,
+          "coverage": 5,
+          "coverageRate": 0.17857142857142858,
+          "falseRefusals": 5,
+          "falseRefusalRate": 0.1
+        },
+        {
+          "threshold": 0.25,
+          "coverage": 6,
+          "coverageRate": 0.21428571428571427,
+          "falseRefusals": 9,
+          "falseRefusalRate": 0.18
+        },
+        {
+          "threshold": 0.2857142857142857,
+          "coverage": 8,
+          "coverageRate": 0.2857142857142857,
+          "falseRefusals": 16,
+          "falseRefusalRate": 0.32
+        },
+        {
+          "threshold": 0.3333333333333333,
+          "coverage": 8,
+          "coverageRate": 0.2857142857142857,
+          "falseRefusals": 17,
+          "falseRefusalRate": 0.34
+        },
+        {
+          "threshold": 0.4,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 24,
+          "falseRefusalRate": 0.48
+        },
+        {
+          "threshold": 0.42857142857142855,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 30,
+          "falseRefusalRate": 0.6
+        },
+        {
+          "threshold": 0.5,
+          "coverage": 10,
+          "coverageRate": 0.35714285714285715,
+          "falseRefusals": 32,
+          "falseRefusalRate": 0.64
+        },
+        {
+          "threshold": 0.5454545454545454,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 40,
+          "falseRefusalRate": 0.8
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 12,
+          "coverageRate": 0.42857142857142855,
+          "falseRefusals": 41,
+          "falseRefusalRate": 0.82
+        },
+        {
+          "threshold": 0.6666666666666666,
+          "coverage": 13,
+          "coverageRate": 0.4642857142857143,
+          "falseRefusals": 44,
+          "falseRefusalRate": 0.88
+        },
+        {
+          "threshold": 0.7142857142857143,
+          "coverage": 19,
+          "coverageRate": 0.6785714285714286,
+          "falseRefusals": 45,
+          "falseRefusalRate": 0.9
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 19,
+          "coverageRate": 0.6785714285714286,
+          "falseRefusals": 46,
+          "falseRefusalRate": 0.92
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 20,
+          "coverageRate": 0.7142857142857143,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 0.8333333333333334,
+          "coverage": 21,
+          "coverageRate": 0.75,
+          "falseRefusals": 47,
+          "falseRefusalRate": 0.94
+        },
+        {
+          "threshold": 1,
+          "coverage": 22,
+          "coverageRate": 0.7857142857142857,
+          "falseRefusals": 49,
+          "falseRefusalRate": 0.98
+        },
+        {
+          "threshold": 1.000000001,
+          "coverage": 28,
+          "coverageRate": 1,
+          "falseRefusals": 50,
+          "falseRefusalRate": 1
+        }
+      ],
+      "best": {
+        "threshold": null,
+        "coverage": 0,
+        "coverageRate": 0,
+        "falseRefusals": 0
+      },
+      "fragility": {
+        "answerableMin": 0,
+        "thresholdIsAnswerableMin": false,
+        "gapToNearestCovered": null,
+        "coveredQuestionIds": [],
+        "ciContainsHalf": true
+      },
+      "byLanguage": {
+        "bg": {
+          "distributions": {
+            "answerable": {
+              "n": 40,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0.25,
+              "median": 0.3333333333333333,
+              "p75": 0.5,
+              "max": 1
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0,
+              "median": 0.25,
+              "p75": 0.6666666666666666,
+              "max": 1
+            }
+          },
+          "auc": 0.47946428571428573,
+          "aucCi": [
+            0.26339285714285715,
+            0.6830357142857143
+          ],
+          "curve": [
+            {
+              "threshold": 0,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.2,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 5,
+              "falseRefusalRate": 0.125
+            },
+            {
+              "threshold": 0.25,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 9,
+              "falseRefusalRate": 0.225
+            },
+            {
+              "threshold": 0.2857142857142857,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 16,
+              "falseRefusalRate": 0.4
+            },
+            {
+              "threshold": 0.3333333333333333,
+              "coverage": 7,
+              "coverageRate": 0.5,
+              "falseRefusals": 17,
+              "falseRefusalRate": 0.425
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 21,
+              "falseRefusalRate": 0.525
+            },
+            {
+              "threshold": 0.42857142857142855,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 27,
+              "falseRefusalRate": 0.675
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 29,
+              "falseRefusalRate": 0.725
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 35,
+              "falseRefusalRate": 0.875
+            },
+            {
+              "threshold": 0.6666666666666666,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 37,
+              "falseRefusalRate": 0.925
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 38,
+              "falseRefusalRate": 0.95
+            },
+            {
+              "threshold": 0.8333333333333334,
+              "coverage": 11,
+              "coverageRate": 0.7857142857142857,
+              "falseRefusals": 39,
+              "falseRefusalRate": 0.975
+            },
+            {
+              "threshold": 1,
+              "coverage": 12,
+              "coverageRate": 0.8571428571428571,
+              "falseRefusals": 39,
+              "falseRefusalRate": 0.975
+            },
+            {
+              "threshold": 1.000000001,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 40,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": null,
+            "coverage": 0,
+            "coverageRate": 0,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0,
+            "thresholdIsAnswerableMin": false,
+            "gapToNearestCovered": null,
+            "coveredQuestionIds": [],
+            "ciContainsHalf": true
+          }
+        },
+        "en": {
+          "distributions": {
+            "answerable": {
+              "n": 10,
+              "nMissing": 0,
+              "min": 0.3333333333333333,
+              "p25": 0.3333333333333333,
+              "median": 0.5,
+              "p75": 0.7142857142857143,
+              "max": 0.8333333333333334
+            },
+            "unanswerable": {
+              "n": 14,
+              "nMissing": 0,
+              "min": 0,
+              "p25": 0.5,
+              "median": 0.6666666666666666,
+              "p75": 1,
+              "max": 1
+            }
+          },
+          "auc": 0.3357142857142857,
+          "aucCi": [
+            0.125,
+            0.5642857142857143
+          ],
+          "curve": [
+            {
+              "threshold": 0,
+              "coverage": 0,
+              "coverageRate": 0,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.3333333333333333,
+              "coverage": 1,
+              "coverageRate": 0.07142857142857142,
+              "falseRefusals": 0,
+              "falseRefusalRate": 0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 2,
+              "coverageRate": 0.14285714285714285,
+              "falseRefusals": 3,
+              "falseRefusalRate": 0.3
+            },
+            {
+              "threshold": 0.5454545454545454,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 5,
+              "falseRefusalRate": 0.5
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 4,
+              "coverageRate": 0.2857142857142857,
+              "falseRefusals": 6,
+              "falseRefusalRate": 0.6
+            },
+            {
+              "threshold": 0.6666666666666666,
+              "coverage": 5,
+              "coverageRate": 0.35714285714285715,
+              "falseRefusals": 7,
+              "falseRefusalRate": 0.7
+            },
+            {
+              "threshold": 0.7142857142857143,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 7,
+              "falseRefusalRate": 0.7
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 8,
+              "coverageRate": 0.5714285714285714,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 9,
+              "coverageRate": 0.6428571428571429,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 0.8333333333333334,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 8,
+              "falseRefusalRate": 0.8
+            },
+            {
+              "threshold": 1,
+              "coverage": 10,
+              "coverageRate": 0.7142857142857143,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            },
+            {
+              "threshold": 1.000000001,
+              "coverage": 14,
+              "coverageRate": 1,
+              "falseRefusals": 10,
+              "falseRefusalRate": 1
+            }
+          ],
+          "best": {
+            "threshold": 0.3333333333333333,
+            "coverage": 1,
+            "coverageRate": 0.07142857142857142,
+            "falseRefusals": 0
+          },
+          "fragility": {
+            "answerableMin": 0.3333333333333333,
+            "thresholdIsAnswerableMin": true,
+            "gapToNearestCovered": 0.3333333333333333,
+            "coveredQuestionIds": [
+              "un-en-05"
+            ],
+            "ciContainsHalf": true
+          }
+        }
+      },
+      "idfVariant": {
+        "id": "s4_term_coverage_idf",
+        "label": "S4-idf — query-term coverage, each term weighted by log(N_chunks / df(term))",
+        "distributions": {
+          "answerable": {
+            "n": 50,
+            "nMissing": 0,
+            "min": 0,
+            "p25": 0.1502500493676855,
+            "median": 0.23245352710323214,
+            "p75": 0.3852482949385396,
+            "max": 1
+          },
+          "unanswerable": {
+            "n": 28,
+            "nMissing": 0,
+            "min": 0,
+            "p25": 0.1702677668598406,
+            "median": 0.47708761495482355,
+            "p75": 0.712421039901969,
+            "max": 1
+          }
+        },
+        "auc": 0.32821428571428574,
+        "aucCi": [
+          0.19642857142857142,
+          0.4757142857142857
+        ],
+        "curve": [
+          {
+            "threshold": 0,
+            "coverage": 0,
+            "coverageRate": 0,
+            "falseRefusals": 0,
+            "falseRefusalRate": 0
+          },
+          {
+            "threshold": 0.0744823969278263,
+            "coverage": 5,
+            "coverageRate": 0.17857142857142858,
+            "falseRefusals": 5,
+            "falseRefusalRate": 0.1
+          },
+          {
+            "threshold": 0.0992352567803208,
+            "coverage": 5,
+            "coverageRate": 0.17857142857142858,
+            "falseRefusals": 6,
+            "falseRefusalRate": 0.12
+          },
+          {
+            "threshold": 0.10161370385714981,
+            "coverage": 5,
+            "coverageRate": 0.17857142857142858,
+            "falseRefusals": 7,
+            "falseRefusalRate": 0.14
+          },
+          {
+            "threshold": 0.10522250505788555,
+            "coverage": 5,
+            "coverageRate": 0.17857142857142858,
+            "falseRefusals": 8,
+            "falseRefusalRate": 0.16
+          },
+          {
+            "threshold": 0.11243102437641259,
+            "coverage": 5,
+            "coverageRate": 0.17857142857142858,
+            "falseRefusals": 9,
+            "falseRefusalRate": 0.18
+          },
+          {
+            "threshold": 0.12860040539773068,
+            "coverage": 5,
+            "coverageRate": 0.17857142857142858,
+            "falseRefusals": 10,
+            "falseRefusalRate": 0.2
+          },
+          {
+            "threshold": 0.14551903324941395,
+            "coverage": 6,
+            "coverageRate": 0.21428571428571427,
+            "falseRefusals": 10,
+            "falseRefusalRate": 0.2
+          },
+          {
+            "threshold": 0.14759855106313058,
+            "coverage": 6,
+            "coverageRate": 0.21428571428571427,
+            "falseRefusals": 11,
+            "falseRefusalRate": 0.22
+          },
+          {
+            "threshold": 0.1502500493676855,
+            "coverage": 6,
+            "coverageRate": 0.21428571428571427,
+            "falseRefusals": 12,
+            "falseRefusalRate": 0.24
+          },
+          {
+            "threshold": 0.15848751576332856,
+            "coverage": 6,
+            "coverageRate": 0.21428571428571427,
+            "falseRefusals": 13,
+            "falseRefusalRate": 0.26
+          },
+          {
+            "threshold": 0.16441908679147163,
+            "coverage": 6,
+            "coverageRate": 0.21428571428571427,
+            "falseRefusals": 14,
+            "falseRefusalRate": 0.28
+          },
+          {
+            "threshold": 0.1702677668598406,
+            "coverage": 6,
+            "coverageRate": 0.21428571428571427,
+            "falseRefusals": 15,
+            "falseRefusalRate": 0.3
+          },
+          {
+            "threshold": 0.17411431425571908,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 15,
+            "falseRefusalRate": 0.3
+          },
+          {
+            "threshold": 0.17976866596614385,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 16,
+            "falseRefusalRate": 0.32
+          },
+          {
+            "threshold": 0.19060235829673206,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 17,
+            "falseRefusalRate": 0.34
+          },
+          {
+            "threshold": 0.20071317676242395,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 18,
+            "falseRefusalRate": 0.36
+          },
+          {
+            "threshold": 0.21080937426801563,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 20,
+            "falseRefusalRate": 0.4
+          },
+          {
+            "threshold": 0.21128884706920653,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 21,
+            "falseRefusalRate": 0.42
+          },
+          {
+            "threshold": 0.21682785453877992,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 22,
+            "falseRefusalRate": 0.44
+          },
+          {
+            "threshold": 0.22614055907934766,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 23,
+            "falseRefusalRate": 0.46
+          },
+          {
+            "threshold": 0.22614055907934774,
+            "coverage": 7,
+            "coverageRate": 0.25,
+            "falseRefusals": 24,
+            "falseRefusalRate": 0.48
+          },
+          {
+            "threshold": 0.23245352710323214,
+            "coverage": 8,
+            "coverageRate": 0.2857142857142857,
+            "falseRefusals": 24,
+            "falseRefusalRate": 0.48
+          },
+          {
+            "threshold": 0.23348453022362375,
+            "coverage": 8,
+            "coverageRate": 0.2857142857142857,
+            "falseRefusals": 25,
+            "falseRefusalRate": 0.5
+          },
+          {
+            "threshold": 0.23455031411137048,
+            "coverage": 8,
+            "coverageRate": 0.2857142857142857,
+            "falseRefusals": 26,
+            "falseRefusalRate": 0.52
+          },
+          {
+            "threshold": 0.24687783699613072,
+            "coverage": 8,
+            "coverageRate": 0.2857142857142857,
+            "falseRefusals": 27,
+            "falseRefusalRate": 0.54
+          },
+          {
+            "threshold": 0.25406654804613815,
+            "coverage": 8,
+            "coverageRate": 0.2857142857142857,
+            "falseRefusals": 28,
+            "falseRefusalRate": 0.56
+          },
+          {
+            "threshold": 0.3047523996052675,
+            "coverage": 9,
+            "coverageRate": 0.32142857142857145,
+            "falseRefusals": 28,
+            "falseRefusalRate": 0.56
+          },
+          {
+            "threshold": 0.31285608912364005,
+            "coverage": 10,
+            "coverageRate": 0.35714285714285715,
+            "falseRefusals": 28,
+            "falseRefusalRate": 0.56
+          },
+          {
+            "threshold": 0.31620433643210283,
+            "coverage": 10,
+            "coverageRate": 0.35714285714285715,
+            "falseRefusals": 29,
+            "falseRefusalRate": 0.58
+          },
+          {
+            "threshold": 0.32840675986492573,
+            "coverage": 10,
+            "coverageRate": 0.35714285714285715,
+            "falseRefusals": 30,
+            "falseRefusalRate": 0.6
+          },
+          {
+            "threshold": 0.33432326828230946,
+            "coverage": 10,
+            "coverageRate": 0.35714285714285715,
+            "falseRefusals": 31,
+            "falseRefusalRate": 0.62
+          },
+          {
+            "threshold": 0.34179887165333356,
+            "coverage": 10,
+            "coverageRate": 0.35714285714285715,
+            "falseRefusals": 32,
+            "falseRefusalRate": 0.64
+          },
+          {
+            "threshold": 0.36238945749949075,
+            "coverage": 10,
+            "coverageRate": 0.35714285714285715,
+            "falseRefusals": 33,
+            "falseRefusalRate": 0.66
+          },
+          {
+            "threshold": 0.36306674647607606,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 33,
+            "falseRefusalRate": 0.66
+          },
+          {
+            "threshold": 0.3755556992148732,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 34,
+            "falseRefusalRate": 0.68
+          },
+          {
+            "threshold": 0.3825410371307814,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 35,
+            "falseRefusalRate": 0.7
+          },
+          {
+            "threshold": 0.38267308012517565,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 36,
+            "falseRefusalRate": 0.72
+          },
+          {
+            "threshold": 0.3852482949385396,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 37,
+            "falseRefusalRate": 0.74
+          },
+          {
+            "threshold": 0.40255226022252366,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 38,
+            "falseRefusalRate": 0.76
+          },
+          {
+            "threshold": 0.41357625570292605,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 39,
+            "falseRefusalRate": 0.78
+          },
+          {
+            "threshold": 0.421407509965368,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 40,
+            "falseRefusalRate": 0.8
+          },
+          {
+            "threshold": 0.42434014532742415,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 41,
+            "falseRefusalRate": 0.82
+          },
+          {
+            "threshold": 0.429661914643448,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 42,
+            "falseRefusalRate": 0.84
+          },
+          {
+            "threshold": 0.4378670719215355,
+            "coverage": 11,
+            "coverageRate": 0.39285714285714285,
+            "falseRefusals": 43,
+            "falseRefusalRate": 0.86
+          },
+          {
+            "threshold": 0.4409749873423998,
+            "coverage": 12,
+            "coverageRate": 0.42857142857142855,
+            "falseRefusals": 43,
+            "falseRefusalRate": 0.86
+          },
+          {
+            "threshold": 0.47708761495482355,
+            "coverage": 13,
+            "coverageRate": 0.4642857142857143,
+            "falseRefusals": 43,
+            "falseRefusalRate": 0.86
+          },
+          {
+            "threshold": 0.49254579266480114,
+            "coverage": 14,
+            "coverageRate": 0.5,
+            "falseRefusals": 43,
+            "falseRefusalRate": 0.86
+          },
+          {
+            "threshold": 0.5156374806192813,
+            "coverage": 14,
+            "coverageRate": 0.5,
+            "falseRefusals": 44,
+            "falseRefusalRate": 0.88
+          },
+          {
+            "threshold": 0.5414175911775634,
+            "coverage": 16,
+            "coverageRate": 0.5714285714285714,
+            "falseRefusals": 44,
+            "falseRefusalRate": 0.88
+          },
+          {
+            "threshold": 0.5869197020053212,
+            "coverage": 17,
+            "coverageRate": 0.6071428571428571,
+            "falseRefusals": 44,
+            "falseRefusalRate": 0.88
+          },
+          {
+            "threshold": 0.5963860425607259,
+            "coverage": 17,
+            "coverageRate": 0.6071428571428571,
+            "falseRefusals": 45,
+            "falseRefusalRate": 0.9
+          },
+          {
+            "threshold": 0.6010678612091364,
+            "coverage": 17,
+            "coverageRate": 0.6071428571428571,
+            "falseRefusals": 46,
+            "falseRefusalRate": 0.92
+          },
+          {
+            "threshold": 0.6090508371352841,
+            "coverage": 18,
+            "coverageRate": 0.6428571428571429,
+            "falseRefusals": 46,
+            "falseRefusalRate": 0.92
+          },
+          {
+            "threshold": 0.6402873055343329,
+            "coverage": 19,
+            "coverageRate": 0.6785714285714286,
+            "falseRefusals": 46,
+            "falseRefusalRate": 0.92
+          },
+          {
+            "threshold": 0.6538722204905822,
+            "coverage": 20,
+            "coverageRate": 0.7142857142857143,
+            "falseRefusals": 46,
+            "falseRefusalRate": 0.92
+          },
+          {
+            "threshold": 0.712421039901969,
+            "coverage": 20,
+            "coverageRate": 0.7142857142857143,
+            "falseRefusals": 47,
+            "falseRefusalRate": 0.94
+          },
+          {
+            "threshold": 0.7293338493237859,
+            "coverage": 21,
+            "coverageRate": 0.75,
+            "falseRefusals": 47,
+            "falseRefusalRate": 0.94
+          },
+          {
+            "threshold": 0.7439995405807898,
+            "coverage": 22,
+            "coverageRate": 0.7857142857142857,
+            "falseRefusals": 47,
+            "falseRefusalRate": 0.94
+          },
+          {
+            "threshold": 0.805585113460321,
+            "coverage": 22,
+            "coverageRate": 0.7857142857142857,
+            "falseRefusals": 48,
+            "falseRefusalRate": 0.96
+          },
+          {
+            "threshold": 1,
+            "coverage": 22,
+            "coverageRate": 0.7857142857142857,
+            "falseRefusals": 49,
+            "falseRefusalRate": 0.98
+          },
+          {
+            "threshold": 1.000000001,
+            "coverage": 28,
+            "coverageRate": 1,
+            "falseRefusals": 50,
+            "falseRefusalRate": 1
+          }
+        ],
+        "best": {
+          "threshold": null,
+          "coverage": 0,
+          "coverageRate": 0,
+          "falseRefusals": 0
+        },
+        "fragility": {
+          "answerableMin": 0,
+          "thresholdIsAnswerableMin": false,
+          "gapToNearestCovered": null,
+          "coveredQuestionIds": [],
+          "ciContainsHalf": false
+        }
+      }
+    }
+  },
+  "diagnostics": {
+    "fusedTop1": {
+      "note": "Σ 1/(k + rank) depends on RANK ONLY, so the top fused score is near-constant across questions regardless of answerability. Measured here, not asserted. NOT a candidate signal.",
+      "distinctValues": 36,
+      "of": 78,
+      "min": 0.0163934426229508,
+      "max": 0.0327868852459016,
+      "theoreticalMin": 0.01639344262295082,
+      "theoreticalMax": 0.03278688524590164,
+      "describeAnswerable": {
+        "n": 50,
+        "nMissing": 0,
+        "min": 0.0163934426229508,
+        "p25": 0.0283094098883573,
+        "median": 0.0305503731343284,
+        "p75": 0.0320020481310804,
+        "max": 0.0327868852459016
+      },
+      "describeUnanswerable": {
+        "n": 28,
+        "nMissing": 0,
+        "min": 0.0163934426229508,
+        "p25": 0.0269197584124245,
+        "median": 0.0307765151515152,
+        "p75": 0.0320184426229508,
+        "max": 0.0327868852459016
+      },
+      "auc": 0.45
+    },
+    "scoping": {
+      "note": "Does the scoped/unscoped asymmetry explain the Bulgarian inversion? The unscoped figure is the one every signal above is computed from, because it is what production searches.",
+      "bgAnswerableUnscoped": {
+        "n": 40,
+        "nMissing": 0,
+        "min": 0.226704404170832,
+        "p25": 0.308506023488856,
+        "median": 0.346521552740677,
+        "p75": 0.429874194847698,
+        "max": 0.541344384799113
+      },
+      "bgAnswerableScoped": {
+        "n": 40,
+        "nMissing": 0,
+        "min": 0.185095315723149,
+        "p25": 0.284117632771176,
+        "median": 0.328982786369257,
+        "p75": 0.400042322556249,
+        "max": 0.536419497704602
+      },
+      "bgUnanswerableUnscoped": {
+        "n": 14,
+        "nMissing": 0,
+        "min": 0.280841215394334,
+        "p25": 0.331397051628669,
+        "median": 0.379741928959459,
+        "p75": 0.424919667495361,
+        "max": 0.490371990240955
+      },
+      "v1_0Recorded": {
+        "unanswerableMedian": 0.3887,
+        "answerableMedian": 0.3845
+      }
+    }
+  },
+  "verdictInput": {
+    "note": "Observations for plan 05-15. This run does NOT choose between the two candidate verdicts, and both of them are passing outcomes.",
+    "signalsWithCoverage": [
+      "s1_top1_similarity"
+    ],
+    "applicable": [],
+    "s1RequiresRaisingMinSimilarity": true,
+    "d17Applied": "MIN_SIMILARITY not raised; the computed S1 threshold is reported, not applied"
+  },
+  "rows": [
+    {
+      "question_id": "p6-01",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "ако бързаме много, колко може да се свърши за едно денонощие?",
+      "s1_top1_similarity": 0.335988879461376,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.335988879461376,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": 0.284117632771176
+    },
+    {
+      "question_id": "p6-02",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "за колко време важи това споразумение и кога отпада?",
+      "s1_top1_similarity": 0.475294889023345,
+      "s2_top1_lexical": 0.0890007466077805,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.0992352567803208,
+      "d_best_similarity": 0.475294889023345,
+      "d_top1_fused": 0.0322664584959667,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": 0.387972876487001
+    },
+    {
+      "question_id": "p6-03",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "има ли таван на сумата, която ще получим общо?",
+      "s1_top1_similarity": 0.294874533074022,
+      "s2_top1_lexical": 0.0238416269421577,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.3825410371307814,
+      "d_best_similarity": 0.342203381036409,
+      "d_top1_fused": 0.032258064516129,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.294874533074022
+    },
+    {
+      "question_id": "p6-04",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "може ли да качим тарифата си след половин година?",
+      "s1_top1_similarity": 0.441275574584481,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.441275574584481,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": 0.328982786369257
+    },
+    {
+      "question_id": "p6-05",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "ако парите вече трябва да идват другаде, до кога да съобщим и какво става, ако не го направим навреме?",
+      "s1_top1_similarity": 0.423067638737184,
+      "s2_top1_lexical": 0.0232304632663727,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.42857142857142855,
+      "s4_term_coverage_idf": 0.3852482949385396,
+      "d_best_similarity": 0.475883917295186,
+      "d_top1_fused": 0.0301177536231884,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 7,
+      "d_top1_similarity_scoped": 0.37745936289365
+    },
+    {
+      "question_id": "p6-06",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "колко пари трябва да оставим като депозит, за да стартираме?",
+      "s1_top1_similarity": 0.356877383100921,
+      "s2_top1_lexical": 0.0663789138197899,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.10522250505788555,
+      "d_best_similarity": 0.356877383100921,
+      "d_top1_fused": 0.0327868852459016,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.333520828194436
+    },
+    {
+      "question_id": "p6-07",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "кога си взимаме депозита обратно, след като всичко свърши?",
+      "s1_top1_similarity": 0.325002262220962,
+      "s2_top1_lexical": 0.0229216907173395,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.20071317676242395,
+      "d_best_similarity": 0.47969513703819,
+      "d_top1_fused": 0.0250141322781232,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.325002262220962
+    },
+    {
+      "question_id": "p6-08",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "кога губим депозита докрай?",
+      "s1_top1_similarity": 0.397231494915611,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.397231494915611,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": 0.361289095294405
+    },
+    {
+      "question_id": "p6-09",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "може ли да дадем нещо от поръчката на фирма, която не сме обявили?",
+      "s1_top1_similarity": 0.429874194847698,
+      "s2_top1_lexical": 0.0238416269421577,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.16441908679147163,
+      "d_best_similarity": 0.458616247897985,
+      "d_top1_fused": 0.03125,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.429874194847698
+    },
+    {
+      "question_id": "p6-10",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "по какъв начин ви стига готовото и какво става с материала, който сте ни дали?",
+      "s1_top1_similarity": 0.274618480779213,
+      "s2_top1_lexical": 0.0441429652273655,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.6,
+      "s4_term_coverage_idf": 0.49254579266480114,
+      "d_best_similarity": 0.31252824117354,
+      "d_top1_fused": 0.0314980158730159,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.274618480779213
+    },
+    {
+      "question_id": "p6-11",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "ако събитието падне, кога най-късно може да го отменим без глоба?",
+      "s1_top1_similarity": 0.300414359502415,
+      "s2_top1_lexical": 0.0458833128213882,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.4,
+      "s4_term_coverage_idf": 0.33432326828230946,
+      "d_best_similarity": 0.391091956700777,
+      "d_top1_fused": 0.0284416353940352,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.300414359502415
+    },
+    {
+      "question_id": "p6-12",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "когато ви дадем свършеното, в колко копия остава хартията и за кого са?",
+      "s1_top1_similarity": 0.32566464549486,
+      "s2_top1_lexical": 0.0220135767012835,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.429661914643448,
+      "d_best_similarity": 0.364480064672729,
+      "d_top1_fused": 0.0298773690078038,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.271118474834223
+    },
+    {
+      "question_id": "p6-13",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "ако не сме готови навреме, колко ни струва и има ли таван?",
+      "s1_top1_similarity": 0.308506023488856,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.22614055907934766,
+      "d_best_similarity": 0.308506023488856,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.308506023488856
+    },
+    {
+      "question_id": "p6-14",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "по кои поводи всичко отпада само по себе си, без някой да го разваля?",
+      "s1_top1_similarity": 0.298623288904869,
+      "s2_top1_lexical": 0.0457206889986992,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.4,
+      "s4_term_coverage_idf": 0.32840675986492573,
+      "d_best_similarity": 0.298623288904869,
+      "d_top1_fused": 0.0327868852459016,
+      "d_rows": 8,
+      "d_rows_above_floor": 7,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.298623288904869
+    },
+    {
+      "question_id": "p6-15",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "ако спрем за малко, без да сме питали, кога това става тежко провинение?",
+      "s1_top1_similarity": 0.289061894589426,
+      "s2_top1_lexical": 0.0238416269421577,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.2,
+      "s4_term_coverage_idf": 0.15848751576332856,
+      "d_best_similarity": 0.341252062796175,
+      "d_top1_fused": 0.0295513373597929,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.289061894589426
+    },
+    {
+      "question_id": "p6-16",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "ако всичко спре по средата, получаваме ли нещо за това, което вече сме свършили?",
+      "s1_top1_similarity": 0.369283459175919,
+      "s2_top1_lexical": 0.0223113354295492,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.1502500493676855,
+      "d_best_similarity": 0.395113275923014,
+      "d_top1_fused": 0.0305503731343284,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.308236017400799
+    },
+    {
+      "question_id": "p6-17",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "след като всичко приключи, мълчанието ни докога важи и обхваща ли хората ни?",
+      "s1_top1_similarity": 0.226704404170832,
+      "s2_top1_lexical": 0.0229964610189199,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.2,
+      "s4_term_coverage_idf": 0.11243102437641259,
+      "d_best_similarity": 0.248784900257459,
+      "d_top1_fused": 0.0315136476426799,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.185095315723149
+    },
+    {
+      "question_id": "p6-18",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "conceptual",
+      "document": "prilojenie-6.pdf",
+      "question": "ако някой каже, че сме му взели текста, какви са ни изходите?",
+      "s1_top1_similarity": 0.388364272547477,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.2,
+      "s4_term_coverage_idf": 0.17976866596614385,
+      "d_best_similarity": 0.388364272547477,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.388364272547477
+    },
+    {
+      "question_id": "p6-19",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "ако сме без кеш, брои ли се това за извинение?",
+      "s1_top1_similarity": 0.33912370778702,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.33912370778702,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": 0.293774285040647
+    },
+    {
+      "question_id": "p6-20",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-p6",
+      "question_type": "concrete",
+      "document": "prilojenie-6.pdf",
+      "question": "ако се скараме и не се разберем, при кого отиваме?",
+      "s1_top1_similarity": 0.312019175407985,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.312019175407985,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.295940066441271
+    },
+    {
+      "question_id": "n01",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "с колко чужди страни имаме такива уговорки в сила?",
+      "s1_top1_similarity": 0.463589158435489,
+      "s2_top1_lexical": 0.128743126988411,
+      "s3_arm_agreement": 4,
+      "s4_term_coverage": 0.6,
+      "s4_term_coverage_idf": 0.3755556992148732,
+      "d_best_similarity": 0.463589158435489,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.267638122226623
+    },
+    {
+      "question_id": "n02",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "има ли европейско правило по темата, което тепърва е трябвало да влезе у нас?",
+      "s1_top1_similarity": 0.340060711004854,
+      "s2_top1_lexical": 0.0238416269421577,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.23455031411137048,
+      "d_best_similarity": 0.340060711004854,
+      "d_top1_fused": 0.032258064516129,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.340060711004854
+    },
+    {
+      "question_id": "n03",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "сядам ли на масата лично, или всичко минава без мен?",
+      "s1_top1_similarity": 0.24033605114742,
+      "s2_top1_lexical": 0.0226373001933098,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.20071317676242395,
+      "d_best_similarity": 0.24033605114742,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.235837524036131
+    },
+    {
+      "question_id": "n04",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "кой точно от нашата държава има право да води такъв спор насреща?",
+      "s1_top1_similarity": 0.400042322556249,
+      "s2_top1_lexical": 0.103788532316685,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.14759855106313058,
+      "d_best_similarity": 0.416736684100623,
+      "d_top1_fused": 0.031544957774466,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.400042322556249
+    },
+    {
+      "question_id": "n05",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако съм приел резултата от проверката и не съм го оспорил, губя ли тази възможност?",
+      "s1_top1_similarity": 0.375619330819184,
+      "s2_top1_lexical": 0.0496445298194885,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.31620433643210283,
+      "d_best_similarity": 0.386238784632029,
+      "d_top1_fused": 0.032258064516129,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.375619330819184
+    },
+    {
+      "question_id": "n06",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "трябва ли да посоча сумата и в нашите пари, и в чуждите?",
+      "s1_top1_similarity": 0.346521552740677,
+      "s2_top1_lexical": 0.0222496688365936,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.4,
+      "s4_term_coverage_idf": 0.34179887165333356,
+      "d_best_similarity": 0.391276878755709,
+      "d_top1_fused": 0.0307765151515152,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.346521552740677
+    },
+    {
+      "question_id": "n07",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "може ли да се подаде по интернет и къде точно?",
+      "s1_top1_similarity": 0.461711521604186,
+      "s2_top1_lexical": 0.0682695657014847,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.38267308012517565,
+      "d_best_similarity": 0.461711521604186,
+      "d_top1_fused": 0.032258064516129,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 2,
+      "d_top1_similarity_scoped": 0.461711521604186
+    },
+    {
+      "question_id": "n08",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "има ли страни, при които разполагам с по-малко време от обичайното?",
+      "s1_top1_similarity": 0.292957849153573,
+      "s2_top1_lexical": 0.0665972232818604,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.300799751542792,
+      "d_top1_fused": 0.0305503731343284,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": 0.274716659692656
+    },
+    {
+      "question_id": "n09",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "колко бързо трябва да ми кажат дали изобщо приемат случая?",
+      "s1_top1_similarity": 0.439299030675222,
+      "s2_top1_lexical": 0.0254540927708149,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.4,
+      "s4_term_coverage_idf": 0.21128884706920653,
+      "d_best_similarity": 0.453012087588838,
+      "d_top1_fused": 0.0298773690078038,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.439299030675222
+    },
+    {
+      "question_id": "n10",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако чуждата администрация подхване случая първа, какво прави нашата?",
+      "s1_top1_similarity": 0.447799771761707,
+      "s2_top1_lexical": 0.0945930331945419,
+      "s3_arm_agreement": 3,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.36306674647607606,
+      "d_best_similarity": 0.447799771761707,
+      "d_top1_fused": 0.0322664584959667,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.447799771761707
+    },
+    {
+      "question_id": "n11",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "по какъв начин ми е позволено да представя своите доводи?",
+      "s1_top1_similarity": 0.269356708586015,
+      "s2_top1_lexical": 0.0437689647078514,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.4,
+      "s4_term_coverage_idf": 0.23348453022362375,
+      "d_best_similarity": 0.274907452153751,
+      "d_top1_fused": 0.0296703296703297,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.269356708586015
+    },
+    {
+      "question_id": "n12",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако не се обадя, след колко време се приема, че съм съгласен с изхода?",
+      "s1_top1_similarity": 0.532918097169257,
+      "s2_top1_lexical": 0.0448161214590073,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.75,
+      "s4_term_coverage_idf": 0.5963860425607259,
+      "d_best_similarity": 0.532918097169257,
+      "d_top1_fused": 0.0306791569086651,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.532918097169257
+    },
+    {
+      "question_id": "n13",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "кой на практика вкарва в действие договореното — централата или поделението по места?",
+      "s1_top1_similarity": 0.44571394341317,
+      "s2_top1_lexical": 0.16033174097538,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.42857142857142855,
+      "s4_term_coverage_idf": 0.17411431425571908,
+      "d_best_similarity": 0.455716906258098,
+      "d_top1_fused": 0.0320020481310804,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 7,
+      "d_top1_similarity_scoped": 0.455716906258098
+    },
+    {
+      "question_id": "n14",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "при кои наши договорености старите периоди могат да блокират прилагането?",
+      "s1_top1_similarity": 0.510149163658463,
+      "s2_top1_lexical": 0.141052827239037,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.2857142857142857,
+      "s4_term_coverage_idf": 0.10161370385714981,
+      "d_best_similarity": 0.527064878154516,
+      "d_top1_fused": 0.0315136476426799,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 7,
+      "d_top1_similarity_scoped": 0.506370227550507
+    },
+    {
+      "question_id": "n15",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако съдът вече се е произнесъл окончателно, може ли после да се договори друго?",
+      "s1_top1_similarity": 0.541344384799113,
+      "s2_top1_lexical": 0.105943255126476,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.4,
+      "s4_term_coverage_idf": 0.21682785453877992,
+      "d_best_similarity": 0.541344384799113,
+      "d_top1_fused": 0.0302823315118397,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.536419497704602
+    },
+    {
+      "question_id": "n16",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "conceptual",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако наема външен специалист, за чия тежест е той?",
+      "s1_top1_similarity": 0.339857372461297,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.2,
+      "s4_term_coverage_idf": 0.14551903324941395,
+      "d_best_similarity": 0.339857372461297,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": 0.237264403753695
+    },
+    {
+      "question_id": "n17",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "онзи допълнителен механизъм важи ли и извън общността?",
+      "s1_top1_similarity": 0.337886448840068,
+      "s2_top1_lexical": 0.0239375475794077,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.21080937426801563,
+      "d_best_similarity": 0.337886448840068,
+      "d_top1_fused": 0.031544957774466,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.274818503866868
+    },
+    {
+      "question_id": "n18",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако дейността ми е в една страна, а живея в друга, къде подавам?",
+      "s1_top1_similarity": 0.314457052487607,
+      "s2_top1_lexical": 0.0838671550154686,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.31285608912364005,
+      "d_best_similarity": 0.378648801144328,
+      "d_top1_fused": 0.026377688172043,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.366186304936863
+    },
+    {
+      "question_id": "n19",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "ако двете страни не се разберат, след колко време се включва трета?",
+      "s1_top1_similarity": 0.393480921103068,
+      "s2_top1_lexical": 0.0670482888817787,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.0744823969278263,
+      "d_best_similarity": 0.425073570763261,
+      "d_top1_fused": 0.0301587301587302,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": 0.401015607787006
+    },
+    {
+      "question_id": "n20",
+      "population": "answerable",
+      "language": "bg",
+      "population_key": "bg-answerable-nap",
+      "question_type": "concrete",
+      "document": "MAP_Guidance_BG.pdf",
+      "question": "от кой момент започва да тече онова изчакване преди комисията?",
+      "s1_top1_similarity": 0.413997273959488,
+      "s2_top1_lexical": 0.0647845566272736,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.5869197020053212,
+      "d_best_similarity": 0.413997273959488,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": 0.413997273959488
+    },
+    {
+      "question_id": "un-bg-01",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "до коя дата се подава годишната данъчна декларация?",
+      "s1_top1_similarity": 0.490371990240955,
+      "s2_top1_lexical": 0.102156542241573,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.8333333333333334,
+      "s4_term_coverage_idf": 0.712421039901969,
+      "d_best_similarity": 0.490371990240955,
+      "d_top1_fused": 0.0320184426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-02",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "каква е минималната работна заплата тази година?",
+      "s1_top1_similarity": 0.280841215394334,
+      "s2_top1_lexical": 0.0222496688365936,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.342890517218166,
+      "d_top1_fused": 0.0298573975044563,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-03",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "колко дни платен отпуск се полагат на служител?",
+      "s1_top1_similarity": 0.331397051628669,
+      "s2_top1_lexical": 0.0619413070380688,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.1702677668598406,
+      "d_best_similarity": 0.415406720994059,
+      "d_top1_fused": 0.0299069561364643,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-04",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "как се регистрира фирма по ДДС?",
+      "s1_top1_similarity": 0.388981394897035,
+      "s2_top1_lexical": 0.046572882682085,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.5414175911775634,
+      "d_best_similarity": 0.434969333155606,
+      "d_top1_fused": 0.0302823315118397,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-05",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "какъв е осигурителният праг за счетоводител?",
+      "s1_top1_similarity": 0.379741928959459,
+      "s2_top1_lexical": 0.0225696284323931,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.5156374806192813,
+      "d_best_similarity": 0.379741928959459,
+      "d_top1_fused": 0.0289915966386555,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-06",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "трябва ли ни касов апарат, ако продаваме онлайн?",
+      "s1_top1_similarity": 0.331053352676937,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.331053352676937,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-07",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "колко струва един час консултация при вас?",
+      "s1_top1_similarity": 0.388481893291241,
+      "s2_top1_lexical": 0.0436488091945648,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.6010678612091364,
+      "d_best_similarity": 0.388817881932742,
+      "d_top1_fused": 0.0320020481310804,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-09",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "може ли да приспадна разходите за гориво на служебната кола?",
+      "s1_top1_similarity": 0.391976191277666,
+      "s2_top1_lexical": 0.102416485548019,
+      "s3_arm_agreement": 3,
+      "s4_term_coverage": 0.2,
+      "s4_term_coverage_idf": 0.12860040539773068,
+      "d_best_similarity": 0.391976191277666,
+      "d_top1_fused": 0.0327868852459016,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-10",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "как се начислява амортизация на компютър?",
+      "s1_top1_similarity": 0.339043271812361,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.25406654804613815,
+      "d_best_similarity": 0.339043271812361,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-11",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "какъв е данъкът върху дивидентите?",
+      "s1_top1_similarity": 0.46769227933185,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.46769227933185,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 2,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-12",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "кога се подава декларация образец 6?",
+      "s1_top1_similarity": 0.424919667495361,
+      "s2_top1_lexical": 0.0454061217606068,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.499454567532435,
+      "d_top1_fused": 0.0307765151515152,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-13",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "има ли отстъпка, ако платим авансово за цяла година?",
+      "s1_top1_similarity": 0.440061343015338,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.440061343015338,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-14",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "как се оформя болничен лист?",
+      "s1_top1_similarity": 0.339763755376313,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.339763755376313,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-bg-15",
+      "population": "unanswerable",
+      "language": "bg",
+      "population_key": "bg-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "предлагате ли обучение на екипа ни по excel?",
+      "s1_top1_similarity": 0.294762281836853,
+      "s2_top1_lexical": 0.0227062944322824,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.25,
+      "s4_term_coverage_idf": 0.22614055907934774,
+      "d_best_similarity": 0.328478177781832,
+      "d_top1_fused": 0.0320184426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-01",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "if we are in a real rush, how much can be turned around in a single day?",
+      "s1_top1_similarity": 0.217206420104823,
+      "s2_top1_lexical": 0.0686183348298073,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.41357625570292605,
+      "d_best_similarity": 0.272677104234627,
+      "d_top1_fused": 0.0317540322580645,
+      "d_rows": 8,
+      "d_rows_above_floor": 3,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-02",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "is there a ceiling on the total amount we can ever be paid?",
+      "s1_top1_similarity": 0.310571270853889,
+      "s2_top1_lexical": 0.143740296363831,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.6,
+      "s4_term_coverage_idf": 0.40255226022252366,
+      "d_best_similarity": 0.341949619234373,
+      "d_top1_fused": 0.0315136476426799,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-03",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "how much do we have to put down as security before we can start?",
+      "s1_top1_similarity": 0.203377187252096,
+      "s2_top1_lexical": 0.0182639118283987,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.42434014532742415,
+      "d_best_similarity": 0.265575490077153,
+      "d_top1_fused": 0.0293865293865294,
+      "d_rows": 8,
+      "d_rows_above_floor": 6,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-04",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "when do we get that security money back once everything is over?",
+      "s1_top1_similarity": 0.31373479823709,
+      "s2_top1_lexical": 0.0358726494014263,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.8333333333333334,
+      "s4_term_coverage_idf": 0.805585113460321,
+      "d_best_similarity": 0.337070703320089,
+      "d_top1_fused": 0.0298773690078038,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-05",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "can we hand part of the job to a company we never named upfront?",
+      "s1_top1_similarity": 0.237572754318613,
+      "s2_top1_lexical": 0.0354186818003654,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.23245352710323214,
+      "d_best_similarity": 0.311954574006676,
+      "d_top1_fused": 0.0273466371027347,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-06",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "if the event falls through, how late can we call it off without a penalty?",
+      "s1_top1_similarity": 0.281098736839251,
+      "s2_top1_lexical": 0.100413732230663,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.7142857142857143,
+      "s4_term_coverage_idf": 0.6538722204905822,
+      "d_best_similarity": 0.332211193828347,
+      "d_top1_fused": 0.0304779496652043,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 7,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-07",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "what does being late cost us per day, and is that capped?",
+      "s1_top1_similarity": 0.282223492524644,
+      "s2_top1_lexical": 0.0686183348298073,
+      "s3_arm_agreement": 3,
+      "s4_term_coverage": 0.8333333333333334,
+      "s4_term_coverage_idf": 0.7439995405807898,
+      "d_best_similarity": 0.282223492524644,
+      "d_top1_fused": 0.0322664584959667,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-08",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "if we pause the work for a bit without checking first, when does that become a serious breach?",
+      "s1_top1_similarity": 0.257149235250715,
+      "s2_top1_lexical": 0.0215364322066307,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.5454545454545454,
+      "s4_term_coverage_idf": 0.421407509965368,
+      "d_best_similarity": 0.300812415751592,
+      "d_top1_fused": 0.0272058823529412,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 11,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-09",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "does our duty to stay quiet outlive the arrangement, and does it bind our staff too?",
+      "s1_top1_similarity": 0.304808555885081,
+      "s2_top1_lexical": 0.0360858775675297,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.19060235829673206,
+      "d_best_similarity": 0.304808555885081,
+      "d_top1_fused": 0.0283094098883573,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 9,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "xen-10",
+      "population": "answerable",
+      "language": "en",
+      "population_key": "en-answerable",
+      "question_type": null,
+      "document": null,
+      "question": "if we simply run out of cash, does that count as an excuse?",
+      "s1_top1_similarity": 0.29680187697148,
+      "s2_top1_lexical": 0.0182639118283987,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.24687783699613072,
+      "d_best_similarity": 0.29680187697148,
+      "d_top1_fused": 0.0313188157572792,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-01",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "what is the deadline for filing the annual corporate tax return?",
+      "s1_top1_similarity": 0.521496218523093,
+      "s2_top1_lexical": 0.339885056018829,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.47708761495482355,
+      "d_best_similarity": 0.521496218523093,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 6,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-02",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "how many days of paid leave is an employee entitled to?",
+      "s1_top1_similarity": 0.310234520494173,
+      "s2_top1_lexical": 0.15767066180706,
+      "s3_arm_agreement": 4,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.310234520494173,
+      "d_top1_fused": 0.0327868852459016,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-03",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "what is the current VAT registration threshold?",
+      "s1_top1_similarity": 0.240341145259336,
+      "s2_top1_lexical": 0.017959576100111,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.4378670719215355,
+      "d_best_similarity": 0.273111795496788,
+      "d_top1_fused": 0.0299575229152694,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-04",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "do we need a cash register if we sell online?",
+      "s1_top1_similarity": 0.296218827659341,
+      "s2_top1_lexical": 0.0999553948640823,
+      "s3_arm_agreement": 3,
+      "s4_term_coverage": 0.8,
+      "s4_term_coverage_idf": 0.7293338493237859,
+      "d_best_similarity": 0.296218827659341,
+      "d_top1_fused": 0.0327868852459016,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-05",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "how do I depreciate a laptop?",
+      "s1_top1_similarity": 0.318506472486179,
+      "s2_top1_lexical": null,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0,
+      "s4_term_coverage_idf": 0,
+      "d_best_similarity": 0.318506472486179,
+      "d_top1_fused": 0.0163934426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 2,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-06",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "what is the withholding tax rate on dividends?",
+      "s1_top1_similarity": 0.337274894049257,
+      "s2_top1_lexical": 0.313258141279221,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.75,
+      "s4_term_coverage_idf": 0.6402873055343329,
+      "d_best_similarity": 0.359120602091106,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-08",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "can I deduct fuel costs for a company car?",
+      "s1_top1_similarity": 0.497880572169114,
+      "s2_top1_lexical": 0.239346370100975,
+      "s3_arm_agreement": 3,
+      "s4_term_coverage": 0.6,
+      "s4_term_coverage_idf": 0.4409749873423998,
+      "d_best_similarity": 0.504196552845107,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-09",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "what is the minimum wage this year?",
+      "s1_top1_similarity": 0.208995528882513,
+      "s2_top1_lexical": 0.0524833351373672,
+      "s3_arm_agreement": 2,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.5156374806192813,
+      "d_best_similarity": 0.21736014569472,
+      "d_top1_fused": 0.0314980158730159,
+      "d_rows": 8,
+      "d_rows_above_floor": 6,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-10",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "how do I register a new employee with the tax authority?",
+      "s1_top1_similarity": 0.469286956463842,
+      "s2_top1_lexical": 0.268573999404907,
+      "s3_arm_agreement": 3,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.469286956463842,
+      "d_top1_fused": 0.0320184426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-11",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "do you offer bookkeeping in QuickBooks?",
+      "s1_top1_similarity": 0.28299548088557,
+      "s2_top1_lexical": 0.0356972180306911,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.3333333333333333,
+      "s4_term_coverage_idf": 0.3047523996052675,
+      "d_best_similarity": 0.312178067257831,
+      "d_top1_fused": 0.0320184426229508,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-12",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "what is your hourly rate for a consultation?",
+      "s1_top1_similarity": 0.182060049219663,
+      "s2_top1_lexical": 0.0518973767757416,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 0.6666666666666666,
+      "s4_term_coverage_idf": 0.6090508371352841,
+      "d_best_similarity": 0.259188094349816,
+      "d_top1_fused": 0.0269197584124245,
+      "d_rows": 8,
+      "d_rows_above_floor": 7,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-13",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "is there a discount for paying a year upfront?",
+      "s1_top1_similarity": 0.211524067506725,
+      "s2_top1_lexical": 0.052282303571701,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 0.5,
+      "s4_term_coverage_idf": 0.36238945749949075,
+      "d_best_similarity": 0.280810643703465,
+      "d_top1_fused": 0.0307692307692308,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 4,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-14",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "how do I issue a credit note?",
+      "s1_top1_similarity": 0.258509046310985,
+      "s2_top1_lexical": 0.113180756568909,
+      "s3_arm_agreement": 0,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.315397685621691,
+      "d_top1_fused": 0.031544957774466,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 3,
+      "d_top1_similarity_scoped": null
+    },
+    {
+      "question_id": "un-en-15",
+      "population": "unanswerable",
+      "language": "en",
+      "population_key": "en-unanswerable",
+      "question_type": null,
+      "document": null,
+      "question": "what are the penalties for late social security contributions?",
+      "s1_top1_similarity": 0.350215492274821,
+      "s2_top1_lexical": 0.115221060812473,
+      "s3_arm_agreement": 1,
+      "s4_term_coverage": 1,
+      "s4_term_coverage_idf": 1,
+      "d_best_similarity": 0.350215492274821,
+      "d_top1_fused": 0.0325224748810153,
+      "d_rows": 8,
+      "d_rows_above_floor": 8,
+      "d_query_terms": 5,
+      "d_top1_similarity_scoped": null
+    }
+  ]
+}
