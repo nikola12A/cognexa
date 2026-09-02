@@ -374,6 +374,25 @@ questions 05-10 measured fusion as losing — but `p6-02` and `p6-03` are on tha
 **answered** here. One overlapping id out of eight lost and four refused is a hint, not an
 attribution. Full write-up: `05-REFUSAL.md` § 8.3.
 
+### ✅ RESOLVED in 05-13 — the `близост —` row SURVIVES a raised floor, observed
+
+**Closed in 05-13's first minutes, by observation against the running server.** Full write-up:
+`05-TUNING.md` § 0. In short: on `n06` at a floor of **0.90**, all nineteen scored rows are dropped
+— including the vector arm's own rank-1 chunk at 0.3913 — and the single `близост —` row
+(`prilojenie-6.pdf #17`, лекс. 3 · вект. —) **comes through alone**. The filter demonstrably fires
+and the null row is demonstrably exempt, in one measurement, so neither half is vacuous. At floor
+0.35 the row also keeps its ordinal position, above a scored row at 0.3787.
+
+**And the recipe below could not have tested it — this is the more valuable half of the result.**
+`n18` at the UI's default `topK = 8` returns **zero** `близост —` rows, so the prescribed check
+would have passed vacuously. Worse, the row the human actually watched (`лекс. 4 · вект. 33`,
+`MAP_Guidance_BG.pdf #17`) carries **similarity 0.3146** — a both-arms row, not a lexical-only one
+— so at the prescribed 0.35 threshold it is **correctly dropped**, and the recipe instructs the
+reader to treat that as *"a real defect in the floor"* that *"blocks 05-13"*. Following it literally
+would have produced a false defect report against correct code. The branch was located first
+(eleven of the frozen 40 produce a `близост —` row at `topK = 20`) and the observation taken on a
+question that genuinely exercises it. The original text is kept below.
+
 ### OPEN VERIFICATION — the second half of 05-11's checkpoint answer (b), untested
 
 **05-13 should close this in its first minutes.** `/search` is the instrument 05-13's tuning loop is
