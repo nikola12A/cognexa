@@ -373,3 +373,37 @@ Weak circumstantial support for the retrieval reading, recorded as weak: `n01` i
 questions 05-10 measured fusion as losing — but `p6-02` and `p6-03` are on that same list and both
 **answered** here. One overlapping id out of eight lost and four refused is a hint, not an
 attribution. Full write-up: `05-REFUSAL.md` § 8.3.
+
+### OPEN VERIFICATION — the second half of 05-11's checkpoint answer (b), untested
+
+**05-13 should close this in its first minutes.** `/search` is the instrument 05-13's tuning loop is
+watched through, and this plan's own rule is that an unresolved `/search` defect may not be carried
+into that loop.
+
+**The question still open, exactly:** on `/search`, does a result row displaying `близост —` — a row
+the lexical arm found and the vector arm never scored — **survive** when the „Минимална близост"
+slider is raised above 0, rather than being silently filtered out?
+
+**What WAS verified at the checkpoint:** the slider label re-renders. The user's words:
+„Плъзгачът показва „Минимална близост: 0.00" — реагира на смяна." The filtering half was explicitly
+postponed — „Ще пробвам филтрирането с по-висок праг след малко." — and it is recorded as PARTIAL
+rather than folded into an approval, per the 04-09 precedent: a partial approval recorded as a
+blanket one hands the next plan a false baseline.
+
+**Why it is an open OBSERVATION and not an open DEFECT.** The implementation is correct and was
+read: `lib/rag/retrieve/index.ts:136` filters with `r.similarity === null || r.similarity >= floor`,
+so a null-similarity row is exempt by construction, and the slider label now states that in
+Bulgarian. **Reading the code is not observing the behaviour**, and this phase's entire discipline
+is that those are different things.
+
+**How to close it, cheaply:** run `ако дейността ми е в една страна, а живея в друга, къде подавам?`
+on `/search`, raise the slider to ~0.35, and confirm any row whose `близост` column reads „—" is
+still present. If one disappears, that is a real defect in the floor and it blocks 05-13.
+
+### `npm run lint` is broken, pre-existing, unrelated to any Phase 5 plan
+
+The script is `next lint`, which Next 16 removed; it fails with
+`Invalid project directory provided, no such directory: …\lint`. Discovered while running 05-11's
+verification and deliberately NOT fixed there — it is outside that plan's scope and touching the
+lint toolchain mid-phase would change what every later plan's "clean" means. Whoever fixes it should
+decide between ESLint's own CLI and Biome rather than patching the script blindly.

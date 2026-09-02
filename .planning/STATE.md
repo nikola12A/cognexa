@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-12-PLAN.md (05-11 still at its human-verification checkpoint)
-last_updated: "2026-09-02T15:21:20.847Z"
+stopped_at: Completed 05-11-PLAN.md (checkpoint answered; one half of answer (b) open)
+last_updated: "2026-09-02T15:28:48.927Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -24,8 +24,59 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 13 of 15 (05-01 … 05-10 and **05-12** complete; **05-11 is still at its human-verification
-checkpoint with 2 of 3 tasks committed** — 05-11 and 05-12 executed in parallel, as 05-07 and 05-08 did)
+Plan: 13 of 15 (05-01 … 05-12 all complete — 05-11 and 05-12 executed in parallel, as 05-07 and
+05-08 did; 05-11's human-verification checkpoint was answered on 2026-09-02 and **one half of one
+answer is still open**, see below)
+
+**`retrieval:verify` IS GREEN AGAIN, AND IT WENT UP: 4 ASSERTIONS TO 6.** 05-11 repaired it by
+strengthening, never by relaxing. Body-drift fragments 4 → **12**. Two assertions are new and both
+are the strong form: **A5** proves the superseded function is absent from `pg_proc` entirely (zero of
+the old paired with exactly one of the new — a form a re-added overload cannot satisfy, unlike the
+old "exactly one X"), and **A6** proves the lexical `gin (content_tsv)` index is usable by `@@` under
+`enable_seqscan = off`. A1 also asserts the trigram `proconfig` entry **absent** rather than skipping
+that branch, so a script that only tested the branch that shipped cannot go green on either world.
+
+**A6's negative control was observed failing in BOTH directions**, on the live project: point the
+positive assertion at the trigram index and it fails; point the negative control at the trigram index
+— which the `like '%…%'` predicate genuinely DOES reach — and it fails too. So assertion 6 is
+index-SPECIFIC, not "some index was used". The procedure is written into the script's docblock.
+
+**FUSE-05 reached its strongest form.** `tests/rag-boundary.test.mjs` (7 → **8** tests) now proves the
+superseded name appears in **zero** files under `lib/`, `app/`, `components/` — the assertion 05-08
+recorded as unwritable while that function still served production. `RPC_PATTERN` still covers BOTH
+names deliberately; narrowing it would let a future rename silently disarm the anti-vacuity assertion.
+
+**FUSE-04, FUSE-05 and FUSE-06 all CLOSE.** `npm test` 228 → **237**.
+
+**A HUMAN HAS OPENED `/search` — first time in this project's history — AND SAW RRF EARN ITS KEEP ON
+`n18`.** Verbatim: „Лексикалното рамо ясно намери нещо, което векторното пропусна. За „ако дейността
+ми е в една страна..." MAP_Guidance_BG стр. 8-9 излезе лекс. 4 · вект. 33 · сливане 1 — векторното
+само нямаше да го хване (ранг 33 = извън топ-8), а RRF го извади №1 и /chat даде верен отговор с това
+като цитат [1]."
+
+**Two facts, both measured, and neither may be used to soften the other.** `n18` is the question 05-09
+measured as retrieved by nothing else in this system at any depth, and a human has now watched fusion
+place it at position 1 from vector rank 33 **and the chat answer it correctly citing that chunk** —
+an END-TO-END observation, stronger than the `/search` table alone. **And 05-10's aggregate stands
+unchanged: 15/40 against 23/40, `b = 0`, `c = 8`.** The regression is an aggregate over forty
+questions; this is the one case where fusion is the only path. If 05-15 closes `gate: fail — accept`
+and disables the lexical arm, `n18` is lost outright, and the cost of that is now something a human
+has seen rather than inferred.
+
+**ONE VERIFICATION IS STILL OPEN and it is recorded as PARTIAL, not as an approval.** Checkpoint
+answer (b) was half-tested: the slider label re-render was confirmed („реагира на смяна"), but
+whether a row displaying `близост —` **survives** a raised „Минимална близост" threshold was NOT
+tested — „Ще пробвам филтрирането с по-висок праг след малко." The implementation is correct and was
+read (`lib/rag/retrieve/index.ts:136` exempts null similarity), but reading code is not observing
+behaviour. **05-13 must close it in its first minutes** — `/search` is the instrument its tuning loop
+is watched through. Full statement in `deferred-items.md` § OPEN VERIFICATION.
+
+**A trap worth knowing before anyone probes `/api/search` by hand.** From a Windows shell with the
+question passed through `argv`, Cyrillic is mangled in the request body and the server logs
+`[SEARCH] terms 0` for real Bulgarian questions while ASCII nonsense logs `terms 2` — the lexical arm
+looks completely dead, with similarities capped at 0.20 instead of 0.31–0.48. It is the shell, not
+the product; browsers send UTF-8. Send the body from a UTF-8 file. 05-10's `[SEARCH] terms N` log
+line is what caught it.
 
 **ALL FOUR CANDIDATE REFUSAL SIGNALS FAIL, AND THE MEASUREMENT IS COMMITTED.** 05-12 swept four
 signals over 78 questions in four populations — 50 answerable (the false-refusal arm) against 28
@@ -72,8 +123,10 @@ now runs 14 answerable questions in the SAME invocation as the 6 unanswerable on
 - **unanswerable refused 6/6 — 0 via gate 1, 6 via gate 2**, bg 3/3 and en 3/3. The v1.0 number
   RE-ASSERTED, not inherited. `CHAT-04`'s first half is true; its second half is false on all six —
   the header reads `ran` six times out of six.
+
 - **gate-1 control PASS** (200, `x-cognexa-generation: skipped`), so the branch carrying Success
   Criterion 4 is alive and correct — it is simply not the path a real refusal takes.
+
 - **answerable refused 4/14 — 0 via gate 1, 4 via gate 2**: `n01`, `p6-04`, `xen2-01`, `xen2-04`,
   **identical ids on two runs 40 minutes apart.** Before 05-12 this configuration would have printed
   a clean `6/6` and said nothing about them.
@@ -145,10 +198,9 @@ ties constantly. FUSE-01, FUSE-02, FUSE-03 and FUSE-07 also close. **`match_chun
 `pg_proc` holds exactly one retrieval function and it is `search_chunks_hybrid`; the old name
 appears nowhere under `lib/`, `app/`, `components/` or `scripts/gen-types.mjs`.
 
-**`npm run retrieval:verify` FAILS RIGHT NOW AND THAT IS EXPECTED.** `expected exactly one
-public.match_chunks, found 0`, after 0/4 assertions. FUSE-06 stays Pending; **05-11 repairs it
-without weakening it — the assertion count goes UP, 4 to at least 6.** Do not read this as a
-regression.
+**`npm run retrieval:verify` FAILED after 05-10 AND THAT WAS EXPECTED — 05-11 CLOSED IT.** The
+failure was `expected exactly one public.match_chunks, found 0`, after 0/4 assertions. It was
+repaired by strengthening: **6/6 assertions pass** and FUSE-06 is CLOSED. See § Current Position.
 
 **A platform fact every future migration needs.** `supabase db push` first failed on 0003 with
 `42501 permission denied to set parameter "hnsw.ef_search"`. The GUC is registered by pgvector's
@@ -276,11 +328,12 @@ observed failing. Three things later plans must carry:
   rename needs no edit to the test — which is the point: a boundary test touched during a rename is
   a boundary test widened during a rename.
 
-- **05-11 has a worklist, not a search.** The test commits an inventory of the **10 files that name
-  the superseded function**, 8 of them prose comments and one of them the *generated*
-  `lib/database.types.ts`. 05-11's "zero occurrences under `lib/`, `app/`, `components/`" assertion
-  cannot be written today because that function still serves production; the inventory is asymmetric
-  (a path leaving it passes) so 05-11 can clear the list one file at a time.
+- **05-11's worklist is DONE and the assertion is written.** 05-10's rename cleared every one of the
+  10 inventoried paths, and 05-11 added surface 2b: the superseded name appears in **zero** files
+  under `lib/`, `app/`, `components/`. The file now tracks **five** surfaces in **8** tests. It is
+  proved gone twice — from `pg_proc` by `retrieval:verify` A5, and from the TypeScript sources here —
+  because the two catch opposite failures: A5 catches a resurrected function nothing calls, and this
+  catches a caller naming a function that no longer exists, which fails at RUN TIME with PGRST202.
 
 - **SCOPE-06 is a one-file change in Phase 6.** `listChunkHeadingPaths` (`lib/rag/store/chunks.ts`
   L366) is the second, non-retrieval chunks read, and this test proves it is the *only* one.
@@ -440,6 +493,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P07 | 15min | 3 tasks tasks | 13 files files |
 | Phase 05 P10 | 40min | 3 tasks | 26 files |
 | Phase 05 P12 | 300 | 3 tasks | 18 files |
+| Phase 05 P11 | ~55min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -626,6 +680,9 @@ Recent decisions affecting current work:
 - [Phase 05]: tests/schema.test.sql asserts ZERO match_chunks AND exactly one search_chunks_hybrid, which the old 'exactly one match_chunks' form could not do — a re-added overload would have passed it
 - [Phase 05]: A migration that pins an extension GUC must load that extension's library first: hnsw.ef_search is an unrecognised placeholder until a vector VALUE is evaluated, and only a superuser may put a placeholder in a function SET clause (Supabase's postgres role is not one)
 - [Phase 05]: 05-12: all four candidate refusal signals FAIL — AUC 0.4993 / 0.4346 / 0.4086 / 0.3532, three of four inverted, three admitting no threshold at all at zero false refusals. No signal ships; MIN_SIMILARITY stays 0.16 (D-17). REFUSE-04's measurement points at D-16, honestly unmet.
+- [Phase 05]: 05-11: retrieval:verify repaired by STRENGTHENING — assertions 4 to 6, body-drift fragments 4 to 12; A5 proves the superseded function absent from pg_proc, A6 proves the lexical GIN index usable by @@ with a negative control observed failing in BOTH directions
+- [Phase 05]: 05-11: attributeArm lives in one pure module shared by /search and 05-13's eval, so the badge a human reads and the fusion-only count cannot disagree; a non-positive k throws rather than attributing every row to fusion
+- [Phase 05]: 05-11 checkpoint: (a) and (c) approved, (b) recorded PARTIAL with the untested half named as an open verification — a human saw RRF put n18 at fused position 1 from vector rank 33 and /chat answer it correctly citing that chunk, which does not soften 05-10's 15/40 regression and is not softened by it
 
 ### Pending Todos
 
@@ -669,9 +726,10 @@ None yet.
 - The `/search` page has never been opened by a human in a browser. Plan 03-03 verified it by fetching served HTML: status codes, the nav link and the full `<dt>/<dd>` row set were read off the response, but the panel's client interactivity (sliders re-rendering their labels, Ctrl+Enter) is unexercised. Low risk — ordinary controlled-input React — but it is inference, not observation. It is also the instrument plan 03-06 calibrates `MIN_SIMILARITY` with, so the first human to use it will be doing so under time pressure at the gate.
 - Whether the plan INSIDE `match_chunks` can be profiled is unknown. `match_chunks` carries two `SET` clauses, so `pg_proc.proconfig` is non-null and PostgreSQL can never inline it — `EXPLAIN ANALYZE select * from match_chunks(...)` returns a bare `Function Scan` with no inner plan. The only route in is `auto_explain` writing to the Postgres logs, and the user did not report whether that path worked or was blocked by a missing role-level grant. D-24 was closed on the equivalent inlined query instead (`Index Scan using chunks_embedding_hnsw_idx on chunks c`, read by the user in the SQL Editor), which proves the opclass matches `<=>`. What stays unproven is Phase 4's ability to profile the RPC from the inside when retrieval is slow.
 - The Phase 3 corpus is NOT durable — prilojenie-6 (55 chunks, fully embedded) exists only because plan 03-02 rebuilt it after finding the hosted database completely empty (0 documents, 0 chunks, 0 storage objects). Nothing guarantees it survives. If plans 03-03+ find no chunks, re-seed from tests/fixtures/prilojenie-6.pdf through createDocument -> createSignedUpload -> PUT -> processDocument, which now embeds inline.
-- ~~⚠️ OPEN — ANTHROPIC_API_KEY is set NOWHERE (verified 2026-08-21: absent from .env.local, which holds only Supabase / DEFAULT_TENANT_ID / APP_PASSWORD / OPENAI_API_KEY; and not in Vercel). Asked for at 04-02's checkpoint, not yet supplied.~~ **CLOSED 2026-08-22 by vendor replacement, NOT by the key arriving.** The key was never supplied and never will be: quick task 260822-rk7 removed the previous generation vendor entirely and generation now runs on OpenAI `gpt-5.4-mini` through the SAME `OPENAI_API_KEY` the embeddings client already uses. **What this changes and what it does not:** the seven claims 04-08 deferred (listed with their closing commands in 04-08-SUMMARY.md § DEFERRED PENDING ANTHROPIC_API_KEY) are now **MEASURABLE — and every one of them is still UNMEASURED.** Quick task 260822-rk7 deliberately took none of them; it needs a running server and a live corpus, and the corpus-durability warning above still stands. **Gate 2's TRIGGER remains the single most important untested thing in the phase:** whether the generation model emits `[[NO_ANSWER_IN_DOCS]]` when the excerpts do not answer is evidenced only by a pre-swap local probe over 18 replies (18/18 markers at position 0, 0/14 false refusals) against the committed fixture — not the real corpus, not the deployed URL. With recall@5 = 0.500 and inverted Bulgarian score populations, gate 2 is the only net, so an unfired gate 2 still means a confident, fluent, well-cited WRONG answer. **No TTFT number has ever been taken from the deployed URL**, which is what Success Criterion 2 actually asks for; the 688 ms median on record is from a local machine. Closing commands: `npm run chat:preflight`, then `npm run dev` + `npm run chat:refusal` + `npm run chat:ttft`, then `npm run chat:ttft -- --base https://<preview-url>`.
-  - **SUPERSEDED THE SAME DAY, 2026-08-22, by the 260822-rk7 gap closure — the paragraph above is left unedited as the record of what was true for a few hours.** Two of its claims are now false. (1) *"every one of them is still UNMEASURED"* — the measurements were taken: `npm run chat:refusal` 6/6 refused all via gate 2 (bg 3/3, en 3/3) with the gate-1 control passing, `npm run chat:ttft` median 811 ms over 9 measured runs with 9/9 answered and 0 false refusals, and two answerable probes streaming real cited prose in both languages. (2) *"Gate 2's TRIGGER remains the single most important untested thing in the phase"* — it fired 6/6 on the REAL corpus through the REAL route, so it is tested. What made those measurements possible was not the swap alone: as shipped, the route sent a `reasoningEffort` value this model rejects with a 400, so until that was corrected to `'none'` every question failed. **Still true and still open:** no TTFT number has been taken from the DEPLOYED URL (Success Criterion 2), the corpus-durability warning above still stands, and 811 ms is not comparable with the 688 ms direct-probe figure.
+- ~~⚠️ OPEN — ANTHROPIC_API_KEY is set NOWHERE (verified 2026-08-21: absent from .env.local, which holds only Supabase / DEFAULT_TENANT_ID / APP_PASSWORD / OPENAI_API_KEY; and not in Vercel). Asked for at 04-02's checkpoint, not yet supplied.~~ **CLOSED 2026-08-22 by vendor replacement, NOT by the key arriving.** The key was never supplied and never will be: quick task 260822-rk7 removed the previous generation vendor entirely and generation now runs on OpenAI `gpt-5.4-mini` through the SAME `OPENAI_API_KEY` the embeddings client already uses. **What this changes and what it does not:** the seven claims 04-08 deferred (listed with their closing commands in 04-08-SUMMARY.md § DEFERRED PENDING ANTHROPIC_API_KEY) are now **MEASURABLE — and every one of them is still UNMEASURED.** Quick task 260822-rk7 deliberately took of them; it needs a running server and a live corpus, and the corpus-durability warning above still stands. **Gate 2's TRIGGER remains the single most important untested thing in the phase:** whether the generation model emits `[[NO_ANSWER_IN_DOCS]]` when the excerpts do not answer is evidenced only by a pre-swap local probe over 18 replies (18/18 markers at position 0, 0/14 false refusals) against the committed fixture — not the real corpus, not the deployed URL. With recall@5 = 0.500 and inverted Bulgarian score populations, gate 2 is the only net, so an unfired gate 2 still means a confident, fluent, well-cited WRONG answer. **No TTFT number has ever been taken from the deployed URL**, which is what Success Criterion 2 actually asks for; the 688 ms median on record is from a local machine. Closing commands: `npm run chat:preflight`, then `npm run dev` + `npm run chat:refusal` + `npm run chat:ttft`, then `npm run chat:ttft -- --base https://<preview-url>`.
+  - **SUPERSEDED THE SAME DAY, 2026-08-22, by the 260822-rk7 gap closure — the paragraph above is left unedited as the record of what was true for a few hours.** Two of its claims are now false. (1) *"every one of them is still UNMEASURED"* — the measurements were taken: `npm run chat:refusal` 6/6 refused all via gate 2 (bg 3/3, en 3/3) with the gate-1 control passing, `npm run chat:ttft` median 811 ms over 9 measured runs with 9/9 answered and 0 false refusals, and two answerable probes streaming real cited prose in both languages. (2) *"Gate 2's TRIGGER remains the single most important untested thing in the phase"* — it fired 6/6 on the REAL corpus through the REAL route, so it is tested. What made those measurements possible was not the swap alone: as shipped, the route sent a `reasoningEffort` value this model rejects with a 400, so until that was corrected to `''` every question failed. **Still true and still open:** no TTFT number has been taken from the DEPLOYED URL (Success Criterion 2), the corpus-durability warning above still stands, and 811 ms is not comparable with the 688 ms direct-probe figure.
   - *The original wording of the blocker above, left unedited because it records what was proven on 2026-08-21 without a key. Its "until the key exists" framing was superseded on 2026-08-22, not its evidence:* Plan 04-08 shipped POST /api/chat complete and type-checked and PROVED Gate 1 live without a key (200 + x-cognexa-generation: skipped, zero generation requests). SEVEN claims stay DEFERRED until the key exists, each listed with its closing command in 04-08-SUMMARY.md § DEFERRED PENDING ANTHROPIC_API_KEY. The load-bearing one: whether claude-sonnet-5 actually emits [[NO_ANSWER_IN_DOCS]] when the excerpts do not answer. Gate 2's MECHANISM is proven offline (04-04, 30 assertions); its TRIGGER is not — and with recall@5 = 0.500 and inverted Bulgarian score populations Gate 2 is the only net for Bulgarian, so an unfired Gate 2 means a confident, fluent, well-cited WRONG answer. Set it in .env.local AND Vercel Production AND Preview.
+- OPEN VERIFICATION (05-11 checkpoint answer (b), second half): on /search, does a row displaying 'близост —' survive when the Минимална близост slider is raised above 0, rather than being silently filtered out? The label re-render WAS confirmed; the filtering half was not tested. Correct by code reading (lib/rag/retrieve/index.ts:136 exempts null similarity) but not observed. 05-13 must close it first — /search is the instrument its tuning loop is watched through. See deferred-items.md.
 
 ### Quick Tasks Completed
 
@@ -686,8 +744,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-02T15:20:24.080Z
-Stopped at: Completed 05-12-PLAN.md (05-11 still at its human-verification checkpoint)
+Last session: 2026-09-02T15:28:32.552Z
+Stopped at: Completed 05-11-PLAN.md (checkpoint answered; one half of answer (b) open)
 
 **2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
 received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before

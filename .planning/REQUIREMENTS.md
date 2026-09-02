@@ -40,9 +40,9 @@ PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed 
 - [x] **FUSE-01**: Lexical and vector results are fused with Reciprocal Rank Fusion inside a single SQL function, not in TypeScript and not via a third-party package
 - [x] **FUSE-02**: The retrieval function returns both arms' input ranks and scores as columns alongside the fused score, so arm isolation and complementarity can be measured without a second query path
 - [x] **FUSE-03**: The RRF computation has a reference implementation in TypeScript with unit tests, matching the SQL
-- [ ] **FUSE-04**: The `/search` debug page shows lexical rank, vector rank and fused rank per result
+- [x] **FUSE-04**: The `/search` debug page shows lexical rank, vector rank and fused rank per result
 - [x] **FUSE-05**: A committed boundary test enforces exactly one call site for the retrieval RPC and for direct `chunks` reads — this test does **not** exist today and is created, not extended
-- [ ] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
+- [x] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
 - [x] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
 - [ ] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
 - [ ] **FUSE-09**: Bulgarian retrieval reaches **recall@5 ≥ 0.75** on the committed 40-question evaluation set
@@ -172,8 +172,8 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | FUSE-01 | 5 | 5.4 fusion | Pending |
 | FUSE-02 | 5 | 5.4 fusion | Pending |
 | FUSE-03 | 5 | 5.4 fusion | Pending |
-| FUSE-04 | 5 | 5.4 fusion | Pending |
-| FUSE-06 | 5 | 5.4 fusion | Pending |
+| FUSE-04 | 5 | 5.4 fusion | Complete (05-11) |
+| FUSE-06 | 5 | 5.4 fusion | Complete (05-11) — assertions 4 → 6, never weakened |
 | FUSE-07 | 5 | 5.4 fusion | Pending |
 | REFUSE-01 | 5 | 5.4 refusal-signal measurement | Pending |
 | REFUSE-02 | 5 | 5.4 refusal-signal measurement | Pending |
