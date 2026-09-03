@@ -286,3 +286,91 @@ measured on the hub histogram (`#29` 0 → 6 top-5 slots, `#30` 0 → 5, while `
 **Nothing here is a reason to turn a knob.** `rrf_k`, the arm weights and the arm depths are FIXED by
 a file written before any of this existed, and the fact that the mechanism is now understood is not a
 licence to tune it after seeing the number.
+
+---
+
+## § 6. FUSE-08 — the reranker: pre-flighted, and BLOCKED on a credential nobody in this session has
+
+Under D-12 the remaining budget goes to `cohere/rerank-v3.5` over the fused top 20. The two ceiling
+checks in § 2 both permit it. **It was pre-flighted before a line of `lib/rag/rerank/` was written,
+and it cannot run.**
+
+### What was verified present
+
+| check | result |
+|---|---|
+| `rerank` exported from `ai@7.0.73` | **yes** — `typeof rerank === 'function'`, verified by import, not by reading the plan |
+| the project is linked to Vercel | **yes** — `.vercel/project.json` exists |
+| `VERCEL_OIDC_TOKEN` present in `.env.local` | **yes**, 1138 characters |
+
+### What it cannot do, measured rather than assumed
+
+**The OIDC token expired 24 days ago.** Decoded from its own payload, not inferred from behaviour:
+
+```
+iss  https://oidc.vercel.com/nikola123
+iat  2026-08-09T14:28:04Z
+exp  2026-08-10T02:28:04Z          <- twelve-hour lifetime
+now  2026-09-03T09:10:41Z
+```
+
+The plan's `<interfaces>` block records this token's *freshness* as unverified. It is now verified,
+and it is stale. A live single call to `rerank({ model: 'cohere/rerank-v3.5', … })` with three short
+Bulgarian documents was made anyway, so the failure is an observation rather than a deduction from an
+`exp` claim:
+
+```
+GatewayAuthenticationError   statusCode 401
+AI Gateway authentication failed: No authentication provided.
+  Option 1 - API key:  AI_GATEWAY_API_KEY …
+  Option 3 - OIDC token: run 'npx vercel link', then 'vc env pull'
+cause: No authentication found. Please log in with the Vercel CLI (vercel login).
+```
+
+The declared fallback does not exist either: **`AI_GATEWAY_API_KEY` is not in `.env.local`**, and the
+`vc env pull` refresh path is unavailable because **the Vercel CLI is not logged in on this machine**
+— `~/AppData/Roaming/com.vercel.cli/auth.json` is absent, which is what the SDK's own `cause` line is
+reporting. Logging in requires a browser and an email link.
+
+**This is an authentication gate, not a defect and not a measurement.** No substitute was reached
+for. In particular `OPENAI_API_KEY` is present and was **not** used: an LLM standing in for a
+cross-encoder is `05-13`'s explicitly rejected option — it would re-import non-determinism into the
+number the gate is measured on, break the retrieval/generation boundary that makes a bad answer
+attributable, and lose on both cost and latency. A local cross-encoder is not in the declared space
+either; adding one is an amendment to `05-SEARCH-SPACE.md` with its own date, not a free move.
+
+**`m` stays at 1 of 5.** Nothing was scored.
+
+### The second blocker, and it is not solved by a credential
+
+The plan requires the latency criterion to be **re-asserted, not inherited**: *"Run
+`npm run chat:ttft -- --base <deployed-url>` **in this plan** and re-run `npm run chat:refusal` too;
+neither result carries over."* The reasoning is sound — reranking happens *before* the first
+generated token, so it cannot hide behind the stream, and the shipped baseline is a deployed median
+TTFT of 1228 ms against a < 2000 ms criterion with 5 of 27 runs over 2 s, all five Bulgarian.
+
+**That instruction cannot be followed as written, for a reason that predates this plan.** The
+deployed Vercel app runs pre-05-10 code that calls `match_chunks`, which migration `0003` dropped
+from the hosted project; the local branch is ~60 commits ahead of `origin/master`; and the standing
+user decision of 2026-09-01 is *leave it, do not push to restore it, nothing is to be pushed to
+`origin` without asking*. So there is no deployed URL that runs this phase's retrieval at all, let
+alone one that runs a reranker. Measuring TTFT against the current deployment would produce a number
+describing code from before the fusion existed — **the precise failure quick task 260822-rk7 records:
+a probe that hides which build it actually hit produces numbers describing a configuration nobody
+chose.**
+
+Recorded now rather than discovered at the end of a reranker session, because it changes what the
+session can conclude. The three honest options are named in the checkpoint below and none of them is
+"run it locally and call it deployed".
+
+### What is NOT claimed here
+
+- **Not** that the reranker would have failed. It was never measured; the two ceiling checks say it
+  has 13 questions to recover on the baseline pool and 20 on the fused one, and that remains an
+  untested hypothesis rather than either a promise or a write-off.
+- **Not** that `gate: fail — accept` is now forced. D-13 is a legitimate terminal state and it is one
+  of the options put to the user, but it is a decision, not an arithmetic consequence of an expired
+  token.
+- **Not** that anything under `lib/rag/rerank/` exists. The directory was not created. The
+  `tests/rag-boundary.test.mjs` "the reranker surface is empty today" assertion still holds and still
+  passes, which is the correct state for a surface that has not shipped.
