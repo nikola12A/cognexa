@@ -108,7 +108,10 @@ export type SearchResult = {
   rerank?: {
     model: string;
     depth: number;
+    /** The VENDOR call only. Excludes any deliberate rate-limit spacing — see `waitedMs`. */
     tookMs: number;
+    /** Deliberate rate-limit spacing before the call. Always 0 on the product path. */
+    waitedMs: number;
     retries: number;
     searchUnits: number | null;
   };

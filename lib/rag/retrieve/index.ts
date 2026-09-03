@@ -182,6 +182,12 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
       model: RERANK_MODEL,
       depth: Math.min(kept.length, RERANK_CANDIDATE_DEPTH),
       tookMs: reranked.tookMs,
+      // Added AFTER gate run 2 was measured, which is why `rerank-p6.json` and
+      // `rerank-nap.json` carry `rerankWaitedMs: null`. `rerankTookMs` in those files is
+      // already the clean vendor figure; only this diagnostic was missing, and re-running
+      // sixty rate-limited vendor calls to populate a field whose value is arithmetic
+      // (the configured spacing minus the call) would have been spending for nothing.
+      waitedMs: reranked.waitedMs,
       retries: reranked.retries,
       searchUnits: reranked.searchUnits,
     },
