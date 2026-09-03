@@ -523,6 +523,21 @@ async function main() {
         queryVector: frozenVectors?.get(pair.id),
       });
 
+      // FUSE-08. THE PRODUCT DEGRADES; THE INSTRUMENT REFUSES. `searchChunks` falls back to
+      // the fused order when the reranker fails, because a vendor rate limit must not break a
+      // customer request — measured, after six chat requests returned errors instead of
+      // refusing correctly. But a gate run that silently scored SOME questions unreranked
+      // would report `reranker: on` over a configuration that was partly off, which is the
+      // one thing a config stamp exists to make impossible. So the run stops here.
+      if (rerank?.failed) {
+        stop(
+          `the reranker FAILED on ${pair.id} (${rerank.failed}) and searchChunks fell back to ` +
+            'the fused order. This run would report a reranked number for an un-reranked ' +
+            'question. Re-run it; if the cause is rate limiting, raise ' +
+            'COGNEXA_RERANK_MIN_INTERVAL_MS.',
+        );
+      }
+
       const hashes = results.map((r) => contentHash(r.content));
       const zeroBased = kind === 'recall' ? hashes.indexOf(pair.expected_content_sha256) : -1;
       const rank = zeroBased >= 0 ? zeroBased + 1 : null;

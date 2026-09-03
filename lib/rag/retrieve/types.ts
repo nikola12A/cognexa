@@ -108,6 +108,17 @@ export type SearchResult = {
   rerank?: {
     model: string;
     depth: number;
+    /**
+     * `null` when the reranker ran. A failure CLASS when it did not and the fused order was
+     * returned instead — `'rate-limited'`, `'no-credential'`, `'http-error'`, `'bad-response'`
+     * or `'network'`.
+     *
+     * It is a field rather than an exception because a vendor blip must not break a customer
+     * request, and it is a field rather than silence because a MEASUREMENT must never quietly
+     * be taken on a configuration other than the one it claims. The evaluation runner stops on
+     * a non-null value.
+     */
+    failed: string | null;
     /** The VENDOR call only. Excludes any deliberate rate-limit spacing — see `waitedMs`. */
     tookMs: number;
     /** Deliberate rate-limit spacing before the call. Always 0 on the product path. */

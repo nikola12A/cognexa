@@ -12,7 +12,7 @@ import {
 import { embedQuery } from '../embed/query';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
-import { isRerankEnabled, rerankChunks } from '../rerank';
+import { isRerankEnabled, RerankError, rerankChunks } from '../rerank';
 import { listChunkHeadingPaths } from '../store/chunks';
 import { ragClient } from '../store/client';
 import { resolveTenantId } from '../tenant';
@@ -164,12 +164,47 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   // streams citations before tokens and the reranker decides which citations exist — so its
   // latency is fully additive to TTFT. That is why the criterion is re-measured rather than
   // inherited whenever this is on.
-  const reranked = await rerankChunks(opts.query, kept, { depth: RERANK_CANDIDATE_DEPTH });
+  const depth = Math.min(kept.length, RERANK_CANDIDATE_DEPTH);
+
+  // THE RERANKER IS NOT A HARD DEPENDENCY, and this branch exists because the alternative
+  // was MEASURED failing. Running `chat:ttft` locally against a rate-limited key, six
+  // consecutive rerank calls returned 429 after their retry, the error propagated out of
+  // `searchChunks`, and SIX CHAT REQUESTS THAT WOULD OTHERWISE HAVE REFUSED CORRECTLY
+  // returned an error instead — a vendor rate limit turned into a broken product surface.
+  //
+  // So a rerank failure degrades to the fused order, which is a real ranking that this phase
+  // has measured end to end, rather than to an exception. The failure is NOT swallowed: it is
+  // logged by CLASS (never with the response body, which is where a credential ends up echoed
+  // into a log) and reported on the result as `rerank.failed`, so a caller that must not
+  // accept a degraded ranking can refuse it. `eval-retrieval.mjs` does exactly that and stops
+  // the run — the product prefers a slightly worse ordering to an error, and the instrument
+  // prefers no number to a number whose configuration is not what it says.
+  let reranked;
+  try {
+    reranked = await rerankChunks(opts.query, kept, { depth: RERANK_CANDIDATE_DEPTH });
+  } catch (err) {
+    const kind = err instanceof RerankError ? err.kind : 'network';
+    console.error('[SEARCH] rerank FAILED', kind, '— falling back to the fused order');
+    return {
+      results: kept.slice(0, topK),
+      tookMs: Date.now() - startedAt,
+      rerank: {
+        model: RERANK_MODEL,
+        depth,
+        tookMs: 0,
+        waitedMs: 0,
+        retries: 0,
+        searchUnits: null,
+        failed: kind,
+      },
+    };
+  }
+
   console.log(
     '[SEARCH] rerank',
     RERANK_MODEL,
     'depth',
-    Math.min(kept.length, RERANK_CANDIDATE_DEPTH),
+    depth,
     'took',
     reranked.tookMs,
     'ms retries',
@@ -180,7 +215,8 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
     tookMs: Date.now() - startedAt,
     rerank: {
       model: RERANK_MODEL,
-      depth: Math.min(kept.length, RERANK_CANDIDATE_DEPTH),
+      depth,
+      failed: null,
       tookMs: reranked.tookMs,
       // Added AFTER gate run 2 was measured, which is why `rerank-p6.json` and
       // `rerank-nap.json` carry `rerankWaitedMs: null`. `rerankTookMs` in those files is
