@@ -437,6 +437,23 @@ deliberate, and the alternative was priced before it was rejected so nobody has 
 For one POST to one endpoint, `fetch` is also the smaller surface at the vendor boundary
 `tests/rag-boundary.test.mjs` polices.
 
+### `attributeArm` needs a FIFTH value now that the pipeline has three stages
+
+`lib/rag/retrieve/attribution.ts` is a four-way rule over **two arms**, written in 05-11 when the
+pipeline was fusion over a lexical arm and a vector arm. Its residual class, `fusion-only`, means
+*"neither arm ranked this in its own top k"*.
+
+**With a reranker in the pipeline that class is no longer fusion's.** On the reranked gate run it is
+**8**; on the same fusion with no reranker it was **0**, and the arms' own ranks are identical
+between the two runs — so all eight are the reranker's. The number is correct and the WORD is stale,
+and `/search` renders the word (`само сливане`) beside every such row.
+
+Not fixed in 05-13 on purpose: `attributeArm` is the shared rule the page and the eval both read, and
+editing a display rule in the same breath as an implementation freeze is how a page and a number
+start disagreeing. The fix is a fifth value (`rerank-only`) plus a `rerankApplied` input, the
+Bulgarian label, and a widened `tests/attribution.test.mjs`. **Do it in the plan that ships the
+reranker**, not before — until then the count is right and `05-TUNING.md` § 8.4 says what it means.
+
 ### FUSE-08's shipping half is OWED AND UNMET — the key measured it, the key may not serve it
 
 The reranker was measured on a **Cohere trial key**. Cohere permits trial keys for evaluation and

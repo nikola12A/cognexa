@@ -444,3 +444,297 @@ Under either reading the practical answer is the same and there is no squeeze: *
 measurements remain and the phase needs at most one more** (a re-score of whatever configuration
 ships, if 05-15 decides to disable the lexical arm — the one-line change 05-10 proved restores 23/40
 exactly). Nothing downstream is budget-constrained.
+
+**AMENDED after gate run 2 was spent: `m` is now 2 of 5, and 3 remain.** This plan spends no more.
+Of the three, **05-14/05-15 need at most one** — a re-score of the configuration that actually ships
+— and the held-out run is logged without being charged. **At least two will go unspent, and that is
+the intended outcome rather than a shortfall.** `05-SEARCH-SPACE.md` § 1's whole argument is that
+best-of-`m` selection inflates the reported number; `m = 2` means the 30/40 below was selected from
+two candidates, not twenty, and the selection-bias correction that applies to it is correspondingly
+small. The unspent budget is evidence and it is reported beside the gate number, exactly as EVAL-01
+requires.
+
+---
+
+## § 8. GATE RUN 2 — the reranker. It reaches 30/40 and it FAILS THE DECLARED CRITERION.
+
+**Said first, because the two halves of this result are routinely confused and only one of them is
+the phase's question.**
+
+> **The reranker works, unambiguously, and by a large margin: against the fused configuration it is
+> `b = 15, c = 0, p = 0.0001` with non-overlapping confidence intervals.**
+>
+> **The shipped system still does not clear the bar this phase declared in advance.** `30/40` is the
+> threshold number and `05-SEARCH-SPACE.md` § 5 — written before any of this data existed — says a
+> net +7 is real *only if at most one question regresses*. **Three regressed.** `SUBGROUP REGRESSION`
+> fires. The exact `p` is `0.0923`, which is **worse than the `b = 9, c = 2` case that file named in
+> advance as "not distinguishable from noise".**
+>
+> These do not cancel. The first is about the lever; the second is about the system.
+
+### 8.1 The headline, in EVAL-01 form. Never a bare `0.750`.
+
+Against the accepted v1.0 baseline (`eval/baselines/base-40.json`):
+
+```
+before  vector, v1.0 baseline     23/40 = 0.575   Wilson 95% [0.422, 0.715]
+after   fused + rerank top-20     30/40 = 0.750   Wilson 95% [0.598, 0.858]
+b = 10   c = 3
+exact two-sided McNemar p = 0.0923      pMid = 0.0574
+intervals OVERLAP on [0.598, 0.715]
+m = 2 configurations scored
+```
+
+Against the fused configuration, which isolates the reranker and is the only comparison in which one
+variable moved:
+
+```
+before  fused RRF                 15/40 = 0.375   Wilson 95% [0.242, 0.530]
+after   fused + rerank top-20     30/40 = 0.750   Wilson 95% [0.598, 0.858]
+b = 15   c = 0
+exact two-sided McNemar p = 0.0001      pMid = 0.0000
+intervals DO NOT OVERLAP
+no subgroup regression: every subgroup gained and none lost a question
+```
+
+**`recall@20` moved by exactly `+0.000` across that second comparison** — 35/40 before and after. That
+is the invariant the implementation was built to make checkable: the reranker reordered the same
+candidate set and invented nothing. Per fixture it holds too (`prilojenie-6` 0.900 → 0.900, НАП
+0.850 → 0.850).
+
+The full ladder, and the movement is not confined to the gate cutoff:
+
+| | @1 | @5 | @10 | @20 | MRR@5 |
+|---|---|---|---|---|---|
+| vector baseline | 0.200 | 0.575 | 0.700 | **0.900** | 0.342 |
+| fused RRF | 0.125 | 0.375 | 0.675 | 0.875 | 0.204 |
+| **fused + rerank** | **0.550** | **0.750** | **0.850** | 0.875 | **0.617** |
+
+`recall@1` nearly triples against the baseline, `0.200 → 0.550`. That is the opposite of the failure
+mode plan 05-13 (d) told this plan to watch for — gold chunks moving *into* the window but *down* it,
+making the model's job harder while recall improves. Here they move to the top.
+
+### 8.2 Why it still fails: the three that regressed, and TWO OF THEM ARE NOT THE RERANKER'S
+
+`SUBGROUP REGRESSION` fires on `concrete` (c = 2: `n01`, `n19`) and on `MAP_Guidance_BG.pdf`
+(c = 2: the same two). The clause permits one.
+
+| still lost | type | baseline rank | fused rank | +rerank rank | gold's vector rank in the fused list |
+|---|---|---|---|---|---|
+| `p6-10` | conceptual | 1 | 9 | **15** | **1** |
+| `n01` | concrete | 1 | not retrieved | **not retrieved** | **null — not in the top 20 at all** |
+| `n19` | concrete | 1 | not retrieved | **not retrieved** | **null — not in the top 20 at all** |
+
+**`n01` and `n19` are fusion's losses, not the reranker's, and the distinction is mechanical rather
+than interpretive.** Their gold chunks are absent from the fused top 20 entirely. **A reranker
+reorders; it cannot promote a row that is not in the list.** The baseline retrieved both at rank 1
+and `recall@20` on the baseline is 0.900 against the fused 0.875 — the fusion is what pushed them out
+of the candidate pool, and no reranking of that pool can recover them.
+
+**Only `p6-10` is the reranker's own loss**, and it is a clean one: the vector arm ranks its gold
+chunk **first** inside the fused candidate list and the cross-encoder demotes it to position 15.
+
+So the honest apportionment of the three regressions is **2 to fusion, 1 to the reranker** — and the
+subgroup clause fires on the two that fusion caused. That is a fact 05-15 needs when it decides
+whether the lexical arm ships, because a vector-plus-reranker configuration would very likely keep
+`n01` and `n19`. It is **not measured**, it is inferred from the candidate pools, and it is labelled
+as inference rather than promoted to a result.
+
+### 8.3 Watching `c`, not `b`: what happened to RRF's eight losses
+
+| RRF lost | type | baseline → fused → +rerank | outcome |
+|---|---|---|---|
+| `p6-02` | concrete | 3 → 9 → **1** | recovered |
+| `p6-03` | concrete | 1 → 8 → **1** | recovered |
+| `p6-10` | conceptual | 1 → 9 → **15** | still lost |
+| `p6-12` | concrete | 5 → 6 → **1** | recovered |
+| `p6-16` | conceptual | 3 → 8 → **1** | recovered |
+| `n01` | concrete | 1 → — → **—** | still lost (not in the pool) |
+| `n17` | concrete | 2 → 10 → **3** | recovered |
+| `n19` | concrete | 1 → — → **—** | still lost (not in the pool) |
+
+**Five of the eight recovered, four of them to rank 1.** Every one of the three that did not is
+explained above.
+
+And the ten questions gained against the baseline, with the same movement shown rather than a count:
+
+| gained | type | baseline → fused → +rerank |
+|---|---|---|
+| `p6-06` | concrete | 9 → 9 → **1** |
+| `p6-14` | conceptual | 11 → 11 → **4** |
+| `p6-17` | conceptual | 6 → 7 → **1** |
+| `p6-19` | concrete | 19 → 19 → **2** |
+| `n02` | concrete | 20 → 6 → **1** |
+| `n10` | conceptual | 18 → 14 → **5** |
+| `n11` | conceptual | 19 → 7 → **1** |
+| `n15` | conceptual | 9 → 11 → **1** |
+| `n16` | conceptual | 19 → 20 → **1** |
+| `n18` | concrete | **not retrieved** → 11 → **1** |
+
+**Six of the ten are `conceptual`** — the population `05-OVERLAP-AUDIT.md` measured as carrying near-zero
+lexical overlap and a 62.5 % miss rate, and the population the lexical arm was measured blind to
+(conceptual recall@5 exactly 0.000 in 05-09). The conceptual subgroup moves `0.375 → 0.688`. **That
+is the subgroup this milestone's premise could not reach and a cross-encoder can**, and it is the
+single most useful sentence in this file for deciding what Milestone 1 ships.
+
+**`n18` closes its own loop.** 05-09 measured it as retrieved by nothing in this system at any depth;
+05-11 recorded a human watching RRF put it at fused position 1 from vector rank 33 and `/chat` answer
+it correctly; here it is **rank 1 on the frozen instrument** with `n02` beside it. Both of the lexical
+arm's two genuine wins are hits, and `attributeArm` attributes them `lexical-only`.
+
+### 8.4 EVAL-06 on the reranked run — and the honest limit of the four-way rule
+
+| attribution | n | ids |
+|---|---|---|
+| vector-only | 14 | `p6-02`, `p6-03`, `p6-04`, `p6-05`, `p6-07`, `p6-12`, `p6-13`, `p6-15`, `p6-16`, `p6-18`, `p6-20`, `n06`, `n09`, `n17` |
+| lexical-only | **2** | `n02`, `n18` |
+| both | 6 | `n07`, `n08`, `n12`, `n13`, `n14`, `n20` |
+| `fusion-only` | **8** | `p6-06`, `p6-14`, `p6-17`, `p6-19`, `n10`, `n11`, `n15`, `n16` |
+
+**THE `fusion-only` LABEL IS NOW WRONG AND IT MUST NOT BE READ AS "FUSION FINALLY DID SOMETHING".**
+`attributeArm` is a four-way rule over two arms, written in 05-11 when the pipeline had two stages.
+It classifies a hit as `fusion-only` when *neither arm ranked the gold chunk in its own top five* —
+which, with a third stage in the pipeline, is the residual category **"fusion or the reranker"**.
+
+The arms' own ranks are byte-identical between the fused run and this one (same SQL, same depths,
+same terms), and on the fused run `fusion-only` was **0**. **So all eight of these are the
+reranker's.** The number is right; the word is stale. Left uncorrected in code rather than changed
+at the freeze: `attributeArm` is what `/search` renders, and editing a shared display rule in the
+same commit as a freeze is how a page and a number start disagreeing. Recorded in
+`deferred-items.md` as the fifth attribution value a future plan should add.
+
+The lexical arm returned **zero rows on 9 of 40** questions, unchanged — that is a property of the
+arm, not of the reranker.
+
+### 8.5 Determinism — measured, not assumed. The reranker is not a source of noise.
+
+This was the open question a hosted model raises in a phase whose title is *a deterministic
+instrument*, and the instrument answered it:
+
+- **`identical: 3/3 runs, 20/20 questions` on BOTH fixtures**, on the full HARN-01 identity key
+  (rank plus all twenty ordered content hashes per question).
+- **Zero differences across two independent processes an hour apart.** `prilojenie-6` was run twice
+  — `ranAt 16:30:23Z` and `17:30:02Z`, separate Node processes — and every one of the 20 identity
+  keys matched. **Six repeat runs in total on that fixture, all identical.**
+- **0 retries across all 40 questions**, so no run was quietly reshaped by a rate-limit recovery.
+
+**What this licenses, and what it does not.** It licenses: *on this corpus, this candidate set and
+these queries, `rerank-v3.5` returned the same ordering every time it was asked.* It does **not**
+license "cross-encoders are deterministic" as a general claim, and it does not make the reranker
+part of HARN-01's guarantee — HARN-01 is a property of the harness, and this is a measured property
+of a vendor that can change it without telling anyone. **The mitigation is the measurement itself:
+`--repeat 3 --assert-identical` runs on every future gate run and will fail loudly the day it stops
+being true.** That is a stronger position than the frozen-vector cache gave the embedding side,
+which needed freezing precisely because it was measured NOT to reproduce (05-06: `p6-17`,
+cosine 0.9914 against its own frozen vector).
+
+### 8.6 Cost and latency — measured on the vendor's own units, and LOCAL, never labelled deployed
+
+**Cost.** `meta.billed_units.search_units` = **1 per question**, 40 units for the 40-question gate
+run, 120 across its three repeats. At Cohere's list rate that is **$0.001 per question** — a gate run
+of 40 questions costs about **4 cents**, and the whole session including probes and the live arms was
+under **$0.25**. Cost is not a reason to reject this lever.
+
+**Vendor latency, measured on the spaced eval run (n = 40, 0 retries) — this is the intrinsic figure:**
+
+| fixture | min | median | max |
+|---|---|---|---|
+| `prilojenie-6` | 321 ms | **349 ms** | 916 ms |
+| НАП | 321 ms | **371 ms** | 550 ms |
+
+**TTFT, measured LOCALLY against `npm run dev`. LABELLED LOCAL. This is NOT the deployed criterion.**
+
+| configuration | n | median | p90 / max | runs over 2000 ms |
+|---|---|---|---|---|
+| local control, reranker **off** | 9 | **1337 ms** | 2354 ms | 1 |
+| local, reranker **on** (run A) | 9 | **1421 ms** | 1807 ms | **0** |
+| local, reranker **on** (run B, on the shipped code) | 9 | **1487 ms** | 2686 ms | 1 |
+
+**The control is the point.** A local median cannot be compared to the deployed 1228 ms baseline, so a
+same-machine, same-hour before/after pair was measured instead. **The reranker's cost is roughly
++85 to +150 ms at the median** — consistent with the ~350 ms vendor call partially overlapping other
+work, and inside the run-to-run spread at n = 9.
+
+**Run B's 2686 ms outlier is attributable and is not the model.** The dev log shows that request's
+rerank call taking **4451 ms with 0 retries** — the trial key soft-throttling a burst, not a slow
+cross-encoder. The spaced measurement above (max 916 ms over 40 calls) is what the model actually
+costs. **The tail is a trial-key artefact and a production key would have to be re-measured.**
+
+**ANTI-VACUITY, because a TTFT number from a build without the reranker would look identical:** the
+dev server was started with `COGNEXA_RERANK=1` and its log carries **21 `[SEARCH] rerank
+cohere/rerank-v3.5` lines with 0 failures** across the refusal run, and one per timing run. The
+reranker demonstrably ran during every measurement quoted here. The first attempt at this measurement
+did **not** — `next dev` refused to start a second server for this directory, the probe hit a
+pre-existing server on another port, and every run returned `fetch failed`. That run was discarded
+rather than interpreted.
+
+### 8.7 Refusal, re-asserted rather than inherited — and it got one question worse
+
+`npm run chat:refusal`, both arms in one invocation, against `npm run dev` with the reranker on.
+**LOCAL.** Committed as `eval/baselines/refusal-rerank-local.json`.
+
+| arm | 05-12 (no reranker) | this run (reranker on) |
+|---|---|---|
+| unanswerable refused | 6/6 — 0 gate 1, 6 gate 2 | **6/6 — 0 gate 1, 6 gate 2** |
+| gate-1 control | PASS | **PASS** |
+| **gate 1 false refusals — the number D-15 binds** | **0 of 14** | **0 of 14** |
+| gate-2 false refusals | 4 of 14 | **5 of 14** |
+| false-refusal ids | `n01`, `p6-04`, `xen2-01`, `xen2-04` | `n01`, `p6-02`, `p6-04`, `xen2-01`, `xen2-04` |
+
+**This IS like-for-like** — same script, same fixture, same corpus, same tenant, differing only by the
+reranker — which 05-12's comparison against v1.0 explicitly was not. **The reranker adds exactly one
+gate-2 false refusal, `p6-02`.**
+
+Three things about that, in order of importance:
+
+1. **`p6-02` is one of the questions the reranker RECOVERED on the frozen 40**, from fused rank 9 to
+   rank 1. So on the scoped eval it is a win and on the unscoped chat corpus the model abstained over
+   it. Those are two different corpora (4 documents / 138 chunks against 6 / 144) and two different
+   scopings, so they are not in contradiction — but the pair is worth carrying into 05-15.
+2. **One question at n = 14 is not distinguishable from noise** and is not presented as a regression
+   with a p-value attached to it. It is presented as what it is: an id, named.
+3. **05-12's non-attribution stands and is not weakened.** `chat:refusal` makes no retrieval call by
+   design, so it cannot say whether the gold chunk was in the model's context. The settling
+   measurement named in `05-REFUSAL.md` § 8.3 is still not run and is still owed to 05-15.
+
+**All 21 requests in this run genuinely reranked — 0 fallbacks** (the server was given a 6.5 s
+spacing, which is harmless here because refusal is not a latency measurement and the run is not
+timed). Without it the trial key's 10/min limit would have degraded part of the arm, which is exactly
+what happened in the run that found the defect below.
+
+### 8.8 The defect the local measurement found, which would have shipped
+
+**A rerank failure broke the whole request.** Running `chat:ttft` against a rate-limited key, six
+consecutive rerank calls returned 429 after their retry, `RerankError` propagated out of
+`searchChunks`, and **six chat requests that would otherwise have refused correctly returned an error
+instead.** The refusal arm read `0/6 refused`. A vendor rate limit had become a broken product
+surface.
+
+Fixed in `996d645` under deviation Rule 2: `searchChunks` catches it, logs the failure **class** only
+— never the response body, which is where a credential ends up echoed into a log — and returns the
+**fused order**, which is a real ranking this phase has measured end to end.
+
+**THE PRODUCT DEGRADES; THE INSTRUMENT REFUSES.** `eval-retrieval.mjs` stops the run on a non-null
+`rerank.failed`, because a gate run that scored some questions unreranked would stamp `reranker: on`
+over a configuration that was partly off — the one thing a config stamp exists to make impossible.
+Gate run 2 predates the fix and is unaffected: both fixtures exited 0, all 40 questions carry a
+search unit, and retries totalled 0.
+
+**This is the argument for measuring against a running server rather than reasoning about the code.**
+Nothing in the type system, the 260 tests, the typecheck or the build would have caught it.
+
+### 8.9 What this result is NOT
+
+- **NOT `gate: pass`.** 30/40 is the threshold number and the pre-declared criterion in
+  `05-SEARCH-SPACE.md` § 5 is not met: three questions regressed where the rule permits one, and
+  `p = 0.0923` sits on the wrong side of the case that file named in advance as noise. The verdict is
+  05-15's; this file reports the numbers that make it, and it does not soften them because the
+  headline figure is the one everybody was hoping for.
+- **NOT a shipped reranker.** It was measured on a **trial key that forbids production use**.
+  `isRerankEnabled()` is `false` everywhere. **D-12's shipping half is OWED AND UNMET.**
+- **NOT a deployed latency result.** Every TTFT and refusal figure above is LOCAL, and the deployed
+  re-assertion is recorded as owed in `deferred-items.md` because no deployed build runs this phase's
+  retrieval at all.
+- **NOT a substitute for the held-out set.** 05-14 authors it and 05-15 runs it once. A 40-question
+  number the implementation was tuned against cannot answer the question the held-out set exists to
+  ask, and reaching the threshold here makes that *more* important rather than less.
