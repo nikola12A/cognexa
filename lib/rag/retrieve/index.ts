@@ -3,6 +3,8 @@ import {
   EMBEDDING_DIMS,
   LEXICAL_ARM_DEPTH,
   MIN_SIMILARITY,
+  RERANK_CANDIDATE_DEPTH,
+  RERANK_MODEL,
   RRF_K,
   SEARCH_DEFAULT_TOP_K,
   SEMANTIC_ARM_DEPTH,
@@ -10,6 +12,7 @@ import {
 import { embedQuery } from '../embed/query';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
+import { isRerankEnabled, rerankChunks } from '../rerank';
 import { listChunkHeadingPaths } from '../store/chunks';
 import { ragClient } from '../store/client';
 import { resolveTenantId } from '../tenant';
@@ -58,6 +61,16 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
 
   const documentIds = opts.documentIds?.length ? opts.documentIds : undefined;
 
+  // FUSE-08. Reranking changes HOW MANY ROWS ARE FETCHED, not only their order, so the
+  // decision has to be made before the RPC. A caller asking for eight rows and reranking
+  // eight rows has reordered a top eight — it has not reached the population 05-06 measured
+  // as retrieved-but-mis-ranked, which is the entire reason the lever exists. So the fetch
+  // widens to the reranker's candidate depth and the list is truncated to `topK` AFTER the
+  // reordering.
+  const topK = opts.topK ?? SEARCH_DEFAULT_TOP_K;
+  const wantRerank = opts.rerank ?? isRerankEnabled();
+  const matchCount = wantRerank ? Math.max(topK, RERANK_CANDIDATE_DEPTH) : topK;
+
   // Logged on every call, because a query that normalises to ZERO terms means the
   // lexical arm contributes nothing at all for that question and the result is pure
   // vector search wearing a hybrid label. That must be visible rather than inferred from
@@ -74,7 +87,7 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
     // arrives at Postgres as a JSON array, which will not implicitly cast to vector.
     p_query_embedding: JSON.stringify(vector),
     p_query_terms: terms,
-    p_match_count: opts.topK ?? SEARCH_DEFAULT_TOP_K,
+    p_match_count: matchCount,
     p_document_ids: documentIds,
     // All three FIXED by 05-SEARCH-SPACE.md. The arm depths are passed explicitly and are
     // deliberately independent of match_count: an arm sized from the requested row count
@@ -138,5 +151,39 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
     console.log('[SEARCH] floor', floor, 'dropped', results.length - kept.length);
   }
 
-  return { results: kept, tookMs: Date.now() - startedAt };
+  if (!wantRerank) {
+    return { results: kept.slice(0, topK), tookMs: Date.now() - startedAt };
+  }
+
+  // FUSE-08 / D-12. AFTER the floor, deliberately: the floor is a vector-similarity gate on
+  // the fused output (05-10) and reordering does not change which rows clear it, so applying
+  // it first keeps its meaning unchanged and keeps this call off the path of rows that were
+  // going to be dropped anyway.
+  //
+  // NOT hidden behind the stream. This happens before the first generated token — the design
+  // streams citations before tokens and the reranker decides which citations exist — so its
+  // latency is fully additive to TTFT. That is why the criterion is re-measured rather than
+  // inherited whenever this is on.
+  const reranked = await rerankChunks(opts.query, kept, { depth: RERANK_CANDIDATE_DEPTH });
+  console.log(
+    '[SEARCH] rerank',
+    RERANK_MODEL,
+    'depth',
+    Math.min(kept.length, RERANK_CANDIDATE_DEPTH),
+    'took',
+    reranked.tookMs,
+    'ms retries',
+    reranked.retries,
+  );
+  return {
+    results: reranked.results.slice(0, topK),
+    tookMs: Date.now() - startedAt,
+    rerank: {
+      model: RERANK_MODEL,
+      depth: Math.min(kept.length, RERANK_CANDIDATE_DEPTH),
+      tookMs: reranked.tookMs,
+      retries: reranked.retries,
+      searchUnits: reranked.searchUnits,
+    },
+  };
 }

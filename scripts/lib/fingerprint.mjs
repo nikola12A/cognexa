@@ -36,6 +36,8 @@ import {
   LEXICAL_STOPWORDS_SHA256,
   LEXICAL_TRUNCATION_N,
   MIN_SIMILARITY,
+  RERANK_CANDIDATE_DEPTH,
+  RERANK_MODEL,
   RETRIEVAL_FUNCTION,
   RETRIEVAL_TIEBREAK,
   RRF_K,
@@ -262,6 +264,15 @@ select p.proconfig
     lexicalArmDepth: LEXICAL_ARM_DEPTH,
     semanticArmDepth: SEMANTIC_ARM_DEPTH,
     tsRankNormalization: TS_RANK_NORMALIZATION,
+    // FUSE-08. The reranker on/off axis is part of what `05-SEARCH-SPACE.md` § 3 counts as a
+    // configuration, so it MUST travel with the number. `null` when the run did not rerank —
+    // absence is "off", and the model/depth appear only when they actually applied. Without
+    // this a reranked results file and an un-reranked one produce an IDENTICAL config stamp,
+    // and `eval:compare` would report "config stamp: identical in every field" across the
+    // single largest difference between two gate runs.
+    reranker: opts.rerank
+      ? { model: RERANK_MODEL, candidateDepth: RERANK_CANDIDATE_DEPTH }
+      : null,
     frozenVectors: Boolean(opts.frozenVectors),
     hnswEfSearch: Number.isFinite(efValue) ? efValue : null,
   };

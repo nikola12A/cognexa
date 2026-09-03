@@ -145,11 +145,45 @@ const ALLOWED_CHUNKS_PREFIXES = ['lib/rag/store/'];
  * property this project's retired Phase 3 premise cost it once already. A reranker is a
  * ranking component with a different failure mode from an answer generator, but it is still
  * a hosted vendor call and it must be VISIBLE at the boundary rather than invisible.
+ *
+ * WHAT ACTUALLY HAPPENED WHEN THE RERANKER SHIPPED (05-13), because the paragraph above made
+ * a testable prediction and it was HALF wrong. Of the CODE, it was right: `lib/rag/rerank/`
+ * imports no `@ai-sdk/` package, names no generation model and makes no chat call, so the
+ * sibling test would indeed not have seen a reranker placed inside `lib/rag/retrieve/`.
+ * But the sibling test DID fire on the new file — on its DOCBLOCK, which explained which
+ * provider package it deliberately does not use and had to name it to do so. The prose was
+ * reworded and the allow-list was NOT widened. Recorded because the near-miss is the useful
+ * part: the two boundaries overlap on text, not only on imports.
  */
-const RERANK_PATTERN = /\brerank\s*\(|['"`]cohere\/rerank/;
+const RERANK_PATTERN = /\brerank\s*\(|['"`]cohere\/rerank|api\.cohere\.com|rerank-v3\.5/;
 
-/** Where a hosted reranker is permitted to live if one is ever added. */
-const ALLOWED_RERANK_PREFIXES = ['lib/rag/rerank/'];
+/**
+ * WIDENED IN 05-13, when the reranker actually shipped as code, and widened rather than
+ * translated. The original two alternatives assumed the Vercel AI Gateway: a bare `rerank(`
+ * call and the Gateway's prefixed `cohere/rerank-…` model string. The reranker is reached by
+ * a direct HTTPS POST instead (`05-SEARCH-SPACE.md` AMENDMENT A-1), so a pattern that only
+ * knew the Gateway shape would have gone green over a live vendor call — the exact
+ * "asserted the branch that shipped" failure A1 of `retrieval-verify.mjs` was rewritten to
+ * avoid. Both new alternatives name the direct transport.
+ *
+ * NOTE WHAT IS DELIBERATELY *NOT* IN THE PATTERN: `rerankChunks(`. `lib/rag/retrieve/` is
+ * SUPPOSED to call the rerank module — that is the architecture this boundary exists to
+ * produce — and a pattern matching the local call would fail the containment assertion for
+ * doing the right thing. The pattern targets the VENDOR REACH, not the local seam.
+ */
+
+/**
+ * Where a hosted reranker is permitted to live.
+ *
+ * `lib/rag/config.ts` is allow-listed BY EXACT PATH, not as a directory prefix, and it earns
+ * the exemption the same way `RETRIEVAL_FUNCTION` did in 05-10: the declared model id has to
+ * be a value somewhere, and the search space's own string is what it must equal. The exact
+ * path means the exemption cannot spread to a sibling.
+ */
+const ALLOWED_RERANK_PREFIXES = ['lib/rag/rerank/', 'lib/rag/config.ts'];
+
+/** The file that MUST match, so the assertion below cannot pass over an empty set. */
+const RERANK_ANTI_VACUITY_PATH = 'lib/rag/rerank/index.ts';
 
 function collectSourceFiles(dir, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -293,14 +327,34 @@ test('lib/rag/store/chunks.ts IS in the chunks read set (the chunks half is not 
   );
 });
 
-test('the hosted reranker surface is empty today, and is asserted as empty rather than skipped', () => {
+test('the hosted reranker is reached ONLY from lib/rag/rerank/ (and named in config)', () => {
+  const strays = RERANK_MATCHES.filter(
+    (p) => !ALLOWED_RERANK_PREFIXES.some((allowed) => p === allowed || p.startsWith(allowed)),
+  );
   assert.deepEqual(
-    RERANK_MATCHES,
+    strays,
     [],
-    `these files reach a hosted reranker: ${RERANK_MATCHES.join(', ')}. Reranking is inference ` +
-      `and belongs in [${ALLOWED_RERANK_PREFIXES.join(', ')}], not inline in the retrieval ` +
-      'pipeline, where the sibling generation boundary cannot see it. If a reranker has landed ' +
-      'legitimately, plan 05-13 is where this flips from an emptiness assertion into a positive ' +
-      'anti-vacuity assertion naming the file that must match — do not simply delete the test.',
+    `these files reach a hosted reranker from outside the allow-list: ${strays.join(', ')}. ` +
+      `Reranking is inference and belongs in [${ALLOWED_RERANK_PREFIXES.join(', ')}], not inline ` +
+      'in the retrieval pipeline, where the sibling generation boundary cannot see it. ' +
+      '`lib/rag/retrieve/` may CALL `rerankChunks` — that is the seam — but it may not carry a ' +
+      'vendor endpoint, a vendor model string or a vendor call of its own.',
+  );
+});
+
+test('lib/rag/rerank/index.ts IS in the reranker set (the reranker half is not vacuous)', () => {
+  // 05-13 FLIPPED THIS. It was `assert.deepEqual(RERANK_MATCHES, [])` — correct while no
+  // reranker existed, and silently satisfied by deleting the module. Now that one has
+  // shipped, an empty set means the vendor call moved somewhere this pattern no longer sees,
+  // which is indistinguishable from a clean boundary and is the failure the containment
+  // assertion above cannot catch on its own.
+  assert.ok(
+    RERANK_MATCHES.includes(RERANK_ANTI_VACUITY_PATH),
+    `${RERANK_ANTI_VACUITY_PATH} no longer matches RERANK_PATTERN, so the containment ` +
+      'assertion above is now passing over an empty or shrunken set. Either the reranker was ' +
+      'removed — in which case delete this test AND record why in the phase log — or its ' +
+      'transport changed and the pattern must be WIDENED to see the new one. Found: ' +
+      (RERANK_MATCHES.join(', ') || '(nothing)') +
+      '. Do not delete this assertion to make a run green.',
   );
 });

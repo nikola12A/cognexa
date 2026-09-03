@@ -298,6 +298,40 @@ export const SEMANTIC_ARM_DEPTH = 60;
  *  the simpler option wins — decided it. */
 export const TS_RANK_NORMALIZATION = 33;
 
+/**
+ * FUSE-08 / D-12 — the cross-encoder reranker's model id, written BYTE-IDENTICALLY to the
+ * string `05-SEARCH-SPACE.md` § 2 declares, vendor prefix included.
+ *
+ * The prefix is kept deliberately. It is the form the Vercel AI Gateway takes and the form
+ * the declared space names, so this constant and the search space can be compared by eye.
+ * `lib/rag/rerank/` strips the `cohere/` segment for the direct REST call — see AMENDMENT
+ * A-1 (2026-09-03): the Gateway is unreachable for billing reasons, the MODEL is unchanged,
+ * and the transport change is an amendment with its own date rather than a free move.
+ *
+ * THIS FILE NAMES A HOSTED VENDOR, so `tests/rag-boundary.test.mjs` allow-lists it by exact
+ * path beside `lib/rag/rerank/`. Same treatment `RETRIEVAL_FUNCTION` already gets, and for
+ * the same reason 05-10 recorded: the name has to be a value somewhere.
+ */
+export const RERANK_MODEL = 'cohere/rerank-v3.5';
+
+/**
+ * How many fused candidates are handed to the reranker. TWENTY, and the number is a
+ * measurement rather than a default.
+ *
+ * 05-06 measured the two documents' ceiling SHAPES and they differ: `prilojenie-6` climbs
+ * 0.600 -> 0.800 -> 0.900 across @5/@10/@20, while the НАП document is nearly flat to @10
+ * (0.550 -> 0.600) and then jumps to 0.900. **A top-10 reranker recovers ONE question on
+ * НАП; a top-20 one recovers SEVEN.** The search space names top 10 only as a fallback if
+ * the latency criterion fails, and taking it costs most of the recoverable population on
+ * the harder document — a trade to be made against a measured TTFT number, never for
+ * tidiness.
+ *
+ * A search asking for fewer rows than this still retrieves this many when reranking is on,
+ * and truncates AFTER the reordering. Reranking eight rows out of eight is a reordering, not
+ * a recovery.
+ */
+export const RERANK_CANDIDATE_DEPTH = 20;
+
 /** FUSE-07. The ONE retrieval function. Its predecessor was DROPPED by
  *  `0003_hybrid_search.sql` rather than replaced in place, so exactly one retrieval
  *  function exists in `pg_proc` and a stale caller fails loudly instead of reaching an

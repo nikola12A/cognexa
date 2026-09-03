@@ -173,6 +173,15 @@ const REPEAT = Number(flag('--repeat') ?? 1);
  *  non-zero exit. Separate from --repeat so a diagnostic run can look without failing. */
 const ASSERT_IDENTICAL = argv.includes('--assert-identical');
 /**
+ * FUSE-08. Turn the cross-encoder reranker on for this run.
+ *
+ * Passed EXPLICITLY rather than by exporting `COGNEXA_RERANK=1`, so the configuration of a
+ * measurement is visible in the command that produced it and in the config stamp inside the
+ * results file — never in an ambient variable somebody forgot was set. `searchChunks`
+ * widens its own fetch to the reranker's candidate depth when this is on.
+ */
+const RERANK = argv.includes('--rerank');
+/**
  * D-03, the evaluation seam, reaching the runner at last (added in 05-06).
  *
  *   --tenant eval    read EVAL_TENANT_ID from the environment
@@ -351,6 +360,9 @@ async function main() {
     // The runner always searches with the floor at 0 — see rule 2 in the docblock.
     minSimilarity: 0,
     evalTopK: EVAL_TOP_K,
+    // FUSE-08. Without this the stamp of a reranked run is byte-identical to an
+    // un-reranked one and eval:compare prints "config stamp: identical in every field".
+    rerank: RERANK,
     tenantId,
     frozenVectors: Boolean(FROZEN),
   });
@@ -493,8 +505,10 @@ async function main() {
   async function runOnce(quiet) {
     const out = [];
     for (const pair of pairs) {
-      const { results, tookMs } = await searchChunks({
+      const { results, tookMs, rerank } = await searchChunks({
         query: pair.question,
+        // FUSE-08, explicit rather than ambient. See the --rerank docblock.
+        rerank: RERANK,
         // HARN-06. ONE retrieval, at the declared reporting depth, for every cutoff.
         topK: EVAL_REPORT_TOP_K,
         // ALWAYS 0. See rule 2 in the docblock — the threshold is an OUTPUT of this
@@ -549,6 +563,14 @@ async function main() {
         // HARN-06 widened the retrieval. `rank` is the field to reason from.
         hit: rank !== null && rank <= K,
         tookMs,
+        // FUSE-08. Absent when the reranker did not run — the same "absence means not
+        // measured" discipline `similarity`'s nullability follows. `rerankRetries` matters
+        // because a non-zero value means a 429 was recovered from and `rerankTookMs` is
+        // therefore describing a throttle rather than the model.
+        rerankTookMs: rerank ? rerank.tookMs : null,
+        rerankWaitedMs: rerank ? rerank.waitedMs : null,
+        rerankRetries: rerank ? rerank.retries : null,
+        rerankSearchUnits: rerank ? rerank.searchUnits : null,
         results: results.map((r) => ({
           rank: hashes.indexOf(contentHash(r.content)) + 1,
           similarity: r.similarity,

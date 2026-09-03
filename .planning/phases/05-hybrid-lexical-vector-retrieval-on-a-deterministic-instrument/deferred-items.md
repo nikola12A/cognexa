@@ -419,6 +419,55 @@ is that those are different things.
 on `/search`, raise the slider to ~0.35, and confirm any row whose `близост` column reads „—" is
 still present. If one disappears, that is a real defect in the floor and it blocks 05-13.
 
+## From 05-13
+
+### `@ai-sdk/cohere` — if a provider package is ever wanted, the version is 4.0.28, NOT latest
+
+`lib/rag/rerank/index.ts` reaches Cohere with plain `fetch` and adds **zero dependencies**. That was
+deliberate, and the alternative was priced before it was rejected so nobody has to re-derive it:
+
+- **`@ai-sdk/cohere@4.0.37` (latest) pins `@ai-sdk/provider-utils@5.0.36`.** This tree resolves
+  `5.0.28`, deduped everywhere, because `ai@7.0.73` pins it EXACTLY. Installing latest forces a
+  second nested copy — **the exact trap `CLAUDE.md` documents for `@ai-sdk/openai` 4.0.46 against
+  4.0.45**, and the same one plan 04-01 hit with `@ai-sdk/react`.
+- **`@ai-sdk/cohere@4.0.28` would dedupe.** That is the version to install if a provider is ever
+  wanted — verify with `npm ls @ai-sdk/provider-utils`, which must show ONE version and `deduped`
+  everywhere.
+
+For one POST to one endpoint, `fetch` is also the smaller surface at the vendor boundary
+`tests/rag-boundary.test.mjs` polices.
+
+### FUSE-08's shipping half is OWED AND UNMET — the key measured it, the key may not serve it
+
+The reranker was measured on a **Cohere trial key**. Cohere permits trial keys for evaluation and
+**forbids production or commercial use**; they are also capped at 10 rerank requests/minute and 1000
+calls/month. `05-SEARCH-SPACE.md` AMENDMENT A-1 records this.
+
+So `lib/rag/rerank/` is complete, wired into `searchChunks`, and **OFF by default** —
+`isRerankEnabled()` reads `COGNEXA_RERANK`, which is set nowhere. Turning it on for customers needs a
+**production Cohere key** (or a Vercel AI Gateway account with a card on file, which the user
+declined). **D-12's "it ships in the live product" requirement is not satisfied and is not to be
+described as satisfied.** Whoever picks this up: obtain a production key, set `COGNEXA_RERANK=1` in
+Vercel for the environments that should have it, and re-run the deployed TTFT and refusal
+measurements — which are owed for a second, independent reason recorded below.
+
+### The DEPLOYED TTFT and refusal re-assertion is owed — no deployed build runs this phase's retrieval
+
+Plan 05-13 requires `npm run chat:ttft -- --base <deployed-url>` and `npm run chat:refusal` to be
+re-asserted rather than inherited, on the deployed URL, because the reranker's latency is fully
+additive to TTFT and cannot hide behind the stream.
+
+**They were measured LOCALLY against `npm run dev` and are labelled local everywhere they appear.**
+A deployed measurement is impossible today: migration `0003` dropped `match_chunks` from the hosted
+project while the deployed Vercel app still calls it, the local branch is far ahead of
+`origin/master`, and the standing user decision of 2026-09-01 — reaffirmed on 2026-09-03 — is *do not
+push*. Measuring the current deployment would produce a number describing a build from before the
+fusion existed.
+
+**This is an outstanding item, not a passed criterion.** It closes when something is deployed, and
+the two owed measurements are the deployed median TTFT (against < 2000 ms, baseline 1228 ms with 5 of
+27 runs over 2 s, all five Bulgarian) and the deployed `chat:refusal` both-arms result.
+
 ### `npm run lint` is broken, pre-existing, unrelated to any Phase 5 plan
 
 The script is `next lint`, which Next 16 removed; it fails with

@@ -190,6 +190,54 @@ visible.
    deleted — losing it would make the model the only refusal net by architecture rather than by
    measurement.
 
+## 8.1 AMENDMENT A-1 — 2026-09-03 — the reranker's TRANSPORT, not the reranker
+
+**What changes:** the reranker knob's row in § 2 reads *"off, or `cohere/rerank-v3.5` over the top 20
+(top 10 if TTFT fails)"*. That names a **model**. It is reached by a direct HTTPS call to
+`https://api.cohere.com/v2/rerank` rather than through the Vercel AI Gateway, which is what the
+plan's `<interfaces>` block assumed.
+
+**What does NOT change:** the model, the depth, the position of the knob in the space, or the cap.
+`rerank-v3.5` reached directly is the **same declared point**, not a new one. `m` is unaffected.
+
+**Why the amendment exists at all.** This file's own rule is that *"anything not named in this table
+is FIXED by omission: if a knob is discovered mid-phase that is not listed here, adding it is an
+amendment to this file with its own date, not a free move."* The transport was not named, so it was
+fixed by omission, so changing it is an amendment. Letting a transport change in unremarked — on the
+grounds that it is "only plumbing" — is precisely the move this rule exists to make expensive.
+
+**The justification, which is a credential history rather than a preference.** Recorded in full in
+`05-TUNING.md` § 6 and § 6.1:
+
+1. `VERCEL_OIDC_TOKEN` in `.env.local` expired 2026-08-10, 24 days before use. Live call: **401
+   `GatewayAuthenticationError`**.
+2. The user created an `AI_GATEWAY_API_KEY`. The key authenticates. Live call: **403 — the Vercel AI
+   Gateway requires a credit card on file to service requests.** Reproduced twice.
+3. The user declined to add a card and created a free **Cohere trial key** instead. A single live
+   sanity call to `POST https://api.cohere.com/v2/rerank` (`model: rerank-v3.5`, two Bulgarian
+   documents) returned **HTTP 200**, relevance `0.6780931` vs `0.07359648`, `billed_units.search_units
+   = 1`.
+
+The Gateway was a transport to a model this file already declares. That transport is shut for
+billing reasons that have nothing to do with retrieval quality; the model is reachable; the declared
+measurement is therefore still available.
+
+**Implementation constraint carried by the amendment: zero new dependencies.** `@ai-sdk/cohere@4.0.37`
+(latest) pins `@ai-sdk/provider-utils@5.0.36` while this tree has `5.0.28` deduped everywhere, so
+installing it would fork the tree — the exact trap `CLAUDE.md` documents for `@ai-sdk/openai` 4.0.46
+against 4.0.45. Plain `fetch` is used. `4.0.28` would dedupe if a provider is ever wanted; that is
+recorded in `deferred-items.md` so it does not have to be re-derived.
+
+**A LIMIT THIS AMENDMENT DOES NOT REMOVE, and it is load-bearing for how the result may be written.**
+The Cohere key is a **trial** key. Cohere's terms permit trial keys for evaluation and **forbid
+production or commercial use**, and rate-limit rerank to 10 requests/minute with 1000 calls/month.
+Consequently:
+
+> **The reranker may be MEASURED on this key. It may NOT be claimed to ship.** D-12's requirement
+> that the lever ship in the live product is **OWED AND UNMET** until a production key exists. Any
+> sentence in this phase that says the reranker is in the customer's hands would be false, and the
+> ledger, the tuning log and the summary all say so instead.
+
 ## 9. The log
 
 `eval/baselines/gate-runs.md` is append-only and opens with zero rows. **A gate run that is not

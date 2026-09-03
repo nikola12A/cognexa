@@ -78,11 +78,38 @@ export type SearchOptions = {
   /** Evaluation-only bypass of the embedding call (HARN-02). Production NEVER sets it.
    *  `query` stays required because the lexical arm needs the raw text. */
   queryVector?: number[];
+  /**
+   * FUSE-08 / D-12. Run the cross-encoder reranker over the fused candidates.
+   *
+   * Defaults to `isRerankEnabled()`, which reads one environment variable that is set
+   * nowhere — so the product path is OFF unless somebody turns it on deliberately. The
+   * evaluation runner passes `true` EXPLICITLY rather than exporting the variable, because
+   * a measurement whose configuration depends on an ambient variable is a measurement
+   * nobody can reproduce from the committed files.
+   *
+   * Setting it also widens the SQL fetch to `RERANK_CANDIDATE_DEPTH` before truncating to
+   * `topK`, so a top-8 search really does rerank a top 20.
+   */
+  rerank?: boolean;
 };
 
 export type SearchResult = {
   results: RetrievedChunk[];
-  /** Milliseconds spent in embedQuery + the RPC. Displayed on /search; it is the
-   *  only latency signal the operator has while calibrating. */
+  /** Milliseconds spent in embedQuery + the RPC, plus the reranker when it ran. Displayed
+   *  on /search; it is the only latency signal the operator has while calibrating. */
   tookMs: number;
+  /**
+   * FUSE-08. Present ONLY when the reranker actually ran, so its absence is "it did not
+   * run" rather than "it ran and produced nothing" — the same discipline `similarity`'s
+   * nullability follows. Carries the vendor's own cost unit so per-question cost is a
+   * measurement rather than an estimate, and the retry count so a latency figure quoted
+   * without it cannot silently be describing a throttle.
+   */
+  rerank?: {
+    model: string;
+    depth: number;
+    tookMs: number;
+    retries: number;
+    searchUnits: number | null;
+  };
 };
