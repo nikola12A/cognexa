@@ -75,3 +75,214 @@ That is why the branch was located first — eleven of the frozen 40 produce at 
 exercises it.
 
 **Consequence for the tuning loop below: `/search` carries no unresolved question into it.**
+
+---
+
+## § 1. The budget decision 05-10 deferred — settled, in writing, before anything is spent
+
+`deferred-items.md` § *"An open budget decision that belongs to 05-13"* asks one question:
+**does `(ts_rank_cd, N = 6, bitmask 33, reranker off)` at 15/40 count as `m = 1`?**
+
+### The answer is YES. It is gate run 1. `m` is now 1 of 5 before this plan measures anything.
+
+The reasoning, and it is not a coin toss between two defensible bookkeeping conventions:
+
+1. **It meets the definition of the unit `m` counts, exactly.** `05-SEARCH-SPACE.md` § 3: *"One
+   combination of (mechanism, truncation N, bitmask, reranker on/off) scored against `recall@5` on
+   the frozen 40. That is the unit `m` counts."* 05-10 scored precisely that combination against
+   `recall@5` on precisely those 40 questions. There is no clause about intent, and adding one now
+   would be a post-hoc criterion.
+2. **The number was looked at, and it changed what happens next.** That is the whole of what `m`
+   measures. The 15/40 is quoted in `STATE.md`, in three summaries and in this plan's own brief; it
+   is the measurement that converted "the reranker is one of two live options" into "the budget goes
+   to the reranker". A configuration whose result steered the search is a configuration that was
+   selected on, whether or not anybody meant to select.
+3. **The opposite ruling costs more than a unit of budget.** Not counting it would mean the phase's
+   single most-cited number — *fusion is a regression* — is officially a run that, per § 9, *did not
+   happen*. The phase would then be reporting a headline from a measurement its own ledger denies.
+   Spending one of five to keep the ledger true is the cheap side of that trade.
+
+**Against the ruling, stated rather than suppressed:** 05-10 did not choose that configuration in
+order to score it — the `recall@5` fell out of a determinism proof that had to run the fixtures, and
+`05-10-PLAN.md` explicitly forbade logging it. So the *selection-bias* content of this run is
+genuinely lower than that of a run somebody chose to try. That is true, and it is why the row's
+notes column says so. It is not enough to make the row disappear: `m` is a cap on **how many
+recall@5 numbers exist to pick a winner from**, and this one exists.
+
+**The row is therefore logged retroactively**, dated to the day it was measured (2026-09-01) and
+stamped with the commit it was measured at (`d957cfe`), not with today's date. A ledger that
+back-dates to today would misrepresent when the number entered the record.
+
+### Gate run 1, reported in EVAL-01 form — and the combined figure is new
+
+05-10 reported this per fixture (`p = 0.0625` and `p = 0.2500`, neither significant alone). Nobody
+had run the comparison on the **combined 40**, which is the population the gate is scored on. It is
+run here, from the two committed files, and it is a materially stronger statement:
+
+```
+before  vector, v1.0 baseline    23/40 = 0.575   Wilson 95% [0.422, 0.715]
+after   fused RRF                15/40 = 0.375   Wilson 95% [0.242, 0.530]
+b = 0   c = 8   exact two-sided McNemar p = 0.0078   pMid = 0.0039
+intervals OVERLAP on [0.422, 0.530]
+m = 1 configuration scored at this point
+```
+
+`p = 0.0078` on the combined 40. **The regression is not noise.** Read as two independent samples
+the intervals still overlap, which is exactly why the paired test is the one that carries the claim
+— and the paired test says the eight losses are real. 05-10's own reporting was, if anything, too
+generous to itself.
+
+The evidence file for this row is `eval/baselines/fused-40.json`, produced by
+`npm run eval:merge -- eval/baselines/fused-p6.json eval/baselines/fused-nap.json --json
+eval/baselines/fused-40.json` and committed, so the row's `N/40` is auditable without re-deriving it.
+
+---
+
+## § 2. The two ceiling checks, recorded BEFORE any reranker decision
+
+Plan 05-13 (c) requires both to be checked first, because between them they can make the reranker
+session either impossible to justify or unnecessary to run.
+
+| check | source | value | verdict |
+|---|---|---|---|
+| **Complementarity ceiling** — the union of the two arms' own top fives | `05-LEXICAL-ARM.md` / 05-09 | **0.625 (25/40)** | **BELOW the 0.75 gate.** Fusion alone cannot reach it at any setting of any knob in the declared space. Confirmed at every `N` and every bitmask. |
+| **Reranker ceiling** — `recall@20 − recall@5` | `05-BASELINE.md` / 05-06 | **0.325 (13/40)** on the v1.0 baseline; **0.500 (20/40)** on the fused lists | **NOT zero.** A reordering of candidates already retrieved has 13 questions to recover on the baseline and 20 on the fused lists. |
+
+**Neither check terminates the plan.** The first says *do not look for the gate in RRF tuning* —
+already the user's standing decision. The second says *D-13 does not apply without spending
+anything*: a reranker over the top 20 has something real to work on. Under D-12 the budget goes to
+the reranker, and that is what § 5 attempts.
+
+**The depth shapes decide the depth, and they were measured in 05-06 rather than assumed.**
+`prilojenie-6` climbs `0.600 → 0.800 → 0.900` across @5/@10/@20; the НАП document is nearly flat to
+@10 (`0.550 → 0.600`) and then jumps to `0.900`. **A top-10 reranker recovers ONE question on НАП;
+a top-20 one recovers SEVEN.** The reranker is therefore specified over the top **20**, and the
+top-10 fallback named in the search space is a latency concession that would cost most of the
+recoverable population on the harder document — a fact to be weighed against a TTFT number, not
+adopted for tidiness.
+
+**A third arithmetic fact, so nobody discovers it after the run.** The reranker sits on the *fused*
+list, whose `recall@20` is **0.875 (35/40)**, against the vector baseline's **0.900 (36/40)**. So the
+pool a reranker over the fused top 20 can reorder is one question smaller than the pool it would get
+over pure vector search. A **perfect** reranker over the fused top 20 reaches 35/40 and passes; a
+perfect one over the vector top 20 reaches 36/40. Both are hypothetical ceilings, not predictions.
+
+---
+
+## § 3. EVAL-06 — the arm attribution, filled in, on the fused 40
+
+Computed by `attributeArm` at `k = 5`, the same eleven lines `/search` badges each row with, over
+the 15 hits of `eval/baselines/fused-40.json`.
+
+| attribution | n | ids |
+|---|---|---|
+| vector-only | **9** | `p6-04`, `p6-05`, `p6-07`, `p6-13`, `p6-15`, `p6-18`, `p6-20`, `n06`, `n09` |
+| lexical-only | **0** | (none) |
+| both | **6** | `n07`, `n08`, `n12`, `n13`, `n14`, `n20` |
+| **fusion-only** | **0** | **(none)** |
+
+Questions on which the lexical arm returned **zero rows at all**: **9 of 40** (`p6-01`, `p6-04`,
+`p6-06`, `p6-08`, `p6-13`, `p6-18`, `p6-19`, `p6-20`, `n03`).
+
+**The interpretation, and it must be read against both numbers rather than either alone.**
+`fusion-only = 0` says every hit this configuration produces was already inside one arm's own top
+five — **fusion did not produce a single hit by itself on any of the forty questions.** But
+`fusion-only = 0` *with recall unchanged* is the signature of an index that matches nothing, and that
+is **not** this case: recall moved by 8 questions, and the lexical arm returns rows on 31 of 40. The
+arm matches. It matches the wrong chunks, and RRF promotes them.
+
+So the honest sentence is narrower and worse than "the vector arm with extra steps": **it is the
+vector arm with extra steps that cost it eight questions.** `lexical-only = 0` on top of it is
+05-10's measurement re-derived through the shared rule rather than re-asserted — zero lexical-only
+rows reach the top five, on any question.
+
+---
+
+## § 4. EVAL-04 — the subgroup non-regression check, as a stop rather than a note
+
+`eval:compare` prints the literal token `SUBGROUP REGRESSION` when a subgroup of ≥ 10 questions loses
+more than one, and this plan treats that token as a stop.
+
+**It fires, on all four subgroups.**
+
+| subgroup | n | before → after | b | c | lost |
+|---|---|---|---|---|---|
+| type `concrete` | 24 | 0.708 → 0.458 | 0 | **6** | `p6-02`, `p6-03`, `p6-12`, `n01`, `n17`, `n19` |
+| type `conceptual` | 16 | 0.375 → 0.250 | 0 | **2** | `p6-10`, `p6-16` |
+| doc `prilojenie-6.pdf` | 20 | 0.600 → 0.350 | 0 | **5** | `p6-02`, `p6-03`, `p6-10`, `p6-12`, `p6-16` |
+| doc `MAP_Guidance_BG.pdf` | 20 | 0.550 → 0.400 | 0 | **3** | `n01`, `n17`, `n19` |
+
+**The per-document split is real for the first time.** Until this plan, `eval:compare` took the
+document label from the *file*, so a combined 40-question file collapsed into one group of 40 and the
+"helps parliamentary legalese, hurts tax prose" check covered nothing. It now prefers the
+record-level label, and the two documents come apart: both regress, and the parliamentary document
+(`prilojenie-6`) regresses harder. **The change does not help one genre at the other's expense. It
+hurts both.**
+
+The 05-03 caveat still holds and is not quietly dropped: the НАП document's own `conceptual` split is
+**7 questions**, below the ≥ 10 threshold, so the rule cannot protect the weakest measured population
+in the corpus. Here that limit costs nothing — the clause fires four times over on the groups it does
+cover.
+
+---
+
+## § 5. Reading the result against the step-2 audit — and the finding that is sharper than 05-10's
+
+Plan 05-13 (d) asks two questions of the result. Both are answered from committed files.
+
+### (i) Is the fixture-inflation risk firing? It cannot: `b` is empty.
+
+`05-SEARCH-SPACE.md` § 7 warned that a lexical arm would raise the fixture score **partly by
+construction**, and told this plan to check whether the gained questions are concrete and already
+high-overlap. **There are no gained questions.** `b = 0` on all forty, at every subgroup. The
+falsification risk the phase was most worried about did not fire, because the thing it was worried
+about did not happen.
+
+### (ii) Did `recall@1` fall while `recall@5` rose? No — both fell, and one of them fell off the end.
+
+```
+recall@1   0.200 (8/40)  ->  0.125 (5/40)     −0.075
+recall@5   0.575 (23/40) ->  0.375 (15/40)    −0.200
+```
+
+The pattern the plan warned about — gold chunks moving *into* the window but *down* it, making the
+model's job harder while recall improves — is not what happened. This is the blunter failure: chunks
+left the window.
+
+### The new finding: `c` lands on the zero-overlap population, 8 of 8
+
+Cross-tabulating the eight lost questions against `eval/baselines/overlap-40.json` and against their
+own per-arm ranks in `fused-40.json`:
+
+| lost id | type | vector rank → fused rank | gold's lexical rank | overlap @ N=6 |
+|---|---|---|---|---|
+| `p6-02` | concrete | 3 → 9 | **null** | 0 |
+| `p6-03` | concrete | 1 → 8 | **null** | 0 |
+| `p6-10` | conceptual | 1 → 9 | **null** | 0 |
+| `p6-12` | concrete | 5 → 6 | **null** | 0 |
+| `p6-16` | conceptual | 3 → 8 | **null** | 0 |
+| `n01` | concrete | 1 → **not retrieved at all** | **null** | 0 |
+| `n17` | concrete | 2 → 10 | **null** | 0 |
+| `n19` | concrete | 1 → **not retrieved at all** | **null** | 0 |
+
+**Every one of the eight has zero question-to-gold-chunk overlap, and on every one of the eight the
+lexical arm never returned the gold chunk at all — not at a bad rank, at no rank, within its full
+depth of 60.** Five of the eight were at vector rank 1, 1, 1, 2 or 3: the vector arm had them
+essentially right and fusion moved them out.
+
+This is the **`c`-not-`b` warning, carried since 05-06 and repeated in 05-09, confirmed at the
+per-question level rather than in aggregate.** `05-OVERLAP-AUDIT.md`'s mechanism was written before
+any retrieval code existed: *"for the 12 zero-overlap misses, RRF cannot promote a chunk the lexical
+arm never ranks, and it CAN demote one the vector arm had correctly placed."* The measured outcome is
+that exact sentence with an 8-of-8 hit rate, and two of the demotions are not demotions at all —
+`n01` and `n19` fell from rank 1 to outside the top 20.
+
+For the record: **8 of the 15 surviving hits also have zero overlap**, so zero overlap is not
+sufficient to lose a question. What distinguishes the eight is that a *different* chunk shared their
+terms strongly enough to out-rank the right one — which is the IDF-less-arm hub problem, already
+measured on the hub histogram (`#29` 0 → 6 top-5 slots, `#30` 0 → 5, while `#35` and `#19` fell
+7 → 0).
+
+**Nothing here is a reason to turn a knob.** `rrf_k`, the arm weights and the arm depths are FIXED by
+a file written before any of this existed, and the fact that the mechanism is now understood is not a
+licence to tune it after seeing the number.
