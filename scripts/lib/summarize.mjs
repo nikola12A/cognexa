@@ -19,6 +19,10 @@
  * owns its own exit path.
  */
 import { EVAL_RECALL_CUTOFFS } from '../../lib/rag/config.ts';
+// EVAL-06. The SAME rule `/search` renders its badge with. Imported, never reimplemented —
+// see the docblock of `lib/rag/retrieve/attribution.ts`: a page and a number computed by two
+// functions disagree exactly once, while somebody is reading a tuning result.
+import { attributeArm } from '../../lib/rag/retrieve/attribution.ts';
 import { hubHistogram } from './stats.mjs';
 
 /** Nearest-rank percentile over an already-sorted ascending array. */
@@ -44,6 +48,85 @@ export function top1Distribution(records) {
     median: percentile(top1s, 0.5),
     p75: percentile(top1s, 0.75),
     max: top1s[top1s.length - 1] ?? null,
+  };
+}
+
+/**
+ * Does this record carry the per-arm placement of its own gold chunk?
+ *
+ * Presence of the KEY, not truthiness of the value: `null` is a real measurement — "the arm
+ * did not return the gold chunk within its declared depth" — while an absent key means the
+ * run predates FUSE-02 and cannot answer the question at all. Collapsing the two would
+ * attribute every hit in a pre-fusion baseline to `fusion-only`, and a `fusionOnly` count is
+ * read as evidence that fusion is contributing.
+ */
+function carriesArmRanks(record) {
+  return record !== null && typeof record === 'object'
+    && 'goldLexicalRank' in record && 'goldSemanticRank' in record;
+}
+
+/**
+ * EVAL-06 — every HIT attributed to the lexical arm, the vector arm, both, or fusion alone.
+ *
+ * Counted over the hits at `k`, because the question EVAL-06 asks is "what produced the
+ * questions this configuration gets right", and a miss has no gold row in the window to
+ * attribute. Ids travel beside every count: `fusionOnly = 3` and `fusionOnly = 3, all
+ * concrete and already high-overlap` are the same number and opposite findings.
+ *
+ * Returns every count as `null` — never `0` — when the records cannot answer. Same discipline
+ * 05-10 applied to `similarity`: `0` reads as "measured, and it is zero", which here is the
+ * headline signature of a lexical index that silently matches nothing.
+ */
+export function armAttributionOver(records, k) {
+  const unavailable = {
+    available: false,
+    k,
+    hits: null,
+    vectorOnly: null,
+    lexicalOnly: null,
+    both: null,
+    fusionOnly: null,
+    vectorOnlyIds: null,
+    lexicalOnlyIds: null,
+    bothIds: null,
+    fusionOnlyIds: null,
+    lexicalZeroRowQuestions: null,
+    lexicalZeroRowIds: null,
+  };
+  if (records.length === 0 || !records.every(carriesArmRanks)) return unavailable;
+
+  const ids = { 'vector-only': [], 'lexical-only': [], both: [], 'fusion-only': [] };
+  let hits = 0;
+  for (const r of records) {
+    if (!(typeof r.rank === 'number' && r.rank >= 1 && r.rank <= k)) continue;
+    hits += 1;
+    ids[attributeArm({ lexicalRank: r.goldLexicalRank, semanticRank: r.goldSemanticRank }, k)]
+      .push(r.id);
+  }
+
+  // Printed BESIDE the attribution, because the two numbers together separate the two ways
+  // `fusionOnly = 0` can happen: an arm that matched nothing on every question (this count
+  // high), or an arm that matched and was simply out-ranked (this count low).
+  const zeroRow = records
+    .filter((r) => Array.isArray(r.results))
+    .filter((r) => r.results.every((x) => x.lexicalRank === null || x.lexicalRank === undefined))
+    .map((r) => r.id);
+  const anyResults = records.some((r) => Array.isArray(r.results));
+
+  return {
+    available: true,
+    k,
+    hits,
+    vectorOnly: ids['vector-only'].length,
+    lexicalOnly: ids['lexical-only'].length,
+    both: ids.both.length,
+    fusionOnly: ids['fusion-only'].length,
+    vectorOnlyIds: ids['vector-only'],
+    lexicalOnlyIds: ids['lexical-only'],
+    bothIds: ids.both,
+    fusionOnlyIds: ids['fusion-only'],
+    lexicalZeroRowQuestions: anyResults ? zeroRow.length : null,
+    lexicalZeroRowIds: anyResults ? zeroRow : null,
   };
 }
 
@@ -120,6 +203,9 @@ export function recallSummary(records, opts) {
     mrr,
     mrrAt20,
     subgroups,
+    // EVAL-06, on the run's OWN summary so a single scored file answers "did fusion do
+    // anything" without needing a comparison to be run against it.
+    armAttribution: armAttributionOver(records, k),
     hubHistogram: hubHistogram(records, k),
     // No `gate` and no `passed`. THE RUNNER REPORTS; THE PLAN JUDGES.
     top1Distribution: top1Distribution(records),

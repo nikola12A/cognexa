@@ -691,6 +691,22 @@ async function main() {
     } else {
       console.log(`  subgroup   omitted — ${unlabelled}/${n} pairs carry no question_type`);
     }
+
+    // EVAL-06. Which arm produced each hit, by the same rule `/search` badges a row with.
+    const arm = recall.armAttribution;
+    if (!arm.available) {
+      console.log('  arm attrib omitted — these records carry no per-arm gold ranks (pre-FUSE-02 run)');
+    } else {
+      console.log(
+        `  arm attrib vector-only ${arm.vectorOnly}   lexical-only ${arm.lexicalOnly}   ` +
+          `both ${arm.both}   fusion-only ${arm.fusionOnly}   (of ${arm.hits} hits at @${K})`,
+      );
+      if (arm.lexicalZeroRowQuestions !== null) {
+        console.log(
+          `             the lexical arm returned ZERO rows on ${arm.lexicalZeroRowQuestions}/${n} questions`,
+        );
+      }
+    }
     console.log('');
     printHubs();
     console.log('');

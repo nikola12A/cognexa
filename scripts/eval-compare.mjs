@@ -41,6 +41,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 
+// EVAL-06. `attributeArm` is the rule `/search` renders its badge with; `armAttributionOver`
+// is the aggregate `eval:retrieval` puts on its own summary. Both are imported rather than
+// reimplemented so the page, the run and the comparison cannot print three different answers
+// to "which arm produced this hit".
+import { attributeArm } from '../lib/rag/retrieve/attribution.ts';
+import { armAttributionOver } from './lib/summarize.mjs';
 import { mcnemarExact, wilson } from './lib/stats.mjs';
 
 const argv = process.argv.slice(2);
@@ -325,10 +331,22 @@ function main() {
   );
 
   // ---------------------------------------------------- 5. subgroup
-  // The document label is a FIXTURE-level fact: one results file is one fixture and one
-  // scoped document, so every question in it shares a document. If a future file merges
-  // fixtures, the label has to move onto the record before this block means anything.
-  const documentLabel = B.documentTitle ?? B.corpus ?? B.fixture ?? '(unnamed)';
+  // THE DOCUMENT LABEL IS TAKEN FROM THE RECORD WHEN THE RECORD HAS ONE (05-13; the
+  // remaining half of the deferred item 05-06 opened). One results file used to be one
+  // fixture scoped to one document, so a file-level label was exact. The milestone gate is
+  // scored on a COMBINED 40-question file spanning two documents, and on that file the
+  // file-level label silently collapses the by-document split into one group of 40 — the
+  // "helps parliamentary legalese, hurts tax prose" check stops covering anything, without
+  // erroring. `eval:merge` already writes `documentTitle` onto every record; this is the
+  // consumer half. The file-level label survives as the fallback for single-fixture files
+  // and for anything written before the merge tool existed.
+  const fileDocumentLabel = B.documentTitle ?? B.corpus ?? B.fixture ?? '(unnamed)';
+  const documentOf = (entry) =>
+    entry.after?.documentTitle ?? entry.before?.documentTitle ?? fileDocumentLabel;
+  const recordLevelDocuments = aligned.every(
+    (e) => (e.after?.documentTitle ?? e.before?.documentTitle) != null,
+  );
+
   const groups = [];
   const byType = new Map();
   for (const entry of aligned) {
@@ -337,7 +355,14 @@ function main() {
     byType.get(key).push(entry);
   }
   for (const [label, entries] of byType) groups.push({ kind: 'question_type', label, entries });
-  groups.push({ kind: 'document', label: documentLabel, entries: aligned });
+
+  const byDocument = new Map();
+  for (const entry of aligned) {
+    const key = documentOf(entry);
+    if (!byDocument.has(key)) byDocument.set(key, []);
+    byDocument.get(key).push(entry);
+  }
+  for (const [label, entries] of byDocument) groups.push({ kind: 'document', label, entries });
 
   const subgroupRows = [];
   const regressions = [];
@@ -366,7 +391,10 @@ function main() {
   }
 
   say('');
-  say('  SUBGROUP   (by question_type, then by document)');
+  say(
+    `  SUBGROUP   (by question_type, then by document — document label from the ` +
+      `${recordLevelDocuments ? 'RECORD' : 'FILE'})`,
+  );
   for (const row of subgroupRows) {
     say(
       `    ${row.kind === 'document' ? 'doc ' : 'type'} ${String(row.label).padEnd(22)} n=${String(row.n).padEnd(3)} ` +
@@ -387,20 +415,83 @@ function main() {
     say('    non-regression clause: satisfied (no subgroup of >= 10 lost more than one)');
   }
 
-  // ---------------------------------------------------- 6. attribution
-  const hasArmRanks = B.records.some((r) =>
-    (r.results ?? []).some((x) => x.semanticRank !== undefined || x.lexicalRank !== undefined),
-  );
-  const attribution = hasArmRanks
-    ? { available: true, note: 'per-arm ranks present; classification lands in 05-13' }
-    : { available: false, note: 'arm attribution: unavailable (this baseline predates the fused columns)' };
+  // ---------------------------------------------------- 6. attribution (EVAL-06)
+  // Computed by `armAttributionOver`, which calls `attributeArm` — the same eleven lines
+  // `/search` badges each row with. The page and this number cannot disagree.
+  const armAgg = armAttributionOver(afterRecords, K);
+  const attribution = {
+    ...armAgg,
+    note: armAgg.available
+      ? `${armAgg.hits} hits at @${K} attributed by attributeArm(k=${K})`
+      : 'arm attribution: unavailable (this baseline predates the fused columns)',
+    // Which arm produced each question this change GAINED. `b = 8, all vector-only` and
+    // `b = 8, all fusion-only` are the same b and opposite findings, and only one of them
+    // is evidence that fusion did something.
+    gainedBy: null,
+  };
   say('');
-  say('  ATTRIBUTION');
+  say('  ATTRIBUTION   (of the hits, by the rule /search renders)');
   say(`    ${attribution.note}`);
   if (!attribution.available) {
-    say('    Plan 05-13 fills this block. It is printed empty rather than omitted, because a');
-    say('    fusion-only count of 0 with recall unchanged is the exact signature of a lexical');
-    say('    index that silently matches nothing — and a missing block hides that.');
+    say('    Printed empty rather than omitted, because a fusion-only count of 0 with recall');
+    say('    unchanged is the exact signature of a lexical index that silently matches nothing');
+    say('    — and a missing block hides that. Every count here is null, never 0: null is "the');
+    say('    records cannot answer", and 0 would be read as a finding.');
+  } else {
+    const line = (label, count, idList) =>
+      say(
+        `    hits attributed ${label.padEnd(14)}${String(count).padStart(3)}   ` +
+          `${count ? idList.join(', ') : '(none)'}`,
+      );
+    line('vector-only', attribution.vectorOnly, attribution.vectorOnlyIds);
+    line('lexical-only', attribution.lexicalOnly, attribution.lexicalOnlyIds);
+    line('both', attribution.both, attribution.bothIds);
+    line('fusion-only', attribution.fusionOnly, attribution.fusionOnlyIds);
+    if (attribution.lexicalZeroRowQuestions !== null) {
+      say(
+        `    questions where the lexical arm returned ZERO rows at all   ` +
+          `${attribution.lexicalZeroRowQuestions}/${n}`,
+      );
+    }
+
+    // The one-line interpretation. `fusion-only` is the number that answers "did fusion do
+    // anything, or is this the vector arm with extra steps?" — the failure ROADMAP Success
+    // Criterion 2 was written to prevent.
+    const recallMoved = inference.b !== inference.c || hitsAfter !== hitsBefore;
+    say('');
+    if (attribution.fusionOnly === 0 && !recallMoved) {
+      say('    READ: fusion-only is 0 AND recall did not move. That is the exact signature of a');
+      say('    lexical arm that contributes nothing to the ranking — a fused list that is the');
+      say('    vector arm with extra steps. Check the lexical zero-row count above before');
+      say('    concluding it is the fusion rather than the index.');
+    } else if (attribution.fusionOnly === 0) {
+      say('    READ: fusion-only is 0 — every hit was already inside one arm\'s own top-k, so');
+      say('    fusion produced no hit by itself. Recall still moved, which means fusion changed');
+      say('    the ORDER of rows the arms already had rather than adding one.');
+    } else {
+      say(
+        `    READ: fusion-only is ${attribution.fusionOnly} — ${attribution.fusionOnly} hit(s) reached the fused top-${K} without ` +
+          `either arm\n          ranking them in its own top-${K}. Those are the hits fusion itself produced.`,
+      );
+    }
+  }
+
+  // Gains, by the arm that supplied them — attributeArm applied per discordant question.
+  if (armAgg.available && discordant.b.length > 0) {
+    const gainedBy = discordant.b.map((entry) => {
+      const rec = afterById.get(entry.id);
+      return {
+        id: entry.id,
+        questionType: entry.questionType ?? null,
+        arm: attributeArm(
+          { lexicalRank: rec.goldLexicalRank, semanticRank: rec.goldSemanticRank },
+          K,
+        ),
+      };
+    });
+    attribution.gainedBy = gainedBy;
+    say('');
+    say(`    gains (b) by arm:  ${gainedBy.map((g) => `${g.id}=${g.arm}`).join(', ')}`);
   }
 
   // ---------------------------------------------------- 7. hub
@@ -434,6 +525,18 @@ function main() {
   }
   say('');
 
+  // EVAL-04, addressable rather than only enumerable. `rows` is the ordered table a human
+  // reads; these are the keys a script asserts on — `subgroup.conceptual.c` is the list the
+  // non-regression clause turns on, and finding it by scanning an array for a label is how a
+  // renamed label silently stops being checked. A label with no questions is OMITTED, never
+  // bucketed (05-SEARCH-SPACE § 6).
+  const byQuestionTypeKeyed = Object.fromEntries(
+    subgroupRows.filter((r) => r.kind === 'question_type').map((r) => [r.label, r]),
+  );
+  const byDocumentKeyed = Object.fromEntries(
+    subgroupRows.filter((r) => r.kind === 'document').map((r) => [r.label, r]),
+  );
+
   const out = {
     header: {
       a: { label: LABEL_A, file: A.path, ranAt: A.ranAt ?? null, corpusFingerprint: fingerprintA, depth: depthA, configStamp: A.configStamp ?? null },
@@ -449,7 +552,17 @@ function main() {
     aggregate,
     discordant,
     inference,
-    subgroup: { rows: subgroupRows, regressions: regressions.map((r) => r.label), regressionFlagged: regressions.length > 0 },
+    subgroup: {
+      rows: subgroupRows,
+      byQuestionType: byQuestionTypeKeyed,
+      byDocument: byDocumentKeyed,
+      documentLabelSource: recordLevelDocuments ? 'record' : 'file',
+      regressions: regressions.map((r) => r.label),
+      regressionFlagged: regressions.length > 0,
+      // The two declared question_type subgroups, hoisted so `subgroup.conceptual` is a
+      // direct read. Present only when the label has questions.
+      ...byQuestionTypeKeyed,
+    },
     attribution,
     hub: { before: hubA, after: hubB, delta: hubDelta },
   };
