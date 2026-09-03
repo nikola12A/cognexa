@@ -421,6 +421,23 @@ still present. If one disappears, that is a real defect in the floor and it bloc
 
 ## From 05-13
 
+### Occurrence #23 of prescribed-text-defeats-its-own-grep — `originalIndex` names a field the chosen transport does not have
+
+Plan 05-13's acceptance criterion requires `grep -c "originalIndex" lib/rag/rerank/index.ts` to
+return at least 1. `originalIndex` is the **AI SDK's** field name for the mapping the criterion cares
+about. The reranker reaches the vendor's REST API directly (AMENDMENT A-1, forced by a billing wall
+on the Gateway), and that API's response field is **`index`**. The literal is unsatisfiable without
+inventing an alias whose only purpose is to satisfy a grep.
+
+**Closed in the stronger form the criterion's own sentence states** — *"map results back by
+`ranking[i].originalIndex`, NEVER by array position"*. The committed count is `originalIndex` **0**
+and the mapping-by-index evidence **6**, and the rule is not merely followed but *enforced*:
+`assertIndexCoverage()` throws if the vendor scores a different number of documents than were sent,
+returns an out-of-range index, or returns one twice. The plan asked for a convention; the code has an
+assertion. Recorded as 0, not 1; nothing was weakened.
+
+Running total for this project: **twenty-three** (Phase 3: 2, Phase 4: 13, Phase 5: 8).
+
 ### `@ai-sdk/cohere` — if a provider package is ever wanted, the version is 4.0.28, NOT latest
 
 `lib/rag/rerank/index.ts` reaches Cohere with plain `fetch` and adds **zero dependencies**. That was
