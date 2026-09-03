@@ -374,3 +374,73 @@ session can conclude. The three honest options are named in the checkpoint below
 - **Not** that anything under `lib/rag/rerank/` exists. The directory was not created. The
   `tests/rag-boundary.test.mjs` "the reranker surface is empty today" assertion still holds and still
   passes, which is the correct state for a surface that has not shipped.
+
+### § 6.1 AMENDMENT — the credential was supplied, the gate MOVED, and it is still shut
+
+The user chose option **A** (ship the reranker, measure TTFT locally and label it local) and created
+an `AI_GATEWAY_API_KEY`, which is present in `.env.local`. `.gitignore:5` covers `.env*.local`; the
+value has not been read, printed, logged or written into any committed file, and nothing below quotes
+it.
+
+**The key authenticates. The account cannot be billed, so the Gateway refuses to serve.** The same
+one-call probe, re-run twice for confirmation, now returns a *different* failure:
+
+```
+before the key   401  GatewayAuthenticationError   "No authentication provided."
+after the key    403  GatewayInternalServerError
+                      "AI Gateway requires a valid credit card on file to service requests.
+                       Please visit … add-credit-card … to add a card and unlock your free credits."
+```
+
+**That difference is the whole diagnosis, and it is worth stating precisely because the two look
+alike from a distance.** A 401 means the request carried no usable identity. A 403 with this body
+means the identity is fine and the *account* is not provisioned to spend. The key the user created
+works. Reproduced identically on two consecutive calls, so it is not a transient.
+
+**No route around it exists inside the declared stack.** `rerank()` with a plain model string
+resolves through the AI Gateway by design; the only alternative is a direct vendor provider, and
+`node_modules/@ai-sdk/` holds `gateway`, `mcp`, `openai`, `provider`, `provider-utils` and `react` —
+**no `@ai-sdk/cohere`** — and no `COHERE_*` credential exists in `.env.local`. Reaching Cohere
+directly would mean adding a dependency and a second vendor account mid-phase, which is a stack
+change, not an execution detail. `OPENAI_API_KEY` remains present and remains unused, for the reason
+already recorded.
+
+**`m` stays at 1 of 5. Nothing was scored. `lib/rag/rerank/` still does not exist** — writing an
+untestable module against a service that returns 403 would produce a surface the boundary test must
+then start policing, in exchange for no measurement.
+
+**The likely cost, since it bears on the decision:** the message says adding a card *unlocks free
+credits*. The measured requirement is a card on file, not a charge. The estimate for this plan's
+whole reranker session is unchanged and small — 40 questions × 3 repeat runs ≈ 120 rerank calls,
+roughly **$0.25** at list price, plausibly $0 against free credits.
+
+---
+
+## § 7. The gate-run budget, and what is deliberately left for 05-14 and 05-15
+
+Stated now, because a plan that spends its budget without saying what it left behind hands the next
+plan an arithmetic problem instead of a number.
+
+**Spent by this plan: 1** (gate run 1, § 1 — the retroactive log of 05-10's fused 15/40).
+**Remaining against the `m ≤ 5` cap: 4.**
+
+Had gate run 2 been possible it would have taken the count to 2 and left 3. It was not, so the count
+stands at 1 and **this plan will not spend another** — the only configuration left worth scoring is
+the reranker, and it cannot be reached.
+
+**One scoping point that must not be fudged, in either direction.** `05-SEARCH-SPACE.md` § 1 caps
+*"measurements of `recall@5` on the frozen 40"*, and `gate-runs.md`'s own header repeats that scope.
+**The held-out set of 05-14/05-15 is not the frozen 40.** On the letter of the rule it does not
+consume `m`; its "exactly once" property is guaranteed by D-10 and by the runner's freeze check, not
+by this budget. Both readings are recorded rather than one being adopted silently:
+
+- **Letter:** the held-out run is a different population and costs 0 of the 4 remaining.
+- **Spirit:** it is a `recall@5` measurement that the phase's verdict turns on, so it belongs in the
+  ledger for completeness.
+
+**The ruling: log it, and do not charge it against the frozen-40 cap.** The row carries its
+population in the notes column so no future reader mistakes it for a fifth frozen-40 configuration.
+Under either reading the practical answer is the same and there is no squeeze: **4 frozen-40
+measurements remain and the phase needs at most one more** (a re-score of whatever configuration
+ships, if 05-15 decides to disable the lexical arm — the one-line change 05-10 proved restores 23/40
+exactly). Nothing downstream is budget-constrained.

@@ -4,7 +4,7 @@ milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
 stopped_at: Completed 05-11-PLAN.md (checkpoint answered; one half of answer (b) open)
-last_updated: "2026-09-03T09:15:01.689Z"
+last_updated: "2026-09-03T09:51:01.256Z"
 progress:
   total_phases: 2
   completed_phases: 0
@@ -731,6 +731,7 @@ None yet.
   - *The original wording of the blocker above, left unedited because it records what was proven on 2026-08-21 without a key. Its "until the key exists" framing was superseded on 2026-08-22, not its evidence:* Plan 04-08 shipped POST /api/chat complete and type-checked and PROVED Gate 1 live without a key (200 + x-cognexa-generation: skipped, zero generation requests). SEVEN claims stay DEFERRED until the key exists, each listed with its closing command in 04-08-SUMMARY.md § DEFERRED PENDING ANTHROPIC_API_KEY. The load-bearing one: whether claude-sonnet-5 actually emits [[NO_ANSWER_IN_DOCS]] when the excerpts do not answer. Gate 2's MECHANISM is proven offline (04-04, 30 assertions); its TRIGGER is not — and with recall@5 = 0.500 and inverted Bulgarian score populations Gate 2 is the only net for Bulgarian, so an unfired Gate 2 means a confident, fluent, well-cited WRONG answer. Set it in .env.local AND Vercel Production AND Preview.
 - OPEN VERIFICATION (05-11 checkpoint answer (b), second half): on /search, does a row displaying 'близост —' survive when the Минимална близост slider is raised above 0, rather than being silently filtered out? The label re-render WAS confirmed; the filtering half was not tested. Correct by code reading (lib/rag/retrieve/index.ts:136 exempts null similarity) but not observed. 05-13 must close it first — /search is the instrument its tuning loop is watched through. See deferred-items.md.
 - 05-13 FUSE-08 BLOCKED on an AI Gateway credential: VERCEL_OIDC_TOKEN in .env.local expired 2026-08-10 (24 days stale), AI_GATEWAY_API_KEY absent, Vercel CLI not logged in on this machine — verified by one live rerank() call returning 401 GatewayAuthenticationError. m = 1 of 5. Second, independent blocker: the mandatory fresh chat:ttft on a DEPLOYED URL cannot be run — the deployment runs pre-05-10 code against the dropped match_chunks and pushing is forbidden by the 2026-09-01 decision.
+- 05-13 FUSE-08 STILL BLOCKED after the key was supplied — the gate MOVED from 401 to 403. AI_GATEWAY_API_KEY authenticates correctly; the Vercel AI Gateway account has no credit card on file and refuses to serve ('add a card and unlock your free credits'). Reproduced on two consecutive calls. No @ai-sdk/cohere and no COHERE key, so there is no route around the Gateway inside the declared stack. m stays 1 of 5; lib/rag/rerank/ still does not exist.
 
 ### Quick Tasks Completed
 
