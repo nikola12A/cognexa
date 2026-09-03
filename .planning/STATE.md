@@ -746,8 +746,69 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-02T15:28:32.552Z
-Stopped at: Completed 05-11-PLAN.md (checkpoint answered; one half of answer (b) open)
+Last session: 2026-09-03
+Stopped at: **PAUSED BY USER at 05-13's Task 2c checkpoint — awaiting a billing decision, not a technical one.**
+
+**RESUME POINT, exact.** Plan 05-13 is at **1.5 of 3 tasks**. Tasks 0, 1 and 2a/2b are committed
+(`5256844`, `a64219f`, `9df0041`, `fac34ae`, `2f0511c`, `4dcad82`). Working tree clean, `npm test`
+259 pass, typecheck 0. **`m` = 1 of 5**, `gate-runs.md` has one data row.
+
+**What blocks Task 2c (FUSE-08, the reranker), measured twice and in two different places:**
+
+    before the key   401  GatewayAuthenticationError   "No authentication provided."
+    after  the key   403  GatewayInternalServerError   "AI Gateway requires a valid credit card
+                                                        on file to service requests."
+
+`AI_GATEWAY_API_KEY` was created by the user on 2026-09-03 and IS in `.env.local` (gitignored via
+`.gitignore:5`). It **authenticates correctly** — the remaining blocker is that the Vercel account
+has no payment method on file, so the Gateway will not service requests. Reproduced on two
+consecutive calls; not transient. `lib/rag/rerank/` deliberately DOES NOT EXIST — writing a module
+against a service returning 403 would create a surface the boundary test must police in exchange for
+no measurement.
+
+No workaround was taken and none should be: there is no `@ai-sdk/cohere` in `node_modules` and no
+`COHERE_*` credential, so going direct is a stack change mid-phase, not an execution detail.
+`OPENAI_API_KEY` stays unused — LLM-as-reranker is the plan's explicitly rejected option.
+
+**The user's decision on 2026-09-03 was to DEFER, not to choose.** Adding a payment method is a
+financial action on an account belonging to a 15-year-old builder, so it routes through a parent or
+guardian rather than being clicked through. Two live options remain, unchanged and both legitimate:
+
+- **A′** — a card is added to the Vercel account, then 05-13 resumes at Task 2c: build
+  `lib/rag/rerank/`, spend **gate run 2** on fused + rerank **top-20** (`--repeat 3
+  --assert-identical`), report per-question movement on the eight `c` questions, measure TTFT and
+  refusal against `npm run dev` **labelled local**, and record the deployed re-assertion as owed and
+  unmet. Cost ≈ 120 rerank calls, ~$0.25 at list price, plausibly $0 against the free credits a card
+  unlocks. Depth 20 not 10 — the ceiling shapes settle it: top-10 recovers ONE question on НАП,
+  top-20 recovers SEVEN.
+- **C** — freeze with `m = 1`. FUSE-08 closes as **explicitly not applied**, with both ceiling checks
+  and the full 401→403 record. The correct wording is **untested hypothesis, not failed lever**. The
+  phase then heads for `gate: fail — accept` (D-13), a declared legitimate terminal state.
+
+**Budget ruling made in this plan, so it is not re-litigated later:** 05-10's fused 15/40 IS `m = 1`
+— it meets § 3's definition exactly, and the argument against it is recorded beside the ruling rather
+than suppressed. **4 gate runs remain.** The held-out set is NOT the frozen 40, so on the letter of
+§ 1 it does not charge the cap; its exactly-once property comes from D-10 and the runner's freeze
+check. Ruling: **log it, do not charge it.** Both readings are written down in `05-TUNING.md` § 7.
+
+**The measurement 05-13 added that nobody had, and it is worse than 05-10 reported.** On the combined
+40 the RRF regression is **statistically significant**: 23/40 → 15/40, `b = 0`, `c = 8`, exact
+McNemar **p = 0.0078**, pMid 0.0039. 05-10 reported only per-fixture p values (0.0625, 0.2500 —
+neither significant) and was too generous to itself. EVAL-06 attribution of the 15 hits: vector-only
+**9**, both **6**, lexical-only **0**, fusion-only **0**. Fusion produced not one hit by itself — and
+this is NOT the "index matches nothing" signature, because the arm returns rows on 31 of 40. The
+accurate sentence is worse: it is the vector arm with extra steps that cost it eight questions.
+`SUBGROUP REGRESSION` fires on all four subgroups and **both documents regress** — it does not trade
+one genre for another. All eight lost questions have zero question-to-gold overlap AND the lexical
+arm never returned their gold chunk at any rank within depth 60; five sat at vector rank 1–3, and
+`n01`/`n19` fell from rank 1 to outside the top 20.
+
+**Still owed regardless of which option is chosen:** the deployed TTFT/refusal re-assertion has no
+deployed URL to run against, because the deployment runs pre-05-10 code calling the dropped
+`match_chunks` and pushing is forbidden by the 2026-09-01 decision. A local number must never be
+labelled deployed.
+
+Plans 05-14 and 05-15 have not started.
 
 **2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
 received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before
