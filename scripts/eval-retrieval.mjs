@@ -110,6 +110,12 @@ import { searchChunks } from '../lib/rag/retrieve/index.ts';
 import { resolveTenantId } from '../lib/rag/tenant.ts';
 import { loadFrozenVectors, resolveFrozenPairs } from './eval-freeze-queries.mjs';
 import { configStamp, corpusFingerprint, diffParts, openDatabase } from './lib/fingerprint.mjs';
+import {
+  HeldOutRefusal,
+  assertHeldOut,
+  assertNotAlreadyScored,
+  writeReceipt,
+} from './lib/heldout-guard.mjs';
 import { hubHistogram } from './lib/stats.mjs';
 // The recall arithmetic lives in one file so that this runner and the combined-baseline
 // merge (05-06) cannot compute the milestone's number two different ways.
@@ -211,11 +217,33 @@ const FORCE_LEXICAL = argv.includes('--lexical');
  * another is a stamp that certifies the wrong corpus.
  */
 const TENANT_ARG = flag('--tenant');
+/**
+ * EVAL-03 / D-09 / D-10. Score a HELD-OUT fixture under the guards in
+ * scripts/lib/heldout-guard.mjs.
+ *
+ * Opt-in rather than inferred from the filename, because a guard you can dodge by
+ * renaming a file is not a guard — and because the flag has to appear in the command
+ * that produced the number, which is then quotable in the summary and in `git log`.
+ *
+ * What it does, in order:
+ *   - `assertHeldOut` BEFORE anything is retrieved, and before the database is even
+ *     opened. Its check 4 (`git cat-file -e <freeze>:<fixture>` must FAIL) is the one
+ *     that actually proves the set was authored after the implementation stopped moving.
+ *   - `assertNotAlreadyScored` after the two stamps exist (it needs the corpus
+ *     fingerprint and the config stamp) and before the first search.
+ *   - `writeReceipt` after a successful scored run, spending the single run.
+ *
+ * `--preflight-only --heldout` runs assertHeldOut but NOT assertNotAlreadyScored and
+ * writes NO receipt: a freshly authored fixture must be validatable without consuming
+ * the one run it is allowed. That asymmetry is deliberate and is the reason the two
+ * assertions are separate functions.
+ */
+const HELDOUT = argv.includes('--heldout');
 
 const USAGE =
   'usage: npm run eval:retrieval -- <fixture.json> [--k 5] [--json <out.json>] [--preflight-only]\n' +
   '               [--frozen <cache.json>] [--expect-fingerprint <hex> | --write-fingerprint]\n' +
-  '               [--repeat N [--assert-identical]] [--tenant eval|<uuid>]';
+  '               [--repeat N [--assert-identical]] [--tenant eval|<uuid>] [--heldout]';
 
 /**
  * The comparison key for HARN-01, and the whole of it.
@@ -331,6 +359,19 @@ async function main() {
     fixture = JSON.parse(readFileSync(absolute, 'utf8'));
   } catch (err) {
     fail(`could not read or parse ${absolute}\n        ${err?.message ?? err}`);
+  }
+
+  // --- D-09, the held-out guard (EVAL-03) -----------------------------------
+  // FIRST. Before the tenant is resolved, before the database is opened, before a single
+  // vector is embedded. A fixture that is not held out must cost nothing to refuse, and
+  // must be refused at the point where refusing is still free.
+  let heldOut = null;
+  if (HELDOUT) {
+    heldOut = assertHeldOut(FIXTURE_PATH, fixture);
+    console.log('\n  --heldout: D-09 checks PASSED');
+    for (const c of heldOut.checks) console.log(`    ✓ check ${c}`);
+    console.log(`    frozen at  ${heldOut.frozenAtCommit}`);
+    console.log(`    approved by ${heldOut.approvedBy}`);
   }
 
   const kind = fixture.kind ?? 'recall';
@@ -510,8 +551,27 @@ async function main() {
   console.log('');
 
   if (PREFLIGHT_ONLY) {
-    console.log('  --preflight-only: the fixture is valid. Nothing was scored, nothing was spent.\n');
+    if (HELDOUT) {
+      console.log(
+        '  --preflight-only + --heldout: the D-09 guards were checked and the fixture is valid.\n' +
+          '    The D-10 run-once check was NOT applied and NO receipt was written — this fixture\n' +
+          '    still has its one scored run.\n',
+      );
+    } else {
+      console.log('  --preflight-only: the fixture is valid. Nothing was scored, nothing was spent.\n');
+    }
     return;
+  }
+
+  // --- D-10, the run-once check ---------------------------------------------
+  // Here, not earlier: the triple it refuses on includes the corpus fingerprint and the
+  // config stamp, so it cannot be computed before those exist. Still before the first
+  // retrieval — the refusal must cost nothing.
+  let heldOutTriple = null;
+  if (HELDOUT) {
+    heldOutTriple = assertNotAlreadyScored(FIXTURE_PATH, fixture, fingerprint.hex, stamp);
+    console.log(`  --heldout: D-10 OK — no receipt exists for this (fixture, corpus, config) triple.`);
+    console.log(`    this run SPENDS it. id ${heldOutTriple.id.slice(0, 16)}…\n`);
   }
 
   // --- the run --------------------------------------------------------------
@@ -793,6 +853,27 @@ async function main() {
     console.log(`  wrote ${JSON_OUT}\n`);
   }
 
+  // --- D-10, the receipt ----------------------------------------------------
+  // AFTER the run, never before: a receipt written up front would turn a crashed run
+  // into a spent one, and the whole budget is one run. COMMIT the file it writes.
+  if (HELDOUT && heldOutTriple) {
+    const path = writeReceipt(heldOutTriple, {
+      frozenAtCommit: heldOut.frozenAtCommit,
+      approvedBy: heldOut.approvedBy,
+      result: {
+        pairs: records.length,
+        k: K,
+        recallAtK: summary?.recallAt?.[String(K)] ?? null,
+        hits: summary?.hits ?? null,
+        identical,
+        resultsFile: JSON_OUT ?? null,
+      },
+    });
+    console.log(`  --heldout: receipt written to ${path}`);
+    console.log('    COMMIT IT. D-10\'s run-once guarantee is that a second run requires');
+    console.log('    deleting a committed file, visibly.\n');
+  }
+
   // --- the exit code --------------------------------------------------------
   // Nothing here renders a verdict. A recall number is compared against the phase's
   // declared threshold by the plan that owns the gate, not by the tool that produced
@@ -803,9 +884,17 @@ async function main() {
 
 main()
   .catch((err) => {
-    // A StopRun has already printed its own explanation — re-announcing it as an
-    // "abort" would read like a crash rather than the deliberate refusal it is.
-    if (!(err instanceof StopRun)) {
+    // A HeldOutRefusal is a deliberate refusal by the D-09/D-10 guards and carries its
+    // own fully-formed explanation, including the git command that produced it. Printed
+    // as a REFUSAL, never as an abort: the difference between "the instrument declined
+    // to measure" and "the instrument broke" is the whole of this phase's discipline.
+    if (err instanceof HeldOutRefusal) {
+      console.error('\n  ✖ HELD-OUT REFUSAL — nothing was scored.');
+      console.error(`    ${err.message}`);
+      console.error('');
+    } else if (!(err instanceof StopRun)) {
+      // A StopRun has already printed its own explanation — re-announcing it as an
+      // "abort" would read like a crash rather than the deliberate refusal it is.
       console.error('\n  FAIL  eval:retrieval aborted');
       console.error(`        ${err?.message ?? err}`);
       if (err?.cause) console.error('        cause:', err.cause);
