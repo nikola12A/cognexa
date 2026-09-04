@@ -797,3 +797,136 @@ argument — that `n01` and `n19` are evicted by fusion and that the vector pool
 If `n01` and `n19` do not recover, the prediction is refuted, gate run 3 is a worse configuration
 than gate run 2, and the freeze goes back to the hybrid — with both numbers recorded side by side
 and neither deleted.**
+
+---
+
+## § 10. GATE RUN 3 — the result. 32/40, and the first configuration to satisfy § 5.
+
+**All five pre-registered predictions were confirmed, including the one that contradicted the
+instruction authorising the run.**
+
+| id | prediction (committed at `5ffb765`) | outcome | |
+|---|---|---|---|
+| `n01` | recovered, uncertain | **rank 2 — hit** | ✔ |
+| `n19` | recovered, uncertain | **rank 2 — hit** | ✔ |
+| `p6-10` | **still lost, around rank 12** | **rank 14 — miss** | ✔ |
+| `n02` | recovered at rank 1 | **rank 1 — hit** | ✔ |
+| `n18` | lost, certain | **not retrieved** | ✔ |
+
+`p6-10` is the one that mattered. The instruction that authorised this run predicted all three
+regressions would be recovered; the committed data said `p6-10` would not be, because the reranker
+had already scored fourteen chunks above its gold and eleven of those fourteen sit in the vector pool
+too. **It came back at rank 14.** A cross-encoder scores pairs independently, so changing the pool
+could not change its verdict on that document — only its competition. That is now a measured
+property of this lever rather than an argument about it.
+
+### The headline, in EVAL-01 form, against both references
+
+**Against the accepted v1.0 baseline:**
+
+```
+before  vector, v1.0 baseline        23/40 = 0.575   Wilson 95% [0.422, 0.715]
+after   vector + rerank top-20       32/40 = 0.800   Wilson 95% [0.652, 0.895]
+b = 10   c = 1
+exact two-sided McNemar p = 0.0117      pMid = 0.0063
+intervals OVERLAP on [0.652, 0.715]
+m = 3 configurations scored
+```
+
+**Against gate run 2 (hybrid + rerank), which is the honest comparison for choosing between them:**
+
+```
+before  hybrid + rerank              30/40 = 0.750   Wilson 95% [0.598, 0.858]
+after   vector + rerank              32/40 = 0.800   Wilson 95% [0.652, 0.895]
+b = 3 (n01, n04, n19)   c = 1 (n18)
+exact two-sided McNemar p = 0.6250      pMid = 0.3750
+```
+
+**THE TWO CONFIGURATIONS ARE NOT DISTINGUISHABLE FROM EACH OTHER.** `p = 0.6250` on four discordant
+pairs. Nobody should read `0.800` as "better than `0.750`" on the strength of two questions. **What
+separates them is not the size of the number, it is the pre-declared clause.**
+
+### Why this one is frozen: § 5, not the threshold
+
+`05-SEARCH-SPACE.md` § 5, written at step 2 before any retrieval code existed:
+
+> reaching the gate needs a net of **+7**. At net +7 the result is real **only if at most one
+> question regresses**.
+
+| | gate run 2 (hybrid + rerank) | **gate run 3 (vector + rerank)** |
+|---|---|---|
+| recall@5 | 30/40 = 0.750 | **32/40 = 0.800** |
+| `b` / `c` vs baseline | 10 / **3** | 10 / **1** |
+| exact McNemar `p` | 0.0923 | **0.0117** |
+| § 5's at-most-one clause | **VIOLATED** | **SATISFIED** |
+| `SUBGROUP REGRESSION` | fires (concrete c=2, НАП c=2) | **does not fire — satisfied on every subgroup** |
+| `recall@20` vs baseline | 0.875 (−0.025) | **0.900 (+0.000)** |
+
+`recall@20` at `+0.000` says the reranker reordered **the baseline's own candidate pool** and nothing
+was lost from it — the cleanest form of the invariant this implementation was built to make
+checkable.
+
+**`p = 0.0117` also clears the trap § 5 set in advance.** That section warned that `b=9, c=2` prints
+the same `30/40` and gives `p ≈ 0.065`, "not distinguishable from noise". Gate run 2 landed at
+`0.0923`, worse than the warning case. Gate run 3 is a factor of eight below it.
+
+### What it costs, and the cost was accepted before the run rather than discovered by it
+
+**`n18` is gone.** AMENDMENT A-2 recorded this before the run: its gold chunk has no vector rank at
+any depth, so a vector-only pool cannot contain it. This is the question 05-09 measured as retrieved
+by nothing else in this system, that 05-11 recorded a human watching RRF lift from vector rank 33 to
+fused position 1, and that the same human verified end to end through `/chat` with a correct
+citation. **The frozen configuration cannot answer it.**
+
+Recorded plainly because the phase's own rule is that the two facts about fusion may not be used to
+soften each other. Fusion is an aggregate regression **and** it is the only path to `n18`. Freezing
+the vector-only configuration is choosing the aggregate and paying for it with that question, on a
+40-question fixture where it is worth 2.5 points and where a human has seen what it is worth to a
+customer.
+
+`n02` — the lexical arm's other unique win, at vector rank 20 — **survives**, at rank 1. It was
+inside the pool by a single slot.
+
+### The subgroup picture, which is the reason this is not merely a bigger number
+
+| subgroup | n | baseline → frozen | b | c |
+|---|---|---|---|---|
+| `concrete` | 24 | 0.708 → **0.875** | 4 | **0** |
+| `conceptual` | 16 | 0.375 → **0.688** | 6 | 1 (`p6-10`) |
+| `prilojenie-6.pdf` | 20 | 0.600 → **0.750** | 4 | 1 |
+| `MAP_Guidance_BG.pdf` | 20 | 0.550 → **0.850** | 6 | **0** |
+
+**The conceptual subgroup nearly doubles, 0.375 → 0.688.** That is the population `PROJECT.md` and
+the v1.0 error analysis said the misses cluster on, that `05-OVERLAP-AUDIT.md` measured as carrying
+mean overlap 0.0229, and that 05-09 measured the lexical arm as scoring **exactly 0.000** on. **The
+milestone's premise was that lexical matching would reach those questions. It could not, and this
+phase measured that twice. A cross-encoder does.** Six of the ten gained questions are conceptual.
+
+Both documents improve, so the "helps parliamentary legalese, hurts tax prose" failure — checkable
+per document for the first time since this plan's Task 1 — does not fire in either direction.
+
+### EVAL-06 on the frozen run, and the label is now doubly stale
+
+vector-only **22**, lexical-only **0**, both **0**, `fusion-only` **10**; the lexical arm returned
+zero rows on **40 of 40** questions, which is the arm being off and is the anti-vacuity check for
+this configuration rather than a finding.
+
+**There is no fusion in this configuration at all** — one arm cannot be fused with anything — so the
+ten rows `attributeArm` calls `fusion-only` are, without ambiguity, **the reranker's**. § 8.4 already
+recorded that the four-way rule predates the third pipeline stage; here the residual class has only
+one possible cause. The count is right and the word is wrong, and the fix is deferred rather than
+made at the freeze, for the reason `deferred-items.md` gives.
+
+### Determinism, again, on a different pool
+
+`identical: 3/3 runs, 20/20 questions` on **both** fixtures, on the full ordered identity key. Nine
+repeat runs across three configurations now, all identical. Anti-vacuity for the arm being off:
+`[SEARCH] terms 0 (lexical arm OFF)` on **60 of 60** calls per fixture, zero calls with a non-empty
+term list, and `configStamp.lexicalArm = 'off'` in both results files.
+
+### The budget after this run
+
+**`m` = 3 of 5. Two remain, and this plan spends neither.** 05-14/05-15 need at most one — a
+re-score of whatever ships, if anything changes — and the held-out run is logged without being
+charged against the frozen-40 cap (§ 7). **The 32/40 was selected from three candidates, not twenty**,
+and that is reported beside it as EVAL-01 requires.
