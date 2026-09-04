@@ -44,7 +44,7 @@ PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed 
 - [x] **FUSE-05**: A committed boundary test enforces exactly one call site for the retrieval RPC and for direct `chunks` reads — this test does **not** exist today and is created, not extended
 - [x] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
 - [x] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
-- [ ] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
+- [x] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
 - [ ] **FUSE-09**: Bulgarian retrieval reaches **recall@5 ≥ 0.75** on the committed 40-question evaluation set
 
 ### Refusal Relevance
@@ -63,9 +63,9 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 - [ ] **EVAL-01**: The gate result is reported as `N/40` with the discordant-pair counts (miss→hit `b`, hit→miss `c`) and the McNemar p-value — never as a bare `0.750`
 - [x] **EVAL-02**: The configuration search space is declared **in writing before the first gate run**, and every gate re-run is logged with its configuration and date, so the number of configurations tried is a known quantity rather than a forgotten one
 - [ ] **EVAL-03**: **A held-out set of at least 20 new Bulgarian questions, authored after the implementation is frozen and reviewed by the user, is run exactly once — and it BLOCKS the phase gate.** This is the only defence that works at this sample size
-- [ ] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
+- [x] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
 - [x] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
-- [ ] **EVAL-06**: Every hit is attributed to the lexical arm, the vector arm or fusion-only, so the mechanism choice rests on data
+- [x] **EVAL-06**: Every hit is attributed to the lexical arm, the vector arm or fusion-only, so the mechanism choice rests on data
 - [x] **EVAL-07**: The 40-question fixture set is **frozen for the milestone** — not expanded, reworded or replaced mid-flight, because it is the only valid before/after instrument
 
 ### Per-Client Document Scoping

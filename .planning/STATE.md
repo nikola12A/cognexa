@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-11-PLAN.md (checkpoint answered; one half of answer (b) open)
-last_updated: "2026-09-03T09:51:01.256Z"
+stopped_at: Completed 05-13-PLAN.md — implementation FROZEN at afde5112; m=3 of 5; next is 05-14 (author the held-out set AFTER the freeze commit)
+last_updated: "2026-09-04T10:27:12.710Z"
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 15
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 13 of 15 (05-01 … 05-12 all complete — 05-11 and 05-12 executed in parallel, as 05-07 and
+Plan: 14 of 15 (05-01 … 05-12 all complete — 05-11 and 05-12 executed in parallel, as 05-07 and
 05-08 did; 05-11's human-verification checkpoint was answered on 2026-09-02 and **one half of one
 answer is still open**, see below)
 
@@ -494,6 +494,7 @@ model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHA
 | Phase 05 P10 | 40min | 3 tasks | 26 files |
 | Phase 05 P12 | 300 | 3 tasks | 18 files |
 | Phase 05 P11 | ~55min | 3 tasks | 6 files |
+| Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument P13 | ~6h active / 2 days wall | 3 tasks | 52 files |
 
 ## Accumulated Context
 
@@ -683,6 +684,10 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-11: retrieval:verify repaired by STRENGTHENING — assertions 4 to 6, body-drift fragments 4 to 12; A5 proves the superseded function absent from pg_proc, A6 proves the lexical GIN index usable by @@ with a negative control observed failing in BOTH directions
 - [Phase 05]: 05-11: attributeArm lives in one pure module shared by /search and 05-13's eval, so the badge a human reads and the fusion-only count cannot disagree; a non-positive k throws rather than attributing every row to fusion
 - [Phase 05]: 05-11 checkpoint: (a) and (c) approved, (b) recorded PARTIAL with the untested half named as an open verification — a human saw RRF put n18 at fused position 1 from vector rank 33 and /chat answer it correctly citing that chunk, which does not soften 05-10's 15/40 regression and is not softened by it
+- [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: the implementation is FROZEN at afde5112 on vector-only + cohere/rerank-v3.5 top-20 — 32/40, b=10, c=1, exact McNemar p=0.0117, m=3 of 5. It is the only one of three scored configurations that satisfies 05-SEARCH-SPACE.md section 5's at-most-one-regression clause; against gate run 2 (30/40) the difference is p=0.6250 and NOT significant, so the clause is what decided it, not the size of the number.
+- [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: LEXICAL_ARM_ENABLED = false ships (AMENDMENT A-2, dated). Not a rollback — LEX-01..LEX-07 stay closed as built and measured — but on this corpus the arm is poorly aimed and every configuration containing it scored worse against the declared clause. Flipped BEFORE the freeze because leaving it to 05-15 would have guaranteed a voided freeze. Costs n18 outright, recorded before the run that confirmed it.
+- [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: the reranker is MEASURED, NOT SHIPPED. Cohere trial keys forbid production use, so isRerankEnabled() is false everywhere and D-12's shipping half is OWED AND UNMET. The customer receives 23/40 at the freeze commit, not 32/40. Deployed TTFT and refusal re-assertion also owed — every latency figure is LOCAL and labelled local.
+- [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: 05-10's fused 15/40 counts as m=1 (gate run 1, logged retroactively). The combined-40 comparison nobody had run gives b=0, c=8, p=0.0078 — the fusion regression is significant on the population the gate is scored on, where 05-10's per-fixture p values were not.
 
 ### Pending Todos
 
@@ -746,8 +751,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-03
-Stopped at: **PAUSED BY USER at 05-13's Task 2c checkpoint — awaiting a billing decision, not a technical one.**
+Last session: 2026-09-04T10:27:12.704Z
+Stopped at: Completed 05-13-PLAN.md — implementation FROZEN at afde5112; m=3 of 5; next is 05-14 (author the held-out set AFTER the freeze commit)
 
 **RESUME POINT, exact.** Plan 05-13 is at **1.5 of 3 tasks**. Tasks 0, 1 and 2a/2b are committed
 (`5256844`, `a64219f`, `9df0041`, `fac34ae`, `2f0511c`, `4dcad82`). Working tree clean, `npm test`
@@ -781,6 +786,7 @@ guardian rather than being clicked through. Two live options remain, unchanged a
   unmet. Cost ≈ 120 rerank calls, ~$0.25 at list price, plausibly $0 against the free credits a card
   unlocks. Depth 20 not 10 — the ceiling shapes settle it: top-10 recovers ONE question on НАП,
   top-20 recovers SEVEN.
+
 - **C** — freeze with `m = 1`. FUSE-08 closes as **explicitly not applied**, with both ceiling checks
   and the full 401→403 record. The correct wording is **untested hypothesis, not failed lever**. The
   phase then heads for `gate: fail — accept` (D-13), a declared legitimate terminal state.
