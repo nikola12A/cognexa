@@ -738,3 +738,62 @@ Nothing in the type system, the 260 tests, the typecheck or the build would have
 - **NOT a substitute for the held-out set.** 05-14 authors it and 05-15 runs it once. A 40-question
   number the implementation was tuned against cannot answer the question the held-out set exists to
   ask, and reaching the threshold here makes that *more* important rather than less.
+
+---
+
+## § 9. GATE RUN 3 — PRE-REGISTERED PREDICTIONS, written before the run
+
+**This section was committed BEFORE gate run 3 executed.** `git log` on this file is the proof. The
+point of writing it first is that a prediction recorded afterwards is a description, and this run is
+being spent to *test a mechanism* rather than to look for a better number.
+
+Configuration: **vector arm only (`p_query_terms` empty, AMENDMENT A-2) + `cohere/rerank-v3.5` over
+the top 20.** Everything else unchanged.
+
+### The mechanism this run tests
+
+`rerank-v3.5` is a cross-encoder: **it scores each `(query, document)` pair independently.** A
+document's final rank therefore depends only on *how many other documents in the pool out-score it* —
+not on the pool's original order. So a change of pool is predictable to the extent that the pool's
+membership is known, and it is: `base-40.json` holds the pure-vector top 20 for all forty questions.
+
+### The five contested questions, with the arithmetic each prediction rests on
+
+| id | vector rank | in vector top-20 pool | chunks the reranker scored ABOVE its gold (hybrid run) | of those, also in the vector pool | **prediction** |
+|---|---|---|---|---|---|
+| `n01` | 1 | **yes, at 1** | never scored — absent from the hybrid pool | — | **recovered**, but genuinely uncertain |
+| `n19` | 1 | **yes, at 1** | never scored — absent from the hybrid pool | — | **recovered**, but genuinely uncertain |
+| `p6-10` | 1 | yes, at 1 | **14** | **11** | **STILL LOST — around rank 12** |
+| `n02` | 20 | yes, at 20 — by one slot | **0** | 0 | **recovered at rank 1** |
+| `n18` | **null** | **ABSENT at any depth** | 0 | 0 | **LOST. Certain.** |
+
+### Where this contradicts the instruction that authorised the run, and why the data wins
+
+The coordinator's case for this run states that all three regressions are fusion's and that `p6-10`
+*"entered at fused rank 15 and the reranker left it there"*. **The committed files say otherwise:
+`p6-10`'s gold entered the fused pool at rank 9 and the RERANKER moved it to 15.** The reranker
+scored fourteen chunks above it, and **eleven of those fourteen are in the vector-only pool too.**
+Since the cross-encoder's score for a pair does not depend on the pool, those eleven will out-score
+it again.
+
+**So `p6-10` is predicted to stay lost, and the "all three recovered" expectation is predicted to be
+wrong.** It is the one of the three the reranker has actually judged, and it judged it eleventh at
+best. My own earlier write-up said `p6-10` was the reranker's loss; that stands, and A-2's
+justification is corrected here rather than in the amendment, because the amendment's *other*
+argument — that `n01` and `n19` are evicted by fusion and that the vector pool is the larger target
+— is sound and is what carries the run.
+
+### The predicted result, as a number, before it is known
+
+- **31/40**, from 30 − `n18` + `n01` + `n19`, with `p6-10` still lost and `n02` retained.
+- **Range 29–32.** `n01` and `n19` carry the real uncertainty: their gold chunks have never been
+  scored by this reranker, so it may demote them exactly as it demoted `p6-10`'s.
+- **Regressions against the v1.0 baseline: 1** (`p6-10`). Losing `n18` is **not** a regression — its
+  baseline rank is `null`, so it was never a baseline hit; it is a forfeited *gain*.
+- **Therefore § 5's at-most-one-regression clause is predicted to be SATISFIED**, which is the
+  criterion this run is being spent on. The threshold is not the question; the clause is.
+
+**If the result is 31/40 with one regression, the prediction is confirmed and the freeze goes here.
+If `n01` and `n19` do not recover, the prediction is refuted, gate run 3 is a worse configuration
+than gate run 2, and the freeze goes back to the hybrid — with both numbers recorded side by side
+and neither deleted.**

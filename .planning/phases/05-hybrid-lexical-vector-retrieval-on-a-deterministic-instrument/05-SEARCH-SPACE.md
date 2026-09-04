@@ -238,6 +238,37 @@ Consequently:
 > sentence in this phase that says the reranker is in the customer's hands would be false, and the
 > ledger, the tuning log and the summary all say so instead.
 
+## 8.2 AMENDMENT A-2 — 2026-09-04 — `off` becomes a declared value of the lexical mechanism knob
+
+**What changes:** § 2's mechanism row reads *"ts_rank_cd · pg_trgm strict_word_similarity ·
+PGroonga"*. **`off` is added as a fourth value.** It was fixed by omission, so adding it is an
+amendment with its own date.
+
+**What does not change:** the cap, the gate, the threshold, the fixtures, or any other knob. This
+adds one reachable configuration, and exactly one gate run is spent on it (run 3, `m` → 3 of 5).
+
+**Why, and it is a mechanism read off committed data rather than a hope.** Gate run 2 reached 30/40
+and failed § 5's at-most-one-regression clause with three regressions: `p6-10`, `n01`, `n19`. Their
+pure-vector ranks in `eval/baselines/base-40.json` are **1, 1 and 1**. Every question that fails the
+clause is a question the vector arm alone already ranks first, and two of the three
+(`n01`, `n19`) are absent from the fused top 20 **entirely** — evicted by the lexical arm before the
+reranker could see them. `recall@20` is **0.900** on the pure-vector pool against **0.875** on the
+fused one, so the vector-only pool is also the strictly larger target for a reordering.
+
+**It is one line, and that was proved before this amendment existed.** 05-10's `zzzqqq` control
+measured `search_chunks_hybrid` with an empty `p_query_terms` array as **byte-identical to pure
+vector search at all ten positions**, every `lexical_rank` NULL and rank 1's `fused_score` exactly
+`1/61`. So `off` is not a new code path being introduced at the freeze; it is an input value whose
+behaviour is already measured.
+
+**What this amendment costs, stated before the run rather than discovered by it.** Disabling the
+lexical arm deletes the arm's two unique contributions. `n18` has **no vector rank at any depth** and
+therefore cannot be in a vector-only candidate pool at all — it is the question 05-09 measured as
+retrieved by nothing else in this system, and the one a human verified end to end through `/chat`
+with a correct citation in 05-11. **Choosing this configuration means choosing to lose it.** That is
+recorded here, at the amendment, so it is a cost that was accepted rather than one that was noticed
+afterwards.
+
 ## 9. The log
 
 `eval/baselines/gate-runs.md` is append-only and opens with zero rows. **A gate run that is not
