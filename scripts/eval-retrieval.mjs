@@ -182,6 +182,13 @@ const ASSERT_IDENTICAL = argv.includes('--assert-identical');
  */
 const RERANK = argv.includes('--rerank');
 /**
+ * AMENDMENT A-2. Run with the lexical arm OFF — an empty `p_query_terms`, which 05-10's
+ * `zzzqqq` control measured as byte-identical to pure vector search through the same fused
+ * function. Explicit on the command line and stamped into the results file, so the two
+ * configurations can never produce the same config stamp.
+ */
+const NO_LEXICAL = argv.includes('--no-lexical');
+/**
  * D-03, the evaluation seam, reaching the runner at last (added in 05-06).
  *
  *   --tenant eval    read EVAL_TENANT_ID from the environment
@@ -363,6 +370,7 @@ async function main() {
     // FUSE-08. Without this the stamp of a reranked run is byte-identical to an
     // un-reranked one and eval:compare prints "config stamp: identical in every field".
     rerank: RERANK,
+    lexical: !NO_LEXICAL,
     tenantId,
     frozenVectors: Boolean(FROZEN),
   });
@@ -509,6 +517,7 @@ async function main() {
         query: pair.question,
         // FUSE-08, explicit rather than ambient. See the --rerank docblock.
         rerank: RERANK,
+        lexical: !NO_LEXICAL,
         // HARN-06. ONE retrieval, at the declared reporting depth, for every cutoff.
         topK: EVAL_REPORT_TOP_K,
         // ALWAYS 0. See rule 2 in the docblock — the threshold is an OUTPUT of this

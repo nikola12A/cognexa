@@ -263,6 +263,9 @@ select p.proconfig
     rrfK: RRF_K,
     lexicalArmDepth: LEXICAL_ARM_DEPTH,
     semanticArmDepth: SEMANTIC_ARM_DEPTH,
+    // AMENDMENT A-2. `'off'` is now a declared value of the mechanism knob, so it has to be
+    // stamped: a vector-only run and a hybrid run are otherwise identical in every field.
+    lexicalArm: opts.lexical === false ? 'off' : 'ts_rank_cd',
     tsRankNormalization: TS_RANK_NORMALIZATION,
     // FUSE-08. The reranker on/off axis is part of what `05-SEARCH-SPACE.md` § 3 counts as a
     // configuration, so it MUST travel with the number. `null` when the run did not rerank —

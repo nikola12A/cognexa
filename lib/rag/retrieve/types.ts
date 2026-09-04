@@ -91,6 +91,16 @@ export type SearchOptions = {
    * `topK`, so a top-8 search really does rerank a top 20.
    */
   rerank?: boolean;
+  /**
+   * The lexical arm. `true` (the default, and the shipped behaviour) or `false` to run pure
+   * vector retrieval through the same fused function.
+   *
+   * `05-SEARCH-SPACE.md` AMENDMENT A-2 added `off` as a declared value of the mechanism knob;
+   * before that it was FIXED by omission. Setting it false sends an empty `p_query_terms`,
+   * which 05-10's `zzzqqq` control measured as byte-identical to pure vector search — so this
+   * is an input value, not a bypass, and both configurations are produced by the same SQL.
+   */
+  lexical?: boolean;
 };
 
 export type SearchResult = {

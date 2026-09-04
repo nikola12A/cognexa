@@ -75,8 +75,14 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   // lexical arm contributes nothing at all for that question and the result is pure
   // vector search wearing a hybrid label. That must be visible rather than inferred from
   // a flat number later.
-  const terms = normalizeForLexical(opts.query);
-  console.log('[SEARCH] terms', terms.length);
+  //
+  // AMENDMENT A-2 (2026-09-04) made `off` a declared value of the mechanism knob. Disabling
+  // the arm is passing an EMPTY term array — not a second code path: 05-10's `zzzqqq` control
+  // measured the fusion with no terms as byte-identical to pure vector search at all ten
+  // positions, every `lexical_rank` NULL. So the SQL below is unchanged and the difference is
+  // an input value, which is why the comparison between the two is honest.
+  const terms = opts.lexical === false ? [] : normalizeForLexical(opts.query);
+  console.log('[SEARCH] terms', terms.length, opts.lexical === false ? '(lexical arm OFF)' : '');
 
   const { data, error } = await ragClient().rpc('search_chunks_hybrid', {
     // Required and defaultless by design: Postgres errors on a caller that forgets
