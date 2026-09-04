@@ -282,6 +282,34 @@ export const RRF_K = 60;
  *  60 is the depth the lexical arm was measured at in 05-09, so the arm's standalone
  *  numbers and its contribution to the fusion describe the same list. */
 export const LEXICAL_ARM_DEPTH = 60;
+
+/**
+ * THE LEXICAL ARM IS OFF, and this constant is the whole of AMENDMENT A-2's shipping half.
+ *
+ * IT IS NOT A ROLLBACK OF PHASE 5. The arm was built, and LEX-01…LEX-07 are closed as built
+ * and measured: `ts_rank_cd` passes its positive control at rank 1 on 30 of 30 rows, the
+ * normaliser, the columns, the GIN index and the fusion function all exist and all work. What
+ * was measured is that on THIS corpus it is poorly AIMED, and the numbers are not close:
+ *
+ *   hybrid RRF, no reranker    15/40   b=0, c=8 against the baseline's 23/40, p=0.0078
+ *   hybrid RRF + reranker      30/40   c=3 — VIOLATES the at-most-one-regression clause
+ *   vector only + reranker     32/40   c=1 — the only configuration that satisfies it
+ *
+ * The arm's own recall@5 alone is 8/40, it scores 0.000 on all twenty `prilojenie-6`
+ * questions at full depth, and its conceptual recall@5 is exactly 0.000 — measured in 05-09
+ * against `05-OVERLAP-AUDIT.md`'s step-2 prediction, which it confirmed on all six points.
+ *
+ * WHAT TURNING IT OFF COSTS, so nobody re-enables it without knowing: `n18`. Its gold chunk
+ * has no vector rank at ANY depth, the lexical arm ranks it FIRST, and a human verified it end
+ * to end through `/chat` with a correct citation (05-11). This configuration cannot answer it.
+ * `n02`, the arm's other unique win, survives at vector rank 20 — inside the pool by one slot.
+ *
+ * THE VALUE IS `false` AND THE MACHINERY STAYS. Flipping this to `true` restores the hybrid
+ * with no other edit, which is what makes re-testing it on a different corpus cheap. A corpus
+ * of real customer questions may well phrase them lexically — the user's own browser test
+ * reused `срок` and `договор` verbatim — and that population is measured on ONE side only.
+ */
+export const LEXICAL_ARM_ENABLED = false;
 export const SEMANTIC_ARM_DEPTH = 60;
 
 /** LEX-05 / FUSE-01. `ts_rank_cd`'s normalisation bitmask, 33 == 1|32: divide by

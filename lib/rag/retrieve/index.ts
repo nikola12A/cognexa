@@ -2,6 +2,7 @@ import 'server-only';
 import {
   EMBEDDING_DIMS,
   LEXICAL_ARM_DEPTH,
+  LEXICAL_ARM_ENABLED,
   MIN_SIMILARITY,
   RERANK_CANDIDATE_DEPTH,
   RERANK_MODEL,
@@ -81,8 +82,13 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   // measured the fusion with no terms as byte-identical to pure vector search at all ten
   // positions, every `lexical_rank` NULL. So the SQL below is unchanged and the difference is
   // an input value, which is why the comparison between the two is honest.
-  const terms = opts.lexical === false ? [] : normalizeForLexical(opts.query);
-  console.log('[SEARCH] terms', terms.length, opts.lexical === false ? '(lexical arm OFF)' : '');
+  //
+  // THE DEFAULT IS OFF, and the default is set HERE rather than left to 05-15, because the
+  // freeze forbids `lib/rag/` changing afterwards: leaving the flip to a later plan would
+  // guarantee either a voided freeze or a shipped configuration nobody measured.
+  const lexicalOn = opts.lexical ?? LEXICAL_ARM_ENABLED;
+  const terms = lexicalOn ? normalizeForLexical(opts.query) : [];
+  console.log('[SEARCH] terms', terms.length, lexicalOn ? '' : '(lexical arm OFF)');
 
   const { data, error } = await ragClient().rpc('search_chunks_hybrid', {
     // Required and defaultless by design: Postgres errors on a caller that forgets

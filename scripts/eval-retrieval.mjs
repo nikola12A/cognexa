@@ -189,6 +189,13 @@ const RERANK = argv.includes('--rerank');
  */
 const NO_LEXICAL = argv.includes('--no-lexical');
 /**
+ * `--lexical` forces the arm ON. Needed since AMENDMENT A-2 made OFF the shipped default:
+ * without it, re-measuring the hybrid would silently produce a vector-only run whose stamp
+ * says `lexicalArm: 'off'` while the command line says nothing at all. Both directions are
+ * explicit here so no configuration is ever taken from a default.
+ */
+const FORCE_LEXICAL = argv.includes('--lexical');
+/**
  * D-03, the evaluation seam, reaching the runner at last (added in 05-06).
  *
  *   --tenant eval    read EVAL_TENANT_ID from the environment
@@ -370,7 +377,7 @@ async function main() {
     // FUSE-08. Without this the stamp of a reranked run is byte-identical to an
     // un-reranked one and eval:compare prints "config stamp: identical in every field".
     rerank: RERANK,
-    lexical: !NO_LEXICAL,
+    lexical: FORCE_LEXICAL ? true : !NO_LEXICAL,
     tenantId,
     frozenVectors: Boolean(FROZEN),
   });
@@ -517,7 +524,7 @@ async function main() {
         query: pair.question,
         // FUSE-08, explicit rather than ambient. See the --rerank docblock.
         rerank: RERANK,
-        lexical: !NO_LEXICAL,
+        lexical: FORCE_LEXICAL ? true : !NO_LEXICAL,
         // HARN-06. ONE retrieval, at the declared reporting depth, for every cutoff.
         topK: EVAL_REPORT_TOP_K,
         // ALWAYS 0. See rule 2 in the docblock — the threshold is an OUTPUT of this
