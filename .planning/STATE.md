@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-13-PLAN.md — implementation FROZEN at afde5112; m=3 of 5; next is 05-14 (author the held-out set AFTER the freeze commit)
-last_updated: "2026-09-04T10:27:12.710Z"
+stopped_at: Completed 05-14-PLAN.md — held-out fixtures ready and preflighted, m=3 of 5; next is 05-15, the ONE scored held-out run, last plan in the phase
+last_updated: "2026-09-13T00:00:00.000Z"
 progress:
   total_phases: 2
   completed_phases: 0
@@ -24,9 +24,58 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 14 of 15 (05-01 … 05-12 all complete — 05-11 and 05-12 executed in parallel, as 05-07 and
-05-08 did; 05-11's human-verification checkpoint was answered on 2026-09-02 and **one half of one
-answer is still open**, see below)
+Plan: 15 of 15 (05-01 … 05-14 all complete; 05-15 — the held-out gate, run exactly once — is next
+and is the last plan in the phase)
+
+**05-11's previously-open checkpoint half is CLOSED, by 05-13 § 0.** ("one half of one answer is
+still open" below is now historical — resolved before you read it as a live blocker.) The
+`близост —` row was OBSERVED (not merely read as correct-by-code) to survive a raised similarity
+floor, two-directionally on `n06` at floor 0.90: all 19 scored rows dropped, the one null row
+survived alone. The prescribed verification recipe (`n18` at topK 8) was separately found to be
+ill-posed — it would have produced zero null rows and passed vacuously, and the row the human
+actually watched (similarity 0.3146) is CORRECTLY dropped at floor 0.35, so following that recipe
+literally would have produced a false defect report. Recorded in `05-TUNING.md` § 0.
+
+**THE IMPLEMENTATION IS FROZEN at `afde511205294cda31dc5b4891ccc222b60d1ca2` (05-13, one-way door).**
+Vector arm only + `cohere/rerank-v3.5` over the top 20. `LEXICAL_ARM_ENABLED = false` — NOT a
+rollback, LEX-01…LEX-07 stay closed as built and measured, but on this corpus the arm is poorly
+aimed and every configuration containing it scored worse against `05-SEARCH-SPACE.md` § 5's
+at-most-one-regression clause. Costs `n18` outright, recorded before the run that confirmed it.
+
+```
+frozen 40, vector + rerank top-20    32/40 = 0.800   Wilson [0.652, 0.895]
+vs accepted v1.0 baseline (23/40)    b=10  c=1   McNemar p=0.0117
+vs gate run 2, fused+rerank (30/40)  p=0.6250 — NOT significant; the CLAUSE decided it, not the size
+m = 3 of 5
+```
+
+**The reranker is MEASURED, NOT SHIPPED, and this governs everything downstream.** Cohere trial
+keys forbid production use — `isRerankEnabled()` is false everywhere, and **the customer receives
+23/40 at the freeze commit, not 32/40.** D-12's shipping half is owed and unmet; the path is one
+production key and one env var. All TTFT/refusal figures are LOCAL and labelled local; the deployed
+re-assertion stays owed (the preview is knowingly broken and unpushed by user decision — do NOT
+push to `origin` without asking).
+
+**05-14 built the held-out machinery and the fixture, and is complete.** D-09 (authored-after-freeze)
+and D-10 (run-once) are now git-backed checks in `scripts/lib/heldout-guard.mjs`, proven by four
+negative controls re-run and observed firing correctly in this session (05-14-SUMMARY.md). 20
+user-reworded Bulgarian questions (10 concrete / 10 conceptual, D-08) are committed as TWO
+document-scoped fixtures — `eval/fixtures/heldout-bg-prilojenie6.json` (12) and
+`eval/fixtures/heldout-bg-niche.json` (8) — rather than one combined file, because the frozen 40 are
+measured `document_title`-scoped (D-02) and an unscoped single file would not be like-for-like.
+**This scoping choice is flagged, not silently assumed** — see 05-14-SUMMARY.md Decision 1; nothing
+has been scored yet, so it can still be revisited at zero cost before 05-15 spends the one run.
+Both fixtures preflight clean (`npm run eval:heldout:preflight:p6` / `:niche`), no receipt exists
+for either, and the corpus fingerprint was re-verified live and unchanged after 9 days idle.
+
+**05-15 is the last plan in the phase.** It scores both held-out fixtures with `--heldout`
+(spending D-10's receipt for each — there is no second attempt), combines them via `npm run
+eval:merge` exactly as `base-p6.json` + `base-nap.json` → `base-40.json` were combined, reports
+the combined recall@5 against the 0.75 gate, and closes the phase either on that gate or on `gate:
+fail — accept` (D-13) with the divergence named as overfitting if the 40 pass and the held-out set
+does not. `m` stays 3 of 5 into 05-15 — the held-out run does not count against the budget per
+`05-SEARCH-SPACE.md` § 1 (scoped to "the frozen 40"), a reading 05-13 already recorded as "log it,
+do not charge it."
 
 **`retrieval:verify` IS GREEN AGAIN, AND IT WENT UP: 4 ASSERTIONS TO 6.** 05-11 repaired it by
 strengthening, never by relaxing. Body-drift fragments 4 → **12**. Two assertions are new and both
@@ -751,205 +800,47 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-04T10:27:12.704Z
-Stopped at: Completed 05-13-PLAN.md — implementation FROZEN at afde5112; m=3 of 5; next is 05-14 (author the held-out set AFTER the freeze commit)
+Last session: 2026-09-13
+Stopped at: Completed 05-14-PLAN.md — held-out fixtures written, preflighted, and committed
+(`e571632`). Next: 05-15 — score both held-out fixtures, ONE run, then combine and report
+against the 0.75 gate. This is the LAST plan in the phase.
 
-**RESUME POINT, exact.** Plan 05-13 is at **1.5 of 3 tasks**. Tasks 0, 1 and 2a/2b are committed
-(`5256844`, `a64219f`, `9df0041`, `fac34ae`, `2f0511c`, `4dcad82`). Working tree clean, `npm test`
-259 pass, typecheck 0. **`m` = 1 of 5**, `gate-runs.md` has one data row.
+**RESUME POINT, exact.** Plan 05-14 is fully complete, all 3 tasks. Commits:
+`6715db9` (D-09/D-10 guard, prior session), `edfcb6b` (30 candidates, committed this session
+from an intact uncommitted draft), `e571632` (the fixture write + package.json + frozen
+vectors, this session). Working tree clean, `npm test` 260 pass, typecheck 0. `m` = 3 of 5,
+unchanged by this plan (held-out is not a frozen-40 gate run).
 
-**What blocks Task 2c (FUSE-08, the reranker), measured twice and in two different places:**
+**What is ready for 05-15:**
+- `eval/fixtures/heldout-bg-prilojenie6.json` (12 pairs) and `eval/fixtures/heldout-bg-niche.json`
+  (8 pairs) — both pass `npm run eval:heldout:preflight:p6` / `:niche` cleanly, all six D-09
+  checks green, no receipt exists for either.
+- Query vectors for all 20 questions are in `eval/cache/query-embeddings.json` (104 entries).
+- The freeze holds: `git diff afde511..HEAD -- lib/rag/ supabase/migrations/` is empty, verified
+  most recently after this plan's four negative controls (which touched and reverted
+  `lib/rag/config.ts` as part of proving check 5 fires).
 
-    before the key   401  GatewayAuthenticationError   "No authentication provided."
-    after  the key   403  GatewayInternalServerError   "AI Gateway requires a valid credit card
-                                                        on file to service requests."
+**What 05-15 must do, in order:**
+1. Score `heldout-bg-prilojenie6.json` with `--heldout` (spends its one D-10 receipt).
+2. Score `heldout-bg-niche.json` with `--heldout` (spends its one D-10 receipt).
+3. Combine both scored results with `npm run eval:merge`, exactly as `base-p6.json` +
+   `base-nap.json` → `base-40.json` were combined for the frozen 40.
+4. Report the combined recall@5 against the 0.75 gate, alongside the frozen 40's own 32/40.
+5. Close the phase: if the held-out set also clears 0.75, the gate passes on BOTH populations.
+   If it does not, the phase closes `gate: fail — accept` (D-13) with the divergence named as
+   overfitting, not absorbed — this is a legitimate, pre-declared terminal state, and the
+   customer already receives 23/40 today regardless (the reranker is measured on a trial key,
+   not shipped) so a fail-accept close changes nothing about what ships until D-12's production
+   key exists.
 
-`AI_GATEWAY_API_KEY` was created by the user on 2026-09-03 and IS in `.env.local` (gitignored via
-`.gitignore:5`). It **authenticates correctly** — the remaining blocker is that the Vercel account
-has no payment method on file, so the Gateway will not service requests. Reproduced on two
-consecutive calls; not transient. `lib/rag/rerank/` deliberately DOES NOT EXIST — writing a module
-against a service returning 403 would create a surface the boundary test must police in exchange for
-no measurement.
+**One thing 05-15 should read before scoring, not after:** 05-14-SUMMARY.md Decision 1 explains
+why the held-out set is two document-scoped files rather than one combined file (D-02
+like-for-like with the frozen 40's own methodology). This is still reversible at zero cost right
+up until the first `--heldout` run — if it looks wrong, fix it before scoring, not after.
 
-No workaround was taken and none should be: there is no `@ai-sdk/cohere` in `node_modules` and no
-`COHERE_*` credential, so going direct is a stack change mid-phase, not an execution detail.
-`OPENAI_API_KEY` stays unused — LLM-as-reranker is the plan's explicitly rejected option.
+**Also unresolved and unrelated to the held-out run, carried forward for whoever revisits
+shipping:** the reranker needs a production Cohere key before D-12 can close as shipped; the
+deployed preview is still knowingly broken (`match_chunks` dropped in 05-10, never pushed since)
+and stays that way until the phase decides what ships; `origin/master` push requires asking
+first, per the 2026-09-01 decision, still in force.
 
-**The user's decision on 2026-09-03 was to DEFER, not to choose.** Adding a payment method is a
-financial action on an account belonging to a 15-year-old builder, so it routes through a parent or
-guardian rather than being clicked through. Two live options remain, unchanged and both legitimate:
-
-- **A′** — a card is added to the Vercel account, then 05-13 resumes at Task 2c: build
-  `lib/rag/rerank/`, spend **gate run 2** on fused + rerank **top-20** (`--repeat 3
-  --assert-identical`), report per-question movement on the eight `c` questions, measure TTFT and
-  refusal against `npm run dev` **labelled local**, and record the deployed re-assertion as owed and
-  unmet. Cost ≈ 120 rerank calls, ~$0.25 at list price, plausibly $0 against the free credits a card
-  unlocks. Depth 20 not 10 — the ceiling shapes settle it: top-10 recovers ONE question on НАП,
-  top-20 recovers SEVEN.
-
-- **C** — freeze with `m = 1`. FUSE-08 closes as **explicitly not applied**, with both ceiling checks
-  and the full 401→403 record. The correct wording is **untested hypothesis, not failed lever**. The
-  phase then heads for `gate: fail — accept` (D-13), a declared legitimate terminal state.
-
-**Budget ruling made in this plan, so it is not re-litigated later:** 05-10's fused 15/40 IS `m = 1`
-— it meets § 3's definition exactly, and the argument against it is recorded beside the ruling rather
-than suppressed. **4 gate runs remain.** The held-out set is NOT the frozen 40, so on the letter of
-§ 1 it does not charge the cap; its exactly-once property comes from D-10 and the runner's freeze
-check. Ruling: **log it, do not charge it.** Both readings are written down in `05-TUNING.md` § 7.
-
-**The measurement 05-13 added that nobody had, and it is worse than 05-10 reported.** On the combined
-40 the RRF regression is **statistically significant**: 23/40 → 15/40, `b = 0`, `c = 8`, exact
-McNemar **p = 0.0078**, pMid 0.0039. 05-10 reported only per-fixture p values (0.0625, 0.2500 —
-neither significant) and was too generous to itself. EVAL-06 attribution of the 15 hits: vector-only
-**9**, both **6**, lexical-only **0**, fusion-only **0**. Fusion produced not one hit by itself — and
-this is NOT the "index matches nothing" signature, because the arm returns rows on 31 of 40. The
-accurate sentence is worse: it is the vector arm with extra steps that cost it eight questions.
-`SUBGROUP REGRESSION` fires on all four subgroups and **both documents regress** — it does not trade
-one genre for another. All eight lost questions have zero question-to-gold overlap AND the lexical
-arm never returned their gold chunk at any rank within depth 60; five sat at vector rank 1–3, and
-`n01`/`n19` fell from rank 1 to outside the top 20.
-
-**Still owed regardless of which option is chosen:** the deployed TTFT/refusal re-assertion has no
-deployed URL to run against, because the deployment runs pre-05-10 code calling the dropped
-`match_chunks` and pushing is forbidden by the 2026-09-01 decision. A local number must never be
-labelled deployed.
-
-Plans 05-14 and 05-15 have not started.
-
-**2026-09-01 — 05-06's summary was written by the orchestrator, not its executor.** The executor
-received the user's three checkpoint answers and terminated on a session rate limit (HTTP 429) before
-recording them. Nothing was lost: the working tree was clean, all three task commits were already in
-place at `391d1a3`, and the answers were preserved verbatim in the orchestrating conversation. The
-summary was reconstructed from that record plus the committed artefacts, and every figure in it was
-re-read from `base-40.json` / `overlap-40.json` rather than copied from prose.
-
-**2026-08-28 — Phase 5 planning COMPLETE.** `/gsd:plan-phase 5 --skip-research` produced 15 `*-PLAN.md`
-files across 13 waves, committed at `f374582`. All 34 requirement IDs are covered (verified mechanically:
-34 unique IDs claimed, 34 required, no strays). `gsd-plan-checker` returned **VERIFICATION PASSED** on the
-first iteration, including all eight phase-specific checks — ordering integrity against the hard internal
-sequence, EVAL-02 declared before any retrieval code exists, the no-BM25/pg_search/ParadeDB wording
-constraint, checkpoint honesty on the five `autonomous: false` plans, and the honest-outcome terminal
-state for REFUSE-04.
-
-Waves 1–6 are strictly sequential by design; genuine parallelism exists only at 05-07 ‖ 05-08 (wave 7) and
-05-11 ‖ 05-12 (wave 10). Five plans are checkpointed and cannot run unattended: 05-06 (baseline gate,
-blocks all retrieval change), 05-11 (first human look at `/search`), 05-13 (implementation freeze),
-05-14 (held-out authoring — the user rewords 20 questions), 05-15 (the gate, run exactly once).
-
-Two deliberate deviations the planner recorded rather than hid: LEX-01/LEX-07 land at sequence step 5.2
-instead of 5.3, because the step-2 overlap audit must use the real `normalizeForLexical` rather than a
-throwaway copy; and HARN-04 / FUSE-05 / EVAL-01 / EVAL-03 are each split across two plans on the
-primitives-then-observability pattern, with the first plan's expected `Pending` state stated in its own
-output block.
-
-The planner's first attempt died mid-run to a connection error after reading all context but before
-writing anything; it was resumed from its own transcript rather than re-spawned cold, and instructed to
-write one file per call. That is why the work survived.
-
-*Prior entry, left as the record of the interrupted attempt:* `05-RESEARCH.md` (2218 lines) committed at
-`309005a`; the first `gsd-planner` spawn was killed by a session limit after 8 tool calls and wrote
-nothing. The research doc is organised in the ROADMAP's hard-internal-sequence order with a
-requirement→section map at the top.
-
-*Prior entry, left as the record of where the milestone stood before Phase 5 work began:*
-`.planning/milestones/`, `REQUIREMENTS.md` deleted for a fresh one, PROJECT.md evolved,
-RETROSPECTIVE.md written, tagged `v1.0`. On 2026-08-25 `master` and the `v1.0` tag were pushed to
-`origin` — 81 commits that had never left the machine, including the whole of Phase 4. `origin/master`
-is now `ab1012f` with 0 unpushed commits.
-Resume file: None
-
-**One loose end, deliberately left:** local `gsd/phase-4` diverges from `origin/gsd/phase-4` because the
-archive commit's message was amended. `master` carries everything that branch had, so the remote branch
-is simply stale — pushing it would need `--force-with-lease`, and deleting it is equally valid.
-
-~~Two independent answers are awaited~~ — **both closed.** (1) The eval questions were reviewed by the
-user and the gate runs counted. (2) Both deferred documents arrived: `p516.pdf` (IRS Publication 516,
-15 pp / 35 chunks, EN) and `MAP_Guidance_BG.pdf` (НАП, 18 pp / 42 chunks, BG). The niche Bulgarian
-fixture D-19b was finally authored and run on 2026-08-24 (`1b60827`, `dafa3f3`): **recall@5 = 0.550 on
-the niche document against 0.600 on the parliamentary contract** — so 0.600 is a fact about Bulgarian
-retrieval at this chunk size, not about one document, and the document closest to the target market
-scores slightly *worse*.
-
-**2026-08-25 — milestone v1.1 defined; `/gsd:new-milestone` is MID-RUN, stopped in the research step.**
-
-PROJECT.md carries a Current Milestone section and STATE.md is reset (`3ce18e0`). The v1.0 research was
-archived to `.planning/milestones/v1.0-research/` (`970577b`) so the v1.1 researchers could write fresh
-files. **REQUIREMENTS.md and ROADMAP.md are NOT yet written** — ROADMAP.md still says "next milestone
-not yet planned". Scope and the four definition decisions are under Current Position above.
-
-**Research: 4 of 4 COMPLETE, all committed.** Session limits killed researchers twice; no work was lost
-the second time because the re-launched agents were told to write their file early and append.
-
-- ✅ `.planning/research/FEATURES.md` (483 lines) — `a48de49`
-- ✅ `.planning/research/PITFALLS.md` (878 lines) — `a48de49`
-- ✅ `.planning/research/ARCHITECTURE.md` (786 lines) — `81bf028`
-- ✅ `.planning/research/STACK.md` (732 lines) — `9153969`
-- ⏳ `.planning/research/SUMMARY.md` — synthesizer running 2026-08-26
-
-### Research findings that CHANGE the milestone as defined
-
-**1. Requirements must not say "BM25".** `pg_search` (ParadeDB) is not in Supabase's extension build
-manifest and cannot be installed. The lexical arm will be `ts_rank_cd` or PGroonga scoring — neither is
-BM25. The milestone was defined saying "BM25 + вектор + RRF"; the mechanism changes, the intent does not.
-
-**2. Bulgarian stemming moves to the application layer.** Every data-driven Postgres dictionary template
-(`ispell`/hunspell, `synonym`, `thesaurus`, and `simple`'s stop-word file) needs files in
-`$SHAREDIR/tsearch_data` on the DB server filesystem, which Supabase does not expose. **And there is no
-maintained Bulgarian stemmer on npm** — `bulstem`, `bulgarian-stemmer`, `node-bulstem`, `nlp-bg` are all
-404, and Snowball has no Bulgarian algorithm. STACK.md recommends starting with truncation stemming
-(prefix normalisation at N≈5) in `lib/rag/text/`, applied symmetrically at index and query time, with
-BulStem (Nakov 2003) as the documented escalation rather than the starting point.
-
-**3. The reranker is nearly free.** `rerank()` is already exported by the installed `ai@7.0.73` and
-`@ai-sdk/gateway@4.0.59` is already deduped in the tree. `cohere/rerank-v3.5` via Vercel AI Gateway =
-zero new npm packages and zero new vendor accounts. **Cohere is the only reranker vendor that names
-Bulgarian in its own documentation.** This materially de-risks the agreed in-phase fallback lever.
-
-**4. PGroonga is a third option nobody had costed.** `pgroonga@3.2.5` IS in Supabase's manifest with an
-official docs page. Language-agnostic n-gram FTS — needs no stemmer at all. Worth one time-boxed session
-as a third arm in the already-agreed "choose by measurement" comparison.
-
-### Open disagreements between the research documents — each settled by a probe, not by argument
-
-- **`client_id` placement.** STACK.md § "Where this document DISAGREES" argues a predicate on the JOINED
-  `documents` table cannot be pushed into the HNSW index scan, so `hnsw.iterative_scan` (PITFALLS' own
-  recommended fix for under-return) cannot compensate — therefore **denormalise `client_id` onto `chunks`**
-  mirroring `tenant_id`. Settled by one `explain (analyze, buffers)`. **Decides the shape of the Phase 6
-  migration.**
-
-- **`iterative_scan` mode.** PITFALLS recommends `relaxed_order`; STACK recommends `strict_order` because
-  RRF consumes rank positions and approximate ranks corrupt the reciprocal curve where it is steepest.
-
-- **pgvector version** — STACK read 0.8.2 from the build manifest; confirm with
-  `select extversion from pg_extension where extname='vector';`. `iterative_scan` needs ≥ 0.8.0.
-
-### Three corrections ARCHITECTURE.md made to the sibling research, by reading the code
-
-1. **The `match_chunks` single-call-site boundary test does NOT exist.** `tests/llm-boundary.test.mjs`
-   covers only generation- and embedding-SDK imports. PITFALLS said to "extend" it — it is a **create**
-   task.
-
-2. **`scripts/retrieval-verify.mjs` assertion 1 already does the `pg_proc` check** PITFALLS asked for, and
-   more — including a 4-fragment body-drift check whose fragment list contains
-   `order by c.embedding <=> p_query_embedding`. **Fusion deletes that line, so the script will fail**, and
-   the reflex to weaken it is exactly what its own docblock warns against.
-
-3. **The "required `tenantId` argument" pattern described in PROJECT.md is not what the code does** —
-   `lib/rag/store/chunks.ts` resolves tenancy via `getTenantId()` and takes no tenant argument. So
-   `clientScope` introduces a genuinely NEW parameter-passing pattern, which is more Phase 6 work than
-   the milestone definition assumed.
-
-### The two risks to plan against
-
-- **The gate can be passed dishonestly.** Adding lexical matching to a system where lexical overlap
-  already predicts retrieval success will raise the fixture score *by construction* — the fixtures were
-  authored by paraphrasing, which is the very signal a lexical arm recovers. A falsification strategy has
-  to be in the plan, not added afterwards.
-
-- **A threshold over an RRF fused score may be meaningless.** `fused = Σ 1/(k+rank)` depends on rank only,
-  so a chunk topping both arms scores `2/61 = 0.0328` whether or not the question is answerable.
-  ARCHITECTURE.md § 1.5 gives six options and NO recommendation, and names "close `CHAT-04` as still
-  unmet" as a legitimate outcome. Do not let a planner collapse this into a confident pick.
-
-**Remaining steps of the workflow:** SUMMARY.md → scope requirements into REQUIREMENTS.md with REQ-IDs
-(wording corrected per finding 1) → spawn the roadmapper for Phases 5 and 6 → commit.

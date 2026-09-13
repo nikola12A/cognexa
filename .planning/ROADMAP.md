@@ -68,7 +68,7 @@ Plans:
 - [x] 05-11-PLAN.md — drift assertions 4 to 6+, /search three-rank drill-down (CHECKPOINT)
 - [x] 05-12-PLAN.md — four refusal signals measured side by side, judgeRelevance, false-refusal arm
 - [x] 05-13-PLAN.md — tuning in the declared space, attribution, subgroup check, implementation freeze (CHECKPOINT)
-- [ ] 05-14-PLAN.md — held-out authoring plus the run-once and after-freeze machinery (CHECKPOINT)
+- [x] 05-14-PLAN.md — held-out authoring plus the run-once and after-freeze machinery (CHECKPOINT)
 - [ ] 05-15-PLAN.md — the gate run once, reported in full, and the phase verdict (CHECKPOINT)
 **UI hint**: yes — limited to the `/search` three-rank debug drill-down (FUSE-04), a builder-facing page, not a customer-facing surface. Hybrid retrieval otherwise has no user-visible UI; its one user-visible consequence is that refusal behaviour changes.
 
