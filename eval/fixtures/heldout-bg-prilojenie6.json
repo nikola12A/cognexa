@@ -1,0 +1,122 @@
+{
+  "corpus": "heldout-prilojenie-6",
+  "kind": "recall",
+  "question_language": "bg",
+  "document_language": "bg",
+  "document_title": "prilojenie-6.pdf",
+  "approved_by": "Nikola",
+  "approved_at": "2026-09-13",
+  "frozen_at_commit": "afde511205294cda31dc5b4891ccc222b60d1ca2",
+  "_authorship": "Claude drafted 30 candidates against the frozen corpus (05-HELDOUT-CANDIDATES.md, authored after the freeze at afde511205294cda31dc5b4891ccc222b60d1ca2); the user selected 20 and reworded each one in their own words (D-07). No question was edited after the user supplied it.",
+  "_anti_leakage_rule": "No question reuses a distinctive noun, verb, number or proper name from its target chunk. Function words are free. Each question must be answerable from its target chunk and not equally from two others.",
+  "_scoping_note": "D-02: the frozen 40 are measured document_title-scoped, one document per fixture (eval-bg-prilojenie6.json / eval-bg-niche.json), merged into a combined report via eval:merge. This held-out set spans two documents, so it follows the SAME shape rather than introducing per-pair scoping (a change to the measuring instrument itself, made right before its one committed use) or running unscoped (which would NOT be like-for-like with the 40 -- unscoped search competes against both documents' full 138 chunks instead of one document's, a harder search space than the number this is compared against). Score both files with --heldout, then combine with npm run eval:merge exactly as base-p6.json + base-nap.json -> base-40.json was combined.",
+  "expected_corpus_fingerprint": "4cc812b164cc905469f6aa7cacdc1d832b9e991152ccbde58bde1ac4321d3400",
+  "expected_corpus_fingerprint_parts": {
+    "tenantId": "00000000-0000-0000-0000-0000000000e7",
+    "docs": "4a2c17e4-83bd-4202-9fad-05ff86b8d6f8|384194ae1351018e42ec51b4aa9ca457f830fb2ee886266872f35f7413e29a3c|ready|p516.pdf\n6073f49e-4f75-425e-bad7-de1f2b3ef129|d5023c7c215ce6e685ddfe1fb7f2418cfaf3cd2b94f05971dd17e2d6a8610959|ready|injection-bg-en.md\n8c09c5e9-329d-46c6-b072-7ca0d9239d6f|99f67e6d5e7c70398001b6685de8f40b9ab480a9e8e8e82e924afbdc3551bbbe|ready|prilojenie-6.pdf\ne419ae0c-6d1a-43a4-b6d6-4e3bd0dd47d3|c74570fc1a40f142997f5a5417303dcad995a8f8a7e8e2b59b2ab5463d44713e|ready|MAP_Guidance_BG.pdf",
+    "nChunks": "138",
+    "nEmbedded": "138",
+    "nNormed": "138",
+    "models": "text-embedding-3-small",
+    "dims": "1536",
+    "chunkHashes": "c11ade23766106ae11c1b761d5f90000"
+  },
+  "pairs": [
+    {
+      "id": "h01",
+      "question": "Хората в екипа колко трябва да са работили преди това?",
+      "question_type": "concrete",
+      "expected_content_sha256": "8477349cb9b4848bac39d1357e4dcb746eafcd2f92a32ba43c6ec2e84f52a62f",
+      "expected_excerpt": "Включените в екипа преводачи задължително имат завършено висше образование, притежават документирана езикова квалификация, преводачески опит най-малко 5 години",
+      "note": "chunk 3 — avoided: опит, години, 5, преводачи, квалификация, образование, висше, диплома, компютърна грамотност"
+    },
+    {
+      "id": "h02",
+      "question": "За колко време трябва да отговорим, че сме приели възложеното?",
+      "question_type": "concrete",
+      "expected_content_sha256": "62cc2faee6b9c4fd5b3490cf5dc544060eb9080f86cbe2ff4d6b54f81b5e682c",
+      "expected_excerpt": "Сроковете за писмено потвърждаване на ИЗПЪЛНИТЕЛЯ на заявките на ВЪЗЛОЖИТЕЛЯ за конкретна преводаческа услуга са в рамките на 2 (два) часа за устните преводи, а за писмените – 1 (един) час.",
+      "note": "chunk 6 — avoided: срок, срокове, потвърждаване, заявка, часа, час, устни, писмени, 2, 1"
+    },
+    {
+      "id": "h03",
+      "question": "Как ние получава ме сумите — по какъв начин и в кои валути?",
+      "question_type": "concrete",
+      "expected_content_sha256": "4da9bfc02474897a9f1495c725e5c69c7dc803e4acbdfac51d723a843e3bfc25",
+      "expected_excerpt": "Всички плащания по този Договор се извършват в български левове, чрез банков превод по следната банкова сметка на ИЗПЪЛНИТЕЛЯ",
+      "note": "chunk 10 — avoided: левове, банков, превод, плащания, сметка, извършват, български"
+    },
+    {
+      "id": "h05",
+      "question": "Когато парите ни са във вас като залог, растат ли докато седят?",
+      "question_type": "concrete",
+      "expected_content_sha256": "07c2fcfa43e8af6ea430ffdc34d88e3aad797c539db24b7d68eb8a0e6e0c5c13",
+      "expected_excerpt": "ВЪЗЛОЖИТЕЛЯТ не дължи лихва за времето, през което средствата по Гаранцията за изпълнение са престояли при него законосъобразно.",
+      "note": "chunk 21 — avoided: лихва, средства, гаранция, престояли, законосъобразно, дължи, време"
+    },
+    {
+      "id": "h06",
+      "question": "След като свърши работата, колко трябва да чакаме до крайния документ?",
+      "question_type": "concrete",
+      "expected_content_sha256": "2c70a7c26ee66d3d16bb7b3383f1ca610a8945b7f04d63b2efea1d4269d6d293",
+      "expected_excerpt": "Окончателното приемане на изпълнението на Услугите … се извършва с подписване на окончателен Приемо-предавателен протокол, подписан от Страните в срок до 10 (десет) дни след изтичането на срока на изпълнение",
+      "note": "chunk 31 — avoided: окончателно, приемане, приемо-предавателен, протокол, 10, десет, дни, изтичане, срок"
+    },
+    {
+      "id": "h07",
+      "question": "Колко пропуски за колко време ви трябват, за да го приемете за постоянно?",
+      "question_type": "concrete",
+      "expected_content_sha256": "9111731ff8462ee9315725d5a7ae80d3e48665ba02b5237e4d07587d8b46adfd",
+      "expected_excerpt": "когато ИЗПЪЛНИТЕЛЯТ системно нарушава задълженията си по чл. 25 от настоящия договор (повече от три пъти в рамките на един месец)",
+      "note": "chunk 35 — avoided: системно, нарушава, задължения, повече, три, пъти, месец, рамките"
+    },
+    {
+      "id": "h09",
+      "question": "Ако вземем нов човек, който не беше в началото, какво искате от него?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "2db474ac190829d9f9f55e915f6aeded1e6c613efc9629ce82925246c5a81003",
+      "expected_excerpt": "В случай, че за изпълнението на услугите се наложи ангажирането на лице, различно от включените в списъка по ал. 5, то при първи превод от негова страна се предоставят всички документи, посочени в ал. 6.",
+      "note": "chunk 4 — avoided: лице, различно, включените, списък, ангажиране, наложи, първи превод, документи, предоставят"
+    },
+    {
+      "id": "h10",
+      "question": "Ако наш човек остане да спи заради заданието, кой плаща нощувката?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "deefde332013b358211c29249e1bdb9e07327e25b27d247ced31d3bca9189dbd",
+      "expected_excerpt": "При работа извън София или в чужбина пътните, дневните и квартирните разходи са за сметка на ВЪЗЛОЖИТЕЛЯ при условията и реда, определени в нормативната уредба.",
+      "note": "chunk 8 — avoided: пътни, дневни, квартирни, разходи, сметка, София, чужбина, работа"
+    },
+    {
+      "id": "h11",
+      "question": "Ако нещо не пише в тази част, значи ли, че не ни интересува?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "516e13e87403a7c044099983e7f42ec8eaf3a4411fd4dc4f66b943a830e4a808",
+      "expected_excerpt": "Изброяването на конкретни права и задължения на Страните в този раздел от Договора е неизчерпателно и не засяга действието на други клаузи от Договора или от приложимото право.",
+      "note": "chunk 22 — avoided: изброяване, конкретни, права, задължения, неизчерпателно, засяга, клаузи, раздел, приложимо право"
+    },
+    {
+      "id": "h12",
+      "question": "Трябва ли да сме подготвени и в уикенда?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "9a2a4fb669ca8b5209414fe220d2668f234979aa9385f7d2d2eab616c979f981",
+      "expected_excerpt": "да осигури приоритетно обслужване на ВЪЗЛОЖИТЕЛЯ, включително в извънработно време, през почивните и празнични дни съгласно организацията за работа",
+      "note": "chunk 26 — avoided: приоритетно, обслужване, извънработно, време, почивни, празнични, дни, организация, работа"
+    },
+    {
+      "id": "h13",
+      "question": "Ако това което ни дават не може да се преброи, как се мери свършеното?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "cb927a363c6c47a7bb990108bdbbdf83bbbec5a837100478574cde141b82249c",
+      "expected_excerpt": "При невъзможност от отчитане на изходен текст, отчитането на услугата се прави по резултатен текст.",
+      "note": "chunk 30 — avoided: невъзможност, отчитане, изходен, резултатен, текст, услуга"
+    },
+    {
+      "id": "h14",
+      "question": "При какви случаи няма да ни държите виновни, ако сме казали нещо навън?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "4928ea6fbe7bfe5d85e7ddacb9c3518487d7177ba898719d04198dbcd6e183fe",
+      "expected_excerpt": "Не се счита за нарушение на задълженията за неразкриване на Конфиденциална информация, когато: 1. информацията е станала или става публично достъпна …; 2. информацията се изисква по силата на закон …; 3. предоставянето на информацията се изисква от регулаторен или друг компетентен орган",
+      "note": "chunk 42 — avoided: нарушение, задължения, неразкриване, конфиденциална, информация, публично достъпна, закон, регулаторен, компетентен орган, разкривана — risk (05-HELDOUT-CANDIDATES.md #14): chunks #40–#41 define confidentiality and #43 restates the survival clause; only #42 lists the exceptions"
+    }
+  ]
+}

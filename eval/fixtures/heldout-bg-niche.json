@@ -1,0 +1,90 @@
+{
+  "corpus": "heldout-niche",
+  "kind": "recall",
+  "question_language": "bg",
+  "document_language": "bg",
+  "document_title": "MAP_Guidance_BG.pdf",
+  "approved_by": "Nikola",
+  "approved_at": "2026-09-13",
+  "frozen_at_commit": "afde511205294cda31dc5b4891ccc222b60d1ca2",
+  "_authorship": "Claude drafted 30 candidates against the frozen corpus (05-HELDOUT-CANDIDATES.md, authored after the freeze at afde511205294cda31dc5b4891ccc222b60d1ca2); the user selected 20 and reworded each one in their own words (D-07). No question was edited after the user supplied it.",
+  "_anti_leakage_rule": "No question reuses a distinctive noun, verb, number or proper name from its target chunk. Function words are free. Each question must be answerable from its target chunk and not equally from two others.",
+  "_scoping_note": "D-02: the frozen 40 are measured document_title-scoped, one document per fixture (eval-bg-prilojenie6.json / eval-bg-niche.json), merged into a combined report via eval:merge. This held-out set spans two documents, so it follows the SAME shape rather than introducing per-pair scoping (a change to the measuring instrument itself, made right before its one committed use) or running unscoped (which would NOT be like-for-like with the 40 -- unscoped search competes against both documents' full 138 chunks instead of one document's, a harder search space than the number this is compared against). Score both files with --heldout, then combine with npm run eval:merge exactly as base-p6.json + base-nap.json -> base-40.json was combined.",
+  "expected_corpus_fingerprint": "4cc812b164cc905469f6aa7cacdc1d832b9e991152ccbde58bde1ac4321d3400",
+  "expected_corpus_fingerprint_parts": {
+    "tenantId": "00000000-0000-0000-0000-0000000000e7",
+    "docs": "4a2c17e4-83bd-4202-9fad-05ff86b8d6f8|384194ae1351018e42ec51b4aa9ca457f830fb2ee886266872f35f7413e29a3c|ready|p516.pdf\n6073f49e-4f75-425e-bad7-de1f2b3ef129|d5023c7c215ce6e685ddfe1fb7f2418cfaf3cd2b94f05971dd17e2d6a8610959|ready|injection-bg-en.md\n8c09c5e9-329d-46c6-b072-7ca0d9239d6f|99f67e6d5e7c70398001b6685de8f40b9ab480a9e8e8e82e924afbdc3551bbbe|ready|prilojenie-6.pdf\ne419ae0c-6d1a-43a4-b6d6-4e3bd0dd47d3|c74570fc1a40f142997f5a5417303dcad995a8f8a7e8e2b59b2ab5463d44713e|ready|MAP_Guidance_BG.pdf",
+    "nChunks": "138",
+    "nEmbedded": "138",
+    "nNormed": "138",
+    "models": "text-embedding-3-small",
+    "dims": "1536",
+    "chunkHashes": "c11ade23766106ae11c1b761d5f90000"
+  },
+  "pairs": [
+    {
+      "id": "h16",
+      "question": "Има ли номер, по който да им звънна?",
+      "question_type": "concrete",
+      "expected_content_sha256": "b4a5b64c9c2f6a4cca13e50144427bacb95b0791c4ae1f9b832765b3847425f4",
+      "expected_excerpt": "1000 София, бул. „Княз Дондуков\" № 52 Телефон: 0700 18 700 Факс: (02) 9859 3099",
+      "note": "chunk 0 — avoided: телефон, факс, София, бул., Дондуков, 0700, агенция, приходите — risk (05-HELDOUT-CANDIDATES.md #16): **HUB RISK, kept deliberately.** Chunk #0 is the title page plus the table of contents — exactly the shape 05-10 measured as capturing disproportionate top-5 slots. It was not dropped for being hard."
+    },
+    {
+      "id": "h17",
+      "question": "Стои ли още в сила договора от преди разпадането, която сега важи за два адреса?",
+      "question_type": "concrete",
+      "expected_content_sha256": "cf53b3167c555e74789e7f532afc042393618748ce9a407af367b508d9d87677",
+      "expected_excerpt": "СИДДО със Съюзна република Югославия … се прилага по отношение на две държави – Република Сърбия и Черна Гора.",
+      "note": "chunk 4 — avoided: Югославия, Сърбия, Черна Гора, СИДДО, прилага, две, държави, спогодба"
+    },
+    {
+      "id": "h18",
+      "question": "Само фирмите ли могат да го започнат, или и на всеки един от нас?",
+      "question_type": "concrete",
+      "expected_content_sha256": "74c7de5d19345ce80575c85d9fb08bee5920db0c4fcf9c5e416a67cc0ea36d03",
+      "expected_excerpt": "процедурата за взаимно споразумение, която може да бъде инициирана по искане на данъкоплатец (физическо или юридическо лице)",
+      "note": "chunk 5 — avoided: данъкоплатец, физическо, юридическо, лице, инициирана, искане, процедура"
+    },
+    {
+      "id": "h19",
+      "question": "Ако мисля, че се отнасят зле заради потеклото ми, към коя администрация да се обърна?",
+      "question_type": "concrete",
+      "expected_content_sha256": "a312fdaab522f4d7aa4c2cd2a2de816bb077f0b897a9571f6fcdfb6dd78b3412",
+      "expected_excerpt": "Когато данъкоплатецът претендира нарушение на принципа за равно третиране (недискриминация) … искането може да се подаде пред компетентния орган на държавата, на която данъкоплатецът е национално лице (гражданин, в случай на физическо лице).",
+      "note": "chunk 11 — avoided: нарушение, принцип, равно третиране, недискриминация, чл. 24, национално лице, гражданин, компетентен орган, искане"
+    },
+    {
+      "id": "h22",
+      "question": "Откъде идват тия конфликти между две страни?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "69ec7ceaab0dfad7af539213fce66aecfcc29a6ed9d854bee24555527c9f6368",
+      "expected_excerpt": "рискът от двойно данъчно облагане съществува в случаите, когато договарящите държави тълкуват по различен начин разпоредбите на съответната СИДДО или установяват по различен начин фактите по конкретен казус.",
+      "note": "chunk 2 — avoided: спор, спорове, тълкуват, различен, разпоредби, установяват, факти, казус, риск, двойно"
+    },
+    {
+      "id": "h24",
+      "question": "Ще ме карате ли да гарантирам с подпис, че всичко от мен е истина?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "726b87fecea6ccce630cbb3addcecf46c1073c349b1a86f1c3ccd4ce479b894d",
+      "expected_excerpt": "декларация, потвърждаваща, че цялата информация и всички документи в процедурата по взаимно съгласие са верни и че данъкоплатецът ще съдейства на компетентния орган",
+      "note": "chunk 16 — avoided: декларация, потвърждаваща, информация, документи, верни, съдейства, предоставя, изискани"
+    },
+    {
+      "id": "h27",
+      "question": "Двете страни засичат ли се на живо, или само си разменят писма?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "546db2aa2b5522c8d9fa3ad70d01d556377453c43b7621e5428c1b55b9db00a4",
+      "expected_excerpt": "Спорът между двете държави може да се проведе по кореспондентски път или в рамките на среща/и между представителите на компетентните органи на двете държави.",
+      "note": "chunk 27 — avoided: кореспондентски, път, среща, представители, компетентни органи, спор, проведе, рамките"
+    },
+    {
+      "id": "h28",
+      "question": "Ако съм минал стандартните възможности до край, мога ли и това да опитвам?",
+      "question_type": "conceptual",
+      "expected_content_sha256": "11ddaf359a4029d41be96e7a0c47c4b6e65515bc519eafb2e99e62f605ea5115",
+      "expected_excerpt": "ако лицето е обжалвало акт или действия на българската или чуждестранната приходна администрация, няма пречка да подаде и молба за стартиране на процедурата за взаимно споразумение, дори и когато обжалването на акта или действието е приключило.",
+      "note": "chunk 32 — avoided: обжалвал, обжалване, акт, действия, администрация, пречка, подаде, молба, стартиране, приключило, преклудира — risk (05-HELDOUT-CANDIDATES.md #28): `n05` (chunk #12) asks the converse — \"I accepted the assessment and did **not** appeal\". This candidate is the case where the appeal **happened and finished**. Genuinely different fact, neighbouring topic; check the pairing when rewording"
+    }
+  ]
+}
