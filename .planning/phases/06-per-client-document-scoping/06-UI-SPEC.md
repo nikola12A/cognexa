@@ -50,22 +50,36 @@ Declared values (multiples of 4):
 
 | Token | Value | Usage in this phase |
 |-------|-------|---------------------|
-| xs | 4px | `gap-1` / `mt-1` — label-to-control, subtitle under a heading |
-| sm | 8px | `gap-2` / `mb-2` — picker label ↔ select, badge ↔ turn, inline confirm button runs |
-| — | 12px | `space-y-3` / `py-3` / `px-3` — list-row vertical padding, section list gaps |
+| xs | 4px | `gap-1` / `mt-1` / `py-1` — label-to-control, subtitle under a heading, small-button vertical padding |
+| sm | 8px | `gap-2` / `mb-2` / `px-2` — picker label ↔ select, badge ↔ turn, inline confirm button runs |
+| base | 12px | `space-y-3` / `py-3` / `px-3` — list-row vertical padding, section list gaps, **horizontal padding of every new inline row button** |
 | md | 16px | `p-4` / `px-4` / `gap-x-4` — card padding, `/clients` row horizontal padding |
 | lg | 24px | `px-6` — page gutter and header gutter |
 | xl | 32px | `py-8` / `space-y-8` — page top/bottom padding, block separation on `/clients` |
 | 2xl | 48px | Empty-state vertical breathing room (`py-12`) |
 
-**Exceptions — declared, not accidental:**
+**Exceptions: none.** Every spacing value in a Phase 6 component must come from this table.
 
-1. **`px-2.5` (10px)** on the small inline row buttons in `components/upload/DocumentList.tsx`.
-   This is pre-existing shipped geometry `[CODE]`. Phase 6 adds buttons to those same rows and to
-   `/clients` rows; they **reuse `px-2.5 py-1` verbatim** so two buttons on one row do not differ by
-   2px. New buttons *outside* a list row use the 4-multiple scale.
-2. **`min-h-11` (44px)** on any control a finger taps — already the rule on the send button `[CODE]`.
-   Applies to the `/clients` create and archive controls.
+Notes that keep the table honest:
+
+1. **`min-h-11` (44px)** on any control a finger taps — already the rule on the send button `[CODE]`.
+   Applies to the `/clients` create and archive controls. 44 is a multiple of 4; it is a minimum
+   constraint, not a spacing value, so it is not an exception `[04]`.
+2. **Border widths, focus-ring widths and border radii are excluded** — `border` (1px), `ring-2`
+   (2px), `rounded-md` / `rounded-lg` / `rounded-xl` `[04]`.
+3. **Shipped Phase 1–3 code violates this scale** in places — notably `px-2.5` (10px) and `py-1.5`
+   (6px) on the small inline row buttons in `components/upload/DocumentList.tsx` `[CODE]`. Those
+   values are **grandfathered where they already exist** and Phase 6 does not retrofit them. They are
+   **not a pattern new markup may copy.** This is the Phase 4 ruling, carried forward unchanged
+   `[04]` (`04-UI-SPEC.md` § Spacing Scale): "This contract deliberately supersedes those values for
+   new components … Any component that reaches for a `.5` step is a contract violation."
+
+**Consequence, stated so the executor cannot miss it:** the new buttons Phase 6 adds to
+`DocumentList.tsx` rows, and every button on the new `/clients` rows, use **`px-3 py-1`** (12px / 4px),
+not `px-2.5 py-1.5`. A new button will therefore sit 2px wider than the grandfathered button beside it.
+That 2px is accepted deliberately: matching the old geometry would mean writing a fresh off-scale
+violation, and the approved precedent forbids exactly that. The drift resolves whenever Phases 1–3 are
+retrofitted; it is not a reason to widen the contract now.
 
 No other off-scale value is permitted. A new value is a contract amendment, not an implementation detail.
 
@@ -250,10 +264,10 @@ place, no dialog.
 | `components/chat/MessageTurn.tsx` | **modified** | Renders `ScopeBadge` above both the answer card and `RefusalCard`, from the scope the turn was actually sent with — never from current picker state, or a badge would lie after the user switches clients |
 | `components/chat/CitationChip.tsx` | **modified** | One `whitespace-nowrap text-xs text-neutral-600` span appended to the existing baseline row, after the page range. Title keeps `truncate` and yields the space. Active-state styling unchanged |
 | `components/chat/RefusalCard.tsx` | **unchanged** | Its own markup and copy are untouched; the badge is a sibling, above it |
-| `components/clients/ClientList.tsx` | **new** | `divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white`, rows `px-4 py-3` — the `DocumentList` shell verbatim. Inline rename, inline archive confirm |
+| `components/clients/ClientList.tsx` | **new** | `divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white`, rows `px-4 py-3` — the `DocumentList` shell verbatim. Row buttons are `px-3 py-1 text-xs`. Inline rename, inline archive confirm |
 | `components/clients/ClientCreateRow.tsx` | **new** | A row in the same list shell: `text-base` input + `bg-accent` „Добави клиент" at `min-h-11` |
 | `components/upload/UploadDropzone.tsx` | **modified** | Client `<select>` above the drop target, **before** the file is picked `[CTX]` D-03 |
-| `components/upload/DocumentList.tsx` | **modified** | Per-row client `<select>`, fires reassignment on change, `px-2.5`-family geometry to match the row's existing buttons |
+| `components/upload/DocumentList.tsx` | **modified** | Per-row client `<select>`, fires reassignment on change. **New controls in this row use `px-3 py-1`** — on-scale, not the row's grandfathered `px-2.5 py-1.5`. The existing buttons are left untouched |
 | `components/shell/AppHeader.tsx` | **modified** | Fourth nav link — `Чат · Документи · Клиенти · Търсене`. „Клиенти" sits beside „Документи" because they are the two management screens; `gap-4`, `text-xs text-neutral-600 hover:underline`, unchanged geometry |
 
 ---
