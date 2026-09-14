@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Phase 5 CLOSED (05-15) — gate:fail—accept. Frozen 40 32/40=0.800 passed; held-out 8/20=0.400 did not (D-10 overfitting, non-overlapping Wilson). Next is Phase 6 (Per-Client Document Scoping) — no plans written yet.
-last_updated: "2026-09-14T00:00:00.000Z"
+stopped_at: Phase 6 context gathered
+last_updated: "2026-09-14T16:59:27.677Z"
 progress:
   total_phases: 2
   completed_phases: 1
@@ -46,20 +46,25 @@ the held-out result, pending a production key (D-12, still open). Nothing under 
 verdict. The customer-visible retrieval path is whatever was live before the freeze.
 
 **What Phase 6 inherits, unresolved on purpose (05-RESULTS.md §9 is authoritative):**
+
 - `hnsw.iterative_scan` left unset through Phase 5 (no selective predicate to iterate around at
   single-tenant scale). `pgvector` is confirmed `0.8.2`, so the setting exists; Phase 6's own
   `explain (analyze, buffers)` probe (SCOPE-14) is what decides whether `relaxed_order` is needed
   once client/document scoping becomes a real selective filter — not assumed either way here.
+
 - `listChunkHeadingPaths` (`lib/rag/store/chunks.ts`) is proven by Phase 5's boundary test to be the
   **only** other read site of `chunks` outside the retrieval function — this is why SCOPE-06 is a
   one-file change.
+
 - `SCOPE-15`: Phase 6 re-runs the Phase 5 fixtures — now including the held-out 20, not just the
   frozen 40 — once scoping ships, because shared documents compete for the same top-k slots as a
   client's own and can silently move either number.
+
 - The lexical arm is proven correct and complete (LEX-01…07, all Complete) but ships **disabled**
   — its complementarity ceiling with vector search (0.625) never cleared the gate alone, so the
   32/40 number is carried by vector search + the (unshipped) reranker, not by hybrid fusion. Anyone
   revisiting hybrid retrieval later should read `05-LEXICAL-ARM.md` before assuming fusion is live.
+
 - Whether the trial-key reranker is worth a production key at all, given the held-out result, is now
   an open question for whoever owns shipping — not settled by Phase 5.
 
@@ -382,8 +387,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-14
-Stopped at: **Phase 5 CLOSED.** 05-15 complete, all 3 tasks — held-out set scored exactly once
+Last session: 2026-09-14T16:59:27.672Z
+Stopped at: Phase 6 context gathered
 (`767ab0d`), `05-RESULTS.md` written and verified, REQUIREMENTS/ROADMAP/STATE updated to reflect
 the measured outcome. Next: Phase 6 (Per-Client Document Scoping) — **no plans exist yet**; the
 next step for this milestone is `/gsd:plan-phase 6`, not `/gsd:execute-phase`.
@@ -419,4 +424,3 @@ shipping:** the reranker needs a production Cohere key before D-12 can close as 
 deployed preview is still knowingly broken (`match_chunks` dropped in 05-10, never pushed since)
 and stays that way until the phase decides what ships; `origin/master` push requires asking
 first, per the 2026-09-01 decision, still in force.
-
