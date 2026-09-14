@@ -93,12 +93,18 @@ Plans:
 
   4. **The user can always see what an answer was allowed to search.** A persistent client picker is visible on every chat turn and does not reset between questions; every answer carries a scope label naming what was searched; refusal copy names the scope it searched; and citation chips carry the client name. Together these make a wrong-document answer visible at a glance instead of indistinguishable from a correct one.
 
-  5. **Phase 5's number is re-measured after scoping is live, not assumed intact.** The frozen 40-question fixtures are re-run through `eval:compare` once scoping ships, because shared documents compete for the same top-k slots as a client's own and can silently move the gate number. Whatever the comparison shows — movement or none — is recorded with its `b`/`c` counts. This is necessarily the last thing in the milestone.
+  5. **Phase 5's number is re-measured after scoping is live, not assumed intact.** The frozen 40-question fixtures **and the held-out 20** are re-run through `eval:compare` once scoping ships, because shared documents compete for the same top-k slots as a client's own and can silently move either number. Whatever the comparison shows — movement or none — is recorded with its `b`/`c` counts. This is necessarily the last thing in the milestone.
 
 **Plans**: TBD
 **UI hint**: yes
 
 **Coupling to Phase 5, stated so it is not discovered late**: shared-document top-k crowding is an unmeasured hypothesis, not a finding. If SCOPE-15 measures it, per-scope retrieve-then-fuse (client top-k + shared top-k, merged) is the mitigation — and it composes cleanly with the RRF machinery Phase 5 builds. It is carried in REQUIREMENTS.md § Future as `FUSE-10`, deliberately not pulled into this milestone on a hypothesis.
+
+**⚠️ INHERITED RISK FROM PHASE 5, EXPLICIT AND NOT TO BE LOST: Phase 5 closed `gate: fail — accept` on measured overfitting.** The frozen configuration scored 32/40 = 0.800 on the fixed 40-question fixture set it was tuned against, but only 8/20 = 0.400 on 20 new, user-authored questions it had never seen — Wilson 95% intervals `[0.652, 0.895]` vs `[0.219, 0.613]`, **non-overlapping**. Full evidence: `05-RESULTS.md` §4/§8. This is directly relevant to Phase 6 planning, not a closed Phase 5 matter:
+  - **The honest current baseline for "does retrieval find the right passage" is 0.400 on new questions, not the 0.800 the frozen 40 reports.** Any Phase 6 planning that reasons about retrieval quality (e.g. deciding whether scoping alone is expected to close a quality gap, or estimating headroom for outreach-readiness) should reason from the held-out number, not the frozen-40 number.
+  - **SCOPE-15's re-measurement must not repeat the same mistake.** Re-running only the frozen 40 after scoping ships would again validate a configuration only against the exact set it can be indirectly tuned toward. SCOPE-15 is written above (Success Criterion 5) to re-run the held-out 20 as well specifically because of this finding — do not let a plan quietly narrow that back down to "the 40" alone.
+  - **The gap is a property of the retrieval configuration measured in Phase 5, not of scoping.** Per-client scoping narrows the search space per query and may raise precision on its own (05-RESULTS.md §8), but nothing in Phase 5's evidence shows scoping would close an overfitting gap of this size — that is a hope, not a finding, and Phase 6 planning should not treat it as already addressed.
+  - **This is a carried risk, not a blocker.** The user accepted the `gate: fail — accept` close and chose to proceed to Phase 6 anyway (2026-09-14) — the requirement here is that Phase 6 planning stays honest about it, not that Phase 6 is paused to fix it.
 
 **Business trigger**: the day this phase is on production and passes measurement, the outreach emails to accounting firms go out. The prospect list is already built.
 

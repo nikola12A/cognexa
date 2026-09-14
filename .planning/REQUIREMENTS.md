@@ -86,7 +86,7 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
 - [ ] **SCOPE-12**: Refusal copy names the scope that was searched
 - [ ] **SCOPE-13**: Citation chips carry the client name
 - [ ] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
-- [ ] **SCOPE-15**: The Phase 5 fixtures are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move the Phase 5 number
+- [ ] **SCOPE-15**: The Phase 5 fixtures — **the frozen 40 AND the held-out 20** — are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move either number. **Explicit carried risk from Phase 5's close (`gate: fail — accept`, 05-RESULTS.md §4/§8): the frozen 40 scored 32/40=0.800 but the held-out 20 scored only 8/20=0.400, non-overlapping Wilson intervals — a measured overfitting gap, not noise. The honest current retrieval-quality baseline is 0.400, not 0.800; re-measuring only the frozen 40 here would repeat the same mistake.**
 
 ---
 
