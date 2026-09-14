@@ -1,0 +1,41 @@
+{
+  "_what": "D-10. The record that this held-out set was scored. COMMIT THIS FILE — the run-once guarantee is that a second run requires deleting it, visibly.",
+  "id": "01db4a8d1c7c367c61de819322d8ba43f7c4cdf2dbac53fea8abbe57c495824b",
+  "fixturePath": "eval/fixtures/heldout-bg-prilojenie6.json",
+  "fixtureSha256": "c87ef8accbba9f98f99c3b799944a1b4cc97022e4362e584bed23372c899a3c4",
+  "corpusFingerprint": "4cc812b164cc905469f6aa7cacdc1d832b9e991152ccbde58bde1ac4321d3400",
+  "configStampSha256": "c0ff524512f53c90e59fba5c83c1d7de0273a51fa3431a171e80ab19e53827df",
+  "configStamp": {
+    "embeddingModel": "text-embedding-3-small",
+    "embeddingDims": 1536,
+    "topK": 20,
+    "minSimilarity": 0,
+    "evalTopK": 5,
+    "tenantId": "00000000-0000-0000-0000-0000000000e7",
+    "retrievalFunction": "search_chunks_hybrid",
+    "retrievalTiebreak": "document_id, chunk_index",
+    "lexicalNormalizerVersion": 1,
+    "lexicalTruncationN": 6,
+    "stopwordListSha256": "6c6e98181d584cbd1cfa5d8dd912903afdba12407abe142f652dd9b948190329",
+    "rrfK": 60,
+    "lexicalArmDepth": 60,
+    "semanticArmDepth": 60,
+    "lexicalArm": "ts_rank_cd",
+    "tsRankNormalization": 33,
+    "reranker": null,
+    "frozenVectors": true,
+    "hnswEfSearch": 100
+  },
+  "frozenAtCommit": "afde511205294cda31dc5b4891ccc222b60d1ca2",
+  "approvedBy": "Nikola",
+  "scoredAt": "2026-09-14T16:01:10.151Z",
+  "scoredAtCommit": "4c139b6c0cc8b992c120a26dedb44a23169d10c9",
+  "result": {
+    "pairs": 12,
+    "k": 5,
+    "recallAtK": 0.3333333333333333,
+    "hits": 4,
+    "identical": true,
+    "resultsFile": "eval/baselines/heldout-bg-prilojenie6-result.json"
+  }
+}
