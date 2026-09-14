@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 05-14-PLAN.md — held-out fixtures ready and preflighted, m=3 of 5; next is 05-15, the ONE scored held-out run, last plan in the phase
-last_updated: "2026-09-13T00:00:00.000Z"
+stopped_at: Phase 5 CLOSED (05-15) — gate:fail—accept. Frozen 40 32/40=0.800 passed; held-out 8/20=0.400 did not (D-10 overfitting, non-overlapping Wilson). Next is Phase 6 (Per-Client Document Scoping) — no plans written yet.
+last_updated: "2026-09-14T00:00:00.000Z"
 progress:
   total_phases: 2
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 15
-  completed_plans: 13
+  completed_plans: 15
 ---
 
 # Project State
@@ -23,473 +23,50 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 
 ## Current Position
 
-Phase: 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument) — EXECUTING
-Plan: 15 of 15 (05-01 … 05-14 all complete; 05-15 — the held-out gate, run exactly once — is next
-and is the last plan in the phase)
-
-**05-11's previously-open checkpoint half is CLOSED, by 05-13 § 0.** ("one half of one answer is
-still open" below is now historical — resolved before you read it as a live blocker.) The
-`близост —` row was OBSERVED (not merely read as correct-by-code) to survive a raised similarity
-floor, two-directionally on `n06` at floor 0.90: all 19 scored rows dropped, the one null row
-survived alone. The prescribed verification recipe (`n18` at topK 8) was separately found to be
-ill-posed — it would have produced zero null rows and passed vacuously, and the row the human
-actually watched (similarity 0.3146) is CORRECTLY dropped at floor 0.35, so following that recipe
-literally would have produced a false defect report. Recorded in `05-TUNING.md` § 0.
-
-**THE IMPLEMENTATION IS FROZEN at `afde511205294cda31dc5b4891ccc222b60d1ca2` (05-13, one-way door).**
-Vector arm only + `cohere/rerank-v3.5` over the top 20. `LEXICAL_ARM_ENABLED = false` — NOT a
-rollback, LEX-01…LEX-07 stay closed as built and measured, but on this corpus the arm is poorly
-aimed and every configuration containing it scored worse against `05-SEARCH-SPACE.md` § 5's
-at-most-one-regression clause. Costs `n18` outright, recorded before the run that confirmed it.
-
-```
-frozen 40, vector + rerank top-20    32/40 = 0.800   Wilson [0.652, 0.895]
-vs accepted v1.0 baseline (23/40)    b=10  c=1   McNemar p=0.0117
-vs gate run 2, fused+rerank (30/40)  p=0.6250 — NOT significant; the CLAUSE decided it, not the size
-m = 3 of 5
-```
-
-**The reranker is MEASURED, NOT SHIPPED, and this governs everything downstream.** Cohere trial
-keys forbid production use — `isRerankEnabled()` is false everywhere, and **the customer receives
-23/40 at the freeze commit, not 32/40.** D-12's shipping half is owed and unmet; the path is one
-production key and one env var. All TTFT/refusal figures are LOCAL and labelled local; the deployed
-re-assertion stays owed (the preview is knowingly broken and unpushed by user decision — do NOT
-push to `origin` without asking).
-
-**05-14 built the held-out machinery and the fixture, and is complete.** D-09 (authored-after-freeze)
-and D-10 (run-once) are now git-backed checks in `scripts/lib/heldout-guard.mjs`, proven by four
-negative controls re-run and observed firing correctly in this session (05-14-SUMMARY.md). 20
-user-reworded Bulgarian questions (10 concrete / 10 conceptual, D-08) are committed as TWO
-document-scoped fixtures — `eval/fixtures/heldout-bg-prilojenie6.json` (12) and
-`eval/fixtures/heldout-bg-niche.json` (8) — rather than one combined file, because the frozen 40 are
-measured `document_title`-scoped (D-02) and an unscoped single file would not be like-for-like.
-**This scoping choice is flagged, not silently assumed** — see 05-14-SUMMARY.md Decision 1; nothing
-has been scored yet, so it can still be revisited at zero cost before 05-15 spends the one run.
-Both fixtures preflight clean (`npm run eval:heldout:preflight:p6` / `:niche`), no receipt exists
-for either, and the corpus fingerprint was re-verified live and unchanged after 9 days idle.
-
-**05-15 is the last plan in the phase.** It scores both held-out fixtures with `--heldout`
-(spending D-10's receipt for each — there is no second attempt), combines them via `npm run
-eval:merge` exactly as `base-p6.json` + `base-nap.json` → `base-40.json` were combined, reports
-the combined recall@5 against the 0.75 gate, and closes the phase either on that gate or on `gate:
-fail — accept` (D-13) with the divergence named as overfitting if the 40 pass and the held-out set
-does not. `m` stays 3 of 5 into 05-15 — the held-out run does not count against the budget per
-`05-SEARCH-SPACE.md` § 1 (scoped to "the frozen 40"), a reading 05-13 already recorded as "log it,
-do not charge it."
-
-**`retrieval:verify` IS GREEN AGAIN, AND IT WENT UP: 4 ASSERTIONS TO 6.** 05-11 repaired it by
-strengthening, never by relaxing. Body-drift fragments 4 → **12**. Two assertions are new and both
-are the strong form: **A5** proves the superseded function is absent from `pg_proc` entirely (zero of
-the old paired with exactly one of the new — a form a re-added overload cannot satisfy, unlike the
-old "exactly one X"), and **A6** proves the lexical `gin (content_tsv)` index is usable by `@@` under
-`enable_seqscan = off`. A1 also asserts the trigram `proconfig` entry **absent** rather than skipping
-that branch, so a script that only tested the branch that shipped cannot go green on either world.
-
-**A6's negative control was observed failing in BOTH directions**, on the live project: point the
-positive assertion at the trigram index and it fails; point the negative control at the trigram index
-— which the `like '%…%'` predicate genuinely DOES reach — and it fails too. So assertion 6 is
-index-SPECIFIC, not "some index was used". The procedure is written into the script's docblock.
-
-**FUSE-05 reached its strongest form.** `tests/rag-boundary.test.mjs` (7 → **8** tests) now proves the
-superseded name appears in **zero** files under `lib/`, `app/`, `components/` — the assertion 05-08
-recorded as unwritable while that function still served production. `RPC_PATTERN` still covers BOTH
-names deliberately; narrowing it would let a future rename silently disarm the anti-vacuity assertion.
-
-**FUSE-04, FUSE-05 and FUSE-06 all CLOSE.** `npm test` 228 → **237**.
-
-**A HUMAN HAS OPENED `/search` — first time in this project's history — AND SAW RRF EARN ITS KEEP ON
-`n18`.** Verbatim: „Лексикалното рамо ясно намери нещо, което векторното пропусна. За „ако дейността
-ми е в една страна..." MAP_Guidance_BG стр. 8-9 излезе лекс. 4 · вект. 33 · сливане 1 — векторното
-само нямаше да го хване (ранг 33 = извън топ-8), а RRF го извади №1 и /chat даде верен отговор с това
-като цитат [1]."
-
-**Two facts, both measured, and neither may be used to soften the other.** `n18` is the question 05-09
-measured as retrieved by nothing else in this system at any depth, and a human has now watched fusion
-place it at position 1 from vector rank 33 **and the chat answer it correctly citing that chunk** —
-an END-TO-END observation, stronger than the `/search` table alone. **And 05-10's aggregate stands
-unchanged: 15/40 against 23/40, `b = 0`, `c = 8`.** The regression is an aggregate over forty
-questions; this is the one case where fusion is the only path. If 05-15 closes `gate: fail — accept`
-and disables the lexical arm, `n18` is lost outright, and the cost of that is now something a human
-has seen rather than inferred.
-
-**ONE VERIFICATION IS STILL OPEN and it is recorded as PARTIAL, not as an approval.** Checkpoint
-answer (b) was half-tested: the slider label re-render was confirmed („реагира на смяна"), but
-whether a row displaying `близост —` **survives** a raised „Минимална близост" threshold was NOT
-tested — „Ще пробвам филтрирането с по-висок праг след малко." The implementation is correct and was
-read (`lib/rag/retrieve/index.ts:136` exempts null similarity), but reading code is not observing
-behaviour. **05-13 must close it in its first minutes** — `/search` is the instrument its tuning loop
-is watched through. Full statement in `deferred-items.md` § OPEN VERIFICATION.
-
-**A trap worth knowing before anyone probes `/api/search` by hand.** From a Windows shell with the
-question passed through `argv`, Cyrillic is mangled in the request body and the server logs
-`[SEARCH] terms 0` for real Bulgarian questions while ASCII nonsense logs `terms 2` — the lexical arm
-looks completely dead, with similarities capped at 0.20 instead of 0.31–0.48. It is the shell, not
-the product; browsers send UTF-8. Send the body from a UTF-8 file. 05-10's `[SEARCH] terms N` log
-line is what caught it.
-
-**ALL FOUR CANDIDATE REFUSAL SIGNALS FAIL, AND THE MEASUREMENT IS COMMITTED.** 05-12 swept four
-signals over 78 questions in four populations — 50 answerable (the false-refusal arm) against 28
-unanswerable — with seeded bootstrap intervals and full operating curves:
-
-    s1_top1_similarity   AUC 0.4993  [0.362, 0.634]   coverage 1/28   BG 0.4661   THE CONTROL
-    s2_top1_lexical      AUC 0.4346  [0.298, 0.581]   coverage 0/28
-    s3_arm_agreement     AUC 0.4086  [0.289, 0.534]   coverage 0/28
-    s4_term_coverage     AUC 0.3532  [0.217, 0.507]   coverage 0/28   (IDF variant 0.3282)
-
-**AUC below 0.5 means the populations are INVERTED — the unanswerable side sits above the answerable
-one. Three of four are.** v1.0's prediction that S1 would come out below 0.5 for Bulgarian is
-CONFIRMED (BG 0.4661), not reversed. For s2, s3 and s4 the feasible region at D-15's hard ceiling of
-zero false refusals contains only **"refuse nobody"**. S1's `1/28` is one English question
-(`un-en-12`) resting on a gap of `0.021317` above the lowest of 50 answerable values, with a CI
-containing 0.5 — and shipping it would mean raising `MIN_SIMILARITY` to 0.2034, which **D-17
-forbids**. Reported, not applied: `lib/rag/config.ts:155` still reads `0.16`. Gate 1 at 0.16 fires
-on **0 of 78**.
-
-**So `REFUSE-04`'s measurement points at D-16 — `CHAT-04` HONESTLY UNMET — which is its SECOND
-passing outcome, not a failure.** 05-15 renders the verdict; `05-REFUSAL.md` § 9 assembles both
-candidates with their evidence and chooses neither. Nothing supports the "met" candidate.
-
-**Two diagnostics that close old questions.** The fused RRF score is measured **flat** over exactly
-`[1/61, 2/61]`, AUC 0.4500 — thresholding it is thresholding a constant, and that claim is now a
-measurement rather than arithmetic. And **scoping does NOT explain the Bulgarian inversion**: the
-answerable side sits lower scoped (median 0.3290) than unscoped (0.3465), both below unanswerable
-(0.3797). The inversion is a property of the corpus and the model.
-
-**`judgeRelevance` EXISTS AND SHIPS ONLY THE `no-rows` BRANCH — by measurement, not as a stub.**
-`lib/rag/retrieve/relevance.ts` is pure (one `import type`, erased at runtime), unit-tested offline
-with no database and no credential. Four reasons are declared RESERVED, individually documented with
-the measurement that keeps them unreachable, and asserted unreachable by test. **Gate 1 was not
-deleted** — deleting it would make the model the only refusal net *by architecture* rather than *by
-measurement*, and that distinction is the whole of REFUSE-04. Its position is unchanged and quoted
-mechanically: `judgeRelevance` at **route L158**, the `OPENAI_API_KEY` pre-flight at **L192**,
-`streamText` at **L241**. Gate 2 untouched. A future signal is now a one-FILE change, not a route
-change.
-
-**THE FALSE-REFUSAL ARM IS LIVE AND IT CAUGHT SOMETHING ON ITS FIRST RUN.** `npm run chat:refusal`
-now runs 14 answerable questions in the SAME invocation as the 6 unanswerable ones. Against
-`npm run dev` with the real key, on the fused configuration:
-
-- **unanswerable refused 6/6 — 0 via gate 1, 6 via gate 2**, bg 3/3 and en 3/3. The v1.0 number
-  RE-ASSERTED, not inherited. `CHAT-04`'s first half is true; its second half is false on all six —
-  the header reads `ran` six times out of six.
-
-- **gate-1 control PASS** (200, `x-cognexa-generation: skipped`), so the branch carrying Success
-  Criterion 4 is alive and correct — it is simply not the path a real refusal takes.
-
-- **answerable refused 4/14 — 0 via gate 1, 4 via gate 2**: `n01`, `p6-04`, `xen2-01`, `xen2-04`,
-  **identical ids on two runs 40 minutes apart.** Before 05-12 this configuration would have printed
-  a clean `6/6` and said nothing about them.
-
-**The v1.0 `0 of 14` false-refusal figure does NOT re-assert, and the comparison is NOT
-like-for-like.** `04-RESEARCH.md` carries a mandatory caveat that *the answerable population behind
-that column was only 2 control questions*; the retrieval underneath has changed from pure vector to
-fused; and that probe omitted `reasoningEffort` entirely. This is the FIRST measurement of
-over-refusal on a real answerable population. **What is flatly true is the number D-15 actually
-binds: gate 1 false-refused 0 of 14.**
-
-**THE FOUR GATE-2 REFUSALS ARE UNATTRIBUTED AND 05-15 NEEDS THEM ATTRIBUTED.** A gate-2 refusal on
-an answerable question is either over-refusal *or* correct abstention over a retrieval miss
-surfacing at the refusal gate, and `chat:refusal` cannot tell them apart — it makes no retrieval
-call by design, which is what lets it run against a deployed URL from any shell. `n01` is one of the
-eight questions 05-10 measured fusion as losing, but `p6-02` and `p6-03` are on that same list and
-both **answered** here. One overlapping id out of eight lost and four refused is a hint, not an
-attribution. The settling measurement — an eval run at the chat's shape (`DEFAULT_TENANT_ID`,
-unscoped, chat top-k, reporting whether the gold chunk was retrieved) — is named in `05-REFUSAL.md`
-§ 8.3 and `deferred-items.md`, and is NOT run. It bears directly on whether the fused configuration
-carries a **customer-visible** cost that `recall@5` does not show.
-
-**Every separation above is measured over `search_chunks_hybrid` — the configuration under review.**
-If 05-15 disables the lexical arm (the one-line change that restores 23/40 exactly), the negative
-result does not automatically survive; it needs re-measuring, cheaply, with the same script.
-
-**`m` is still 0 of 5 and `gate-runs.md` still has zero data rows.** 05-12 spent no budget.
-
-**FUSION IS BUILT, AND IT IS A REGRESSION. 15/40 against the accepted 23/40 baseline, `b = 0`,
-`c = 8`.** Measured in 05-10 on the frozen 40, deterministically (`identical: 3/3` on both fixtures).
-Not one question moved miss → hit. The eight lost: `p6-02`, `p6-03`, `p6-10`, `p6-12`, `p6-16`,
-`n01`, `n17`, `n19`. `eval:compare` printed **SUBGROUP REGRESSION** on both fixtures against a
-clause that permits at most one lost question per subgroup of ten.
-
-**The mechanism is measured, not guessed.** At `rrf_k = 60` with both arm depths at 60, a row in
-BOTH arms at the worst possible ranks (60, 60) scores `2/120 = 0.016667` and out-scores a row one
-arm ranked FIRST (`1/61 = 0.016393`). Agreement between the arms dominates depth within an arm
-across the entire declared search space. Consequences, both measured on the real 40:
-**zero lexical-only rows reach the top 5 — not one, on any question**; and the hub problem
-compounded rather than averaging away (НАП `#29` 0→6 top-5 slots and `#30` 0→5 while `#35` 7→0 and
-`#31` 6→0). The lexical arm's own two wins were not recovered: `n02` fused to rank 6, `n18` to
-rank 11.
-
-**So the 0.625 ceiling is an upper bound RRF does not approach.** It assumed a fusion taking the
-UNION of the two arms' top fives. The realised fusion is 0.375 — **below the baseline**, not merely
-below the ceiling. That gap is the finding, and it strengthens the reranker-priority decision below
-rather than complicating it.
-
-**Nothing was tuned, and that is deliberate.** `rrf_k`, arm weights, arm depths, the bitmask and `N`
-are all FIXED by `05-SEARCH-SPACE.md`, written at step 2 before any retrieval code existed. Turning
-one after seeing 15/40 would substitute a post-hoc criterion for a declared one. The implementation
-was verified correct before the number was accepted: the `zzzqqq` control returns the pure vector
-ordering byte-for-byte with every `lexical_rank` NULL, the TypeScript reference reproduces every SQL
-`fused_score` to within 1e-9 on a real recorded RPC result, and `n18`'s fused score equals
-`1/61 + 1/100` by hand.
-
-**A BUDGET DECISION IS OWED BY 05-13, in writing, before it spends anything.** 15/40 is the first
-`recall@5` ever measured on a fused configuration; it exists because HARN-04's determinism proof
-requires running the fixtures. `05-10-PLAN.md` explicitly forbade appending a row to
-`gate-runs.md`, so none was appended and the file still reads **`m = 0 of 5`** — but
-`05-SEARCH-SPACE.md` § 9 says "a gate run that is not logged did not happen". The tension is
-recorded, not resolved: 05-13 must decide whether `(ts_rank_cd, N=6, bitmask 33, reranker off)` at
-15/40 counts as `m = 1`. Full numbers are committed in `eval/baselines/fused-p6.json` and
-`fused-nap.json`.
-
-**HARN-04 IS CLOSED.** `RETRIEVAL_TIEBREAK` was stamped from 05-02 and applied at no SQL site; it is
-now applied at three, and three repeat runs are bit-identical through a fusion that produces exact
-ties constantly. FUSE-01, FUSE-02, FUSE-03 and FUSE-07 also close. **`match_chunks` is DROPPED** —
-`pg_proc` holds exactly one retrieval function and it is `search_chunks_hybrid`; the old name
-appears nowhere under `lib/`, `app/`, `components/` or `scripts/gen-types.mjs`.
-
-**`npm run retrieval:verify` FAILED after 05-10 AND THAT WAS EXPECTED — 05-11 CLOSED IT.** The
-failure was `expected exactly one public.match_chunks, found 0`, after 0/4 assertions. It was
-repaired by strengthening: **6/6 assertions pass** and FUSE-06 is CLOSED. See § Current Position.
-
-**A platform fact every future migration needs.** `supabase db push` first failed on 0003 with
-`42501 permission denied to set parameter "hnsw.ef_search"`. The GUC is registered by pgvector's
-shared library, loaded lazily on first use of a vector VALUE; naming `extensions.vector` in a
-signature reads the catalog only. Until it is loaded the parameter is an unrecognised *placeholder*,
-and only a superuser may put a placeholder in a function's SET clause — Supabase's `postgres` is not
-one. 0003 evaluates a vector literal immediately before the create. A future redeploy that omits
-that line fails the same way, or gets "fixed" by deleting the SET clause, which silently costs
-recall on every query.
-
-**The option nobody has costed yet:** `search_chunks_hybrid` with an empty `p_query_terms` is
-byte-identical to pure vector search — proved by the `zzzqqq` control. If 05-15 closes
-`gate: fail — accept`, shipping the fusion with the lexical arm disabled is a one-line change that
-restores 23/40 exactly.
-
-**THE COMPLEMENTARITY CEILING IS 0.625 (25/40) AND IT DOES NOT CLEAR THE 0.75 GATE.** Measured in
-05-09, before any fusion function exists — which is the whole reason that ordering was mandated.
-RRF reorders candidates; it cannot invent one. A gold chunk in neither arm's top 5 has nothing in
-the fused list to displace anything with. The gate needs 30/40; the two arms between them supply
-
-25. **Five questions short, and the shortfall is arithmetic, not a tuning problem.**
-
-Consequence, and it is the phase's live question: **D-12 (a reranker over the top 20) or D-13 (the
-honest close) applies NOW, before the step-4 tuning loop rather than after it.** 05-13 must not be
-run in the expectation of finding the gate. The reranker is the only lever with the arithmetic to
-work — 05-06 measured 13 of 40 already retrieved at depth 20 and merely mis-ranked, recall@20 0.900.
-
-**The lexical arm works, and it is poorly aimed. Those are different findings and both are measured.**
-LEX-04 passed 30/30 at rank 1 with strictly positive scores, so "`ts_rank_cd` returns a non-zero
-value on this corpus" is now a licensed sentence. Measured on real questions the arm reaches
-**8/40 alone**, scores **0.000 on all twenty `prilojenie-6` questions at depth 60**, and has
-**conceptual recall@5 of exactly 0.000 (0 of 16)**. Its two genuine wins are `n02` and `n18` — and
-`n18` is retrieved by nothing else in this system at any depth. Real complementarity, two questions wide.
-
-Every one of `05-OVERLAP-AUDIT.md`'s six step-2 predictions is confirmed, including both named
-questions; where they differ **the audit was the optimistic bound** (2 misses recovered, not 5).
-`MILESTONES.md` § Known Gaps is now contradicted a second time, by a working arm rather than by an
-overlap statistic.
-
-Settled in 05-09: mechanism **`ts_rank_cd`** (MRR 0.1495 vs the trigram arm's 0.0036 — forty-fold,
-not a noise tie); **`LEXICAL_TRUNCATION_N = 6`** by the declared MRR sweep, **margin one question
-wide and labelled as noise**; **bitmask 33** on Phase 3's noise-tie precedent. The third arm failed
-its own positive control and was dropped, and its extension and index were removed from the hosted
-project — **hosted schema and migrations now agree**, closing 05-04's probe drift.
-
-**The 05-10 hub warning — `#19` of MAP_Guidance_BG.pdf is a hub in BOTH arms — CAME TRUE, in a
-worse form than predicted.** RRF did not merely compound `#19`; it promoted a different set of hubs
-entirely. `#19` itself fell 7 → 5 top-5 slots while `#29` rose 0 → 6 and `#30` 0 → 5. An IDF-less
-lexical arm made the measured hub-chunk failure worse, exactly as 05-09 said it could.
-
-**USER DECISION, 2026-09-01, taken with the ceiling in full view: the phase runs as planned, with
-reranker priority.** Plans 05-10 through 05-15 execute in their written order. Two directions bind:
-
-1. **05-13 must NOT spend its budget searching for the gate through RRF tuning.** 0.625 < 0.750 is
-   arithmetic, not a hypothesis. Its `m ≤ 5` budget goes to **D-12 — a reranker over the top 20**,
-   which is the only lever with the arithmetic to work: 13 of 40 are already retrieved at depth 20
-   and merely mis-ranked, recall@20 = 0.900. A tuning loop run in the expectation of finding the
-   gate would spend the gate budget on an impossibility.
-
-2. **RRF is still built, and 05-10 is not reduced.** FUSE-01…04 and the declared tiebreak at three
-   ordering sites are owed regardless of the ceiling, and the lexical arm's two wins (`n02`, `n18`)
-   are real — `n18` is retrieved by nothing else in this system at any depth. The ceiling bounds
-   what fusion can achieve; it does not make it pointless.
-
-`gate: fail — accept` (D-13) remains a legitimate terminal state per `05-SEARCH-SPACE.md` and was
-explicitly kept on the table when this decision was taken — it is not being avoided, it is being
-tested against the reranker first.
-
-**KNOWN AND ACCEPTED: the deployed preview is broken, deliberately, until the phase decides what
-ships.** Migration `0003` was pushed to the hosted Supabase project and it contains
-`drop function ... public.match_chunks`. The deployed Vercel app runs pre-05-10 code that calls
-exactly that function, and the local branch is ~60 commits ahead of `origin/master` — so the schema
-moved and the code did not. **User decision, 2026-09-01: leave it. Do not push to restore it.**
-Pushing now would either ship a measured regression (15/40 against 23/40) or pre-empt part of what
-05-15 is supposed to decide. The restore path is known and cheap when it is wanted:
-`search_chunks_hybrid` with an empty `p_query_terms` is byte-identical to pure vector search — proved
-by 05-10's `zzzqqq` control — so disabling the lexical arm is a one-line change that returns exactly
-23/40. **Nothing is to be pushed to `origin` without asking.**
-
-**THE LEXICAL STORAGE EXISTS AND IS POPULATED — and that is the whole of what 05-07 established.**
-`0002_lexical_columns.sql` is pushed: `chunks.content_norm` (text, NULLABLE, **no default** — NULL is
-the "never normalised" signal), `chunks.content_tsv` **generated always as**
-`to_tsvector('simple', coalesce(content_norm,''))` and provably not from raw `content`, a GIN index
-over it, and a trigram GIN index over the same column so LEX-05's comparison is a query change
-rather than a second backfill. `npm run lexical:backfill` normalised **138/138** eval-tenant chunks
-and **144/144** default-tenant chunks, with every count **read back out of Postgres**.
-
-**The check that matters, with its own negative control.** `--dry-run` before the write reported
-**0 lexemes** on the largest chunk against a floor of 20; after the write the same check reports
-**119**. A bare `content_tsv is not null` count passes on both sides of that write — a generated
-column is never null — which is exactly the silent failure the phase exists to avoid.
-
-**Retrieval is unchanged, proven on the identity key and not only on aggregates.** `identical: 3/3
-runs, 20/20 questions`; `recall@5` **0.600** and **0.550** reproduce; `eval:compare` gives **b = 0,
-c = 0**, p = 1.0000, every subgroup flat, hub histogram unmoved; and all 20 ordered 20-candidate
-lists are byte-identical to `eval/baselines/base-p6.json`. The fingerprint gate was fired as a
-**negative control first** and named exactly one drifted field — `nNormed`, 0 → 138 — which is itself
-the evidence that nothing else about the corpus moved.
-
-**THE SENTENCE THIS PHASE STILL MAY NOT WRITE: the lexical arm does not work.** Nothing queries
-`content_tsv`, no `tsquery` has been built, and `ts_rank_cd` has never returned a non-zero value on
-this corpus. **LEX-03 and LEX-04 prove that in 05-09**, against 05-06's measured expectation that 12
-of the 17 misses have zero lexical purchase. Tenth instance of the primitives-then-observability
-precedent.
-
-**Two obligations 05-09 inherits.** (1) **Every `N` in the sweep needs `npm run lexical:backfill --
---all`** — the staleness predicate has one SQL arm (`content_norm is null`); a normaliser-version or
-`N` change is a config-stamp comparison, and the corpus fingerprint will NOT catch a forgotten re-run
-because `nNormed`'s *count* does not move, only its content. (2) **`pgroonga` still owes a
-reconciling decision** — `pg_trgm` is now declared by `0002` and asserted by `db:verify`, but
-`pgroonga` remains installed on the hosted project with no migration naming it, deliberately, because
-nothing in `0002` uses it.
-
-**Fingerprints have forked, by design.** The two frozen fixtures carry `4cc812b164cc…`; the four
-baseline files keep the pre-normalisation `64a114fe…`, which is the correct record of the corpus they
-were measured on. Every comparison against a committed baseline now needs
-`--allow-fingerprint-mismatch`. Do not "fix" that by re-stamping the baselines.
-
-**FUSE-05 is closed — the retrieval boundary is now a test, not a comment.** `tests/rag-boundary.test.mjs`
-(247 lines, 7 offline tests) enforces exactly one call site for the retrieval RPC and exactly one
-directory for direct `chunks` reads, with three anti-vacuity guards and four negative controls
-observed failing. Three things later plans must carry:
-
-- **05-10's rename is pre-covered.** The pattern already matches `search_chunks_hybrid`, so the
-  rename needs no edit to the test — which is the point: a boundary test touched during a rename is
-  a boundary test widened during a rename.
-
-- **05-11's worklist is DONE and the assertion is written.** 05-10's rename cleared every one of the
-  10 inventoried paths, and 05-11 added surface 2b: the superseded name appears in **zero** files
-  under `lib/`, `app/`, `components/`. The file now tracks **five** surfaces in **8** tests. It is
-  proved gone twice — from `pg_proc` by `retrieval:verify` A5, and from the TypeScript sources here —
-  because the two catch opposite failures: A5 catches a resurrected function nothing calls, and this
-  catches a caller naming a function that no longer exists, which fails at RUN TIME with PGRST202.
-
-- **SCOPE-06 is a one-file change in Phase 6.** `listChunkHeadingPaths` (`lib/rag/store/chunks.ts`
-  L366) is the second, non-retrieval chunks read, and this test proves it is the *only* one.
-
-**THE STEP-2 GATE IS PASSED. Retrieval changes are unblocked** — the user approved (a), (b) and (c)
-individually on 2026-09-01; the three answers are recorded verbatim in `05-06-SUMMARY.md`
-§ Step-2 gate. Two facts from that plan govern how every later number in this phase is read:
-
-1. **The baseline re-measured with the miss-set UNMOVED.** Same individual questions fail as in v1.0,
-   every rank at or below 5 reproduces. `0.600` / `0.550` / **23/40 = 0.575** combined, `identical: 3/3`
-   on both fixtures. There is no divergence to attribute and `05-BASELINE.md` says so rather than
-   inventing an attribution.
-
-2. **The falsification audit fired against this milestone's own premise, and it was accepted.**
-   Verdict: *"The lexical arm is poorly aimed, and the milestone's premise is wrong for these
-   questions."* 28 of 40 questions share no content term with their gold chunk; **12 of the 17 misses
-   have zero lexical purchase.** `MILESTONES.md` § Known Gaps is **contradicted by measurement**;
-   `PROJECT.md`'s conceptual-clustering account is **supported** (conceptual 62.5 % miss vs concrete
-   29.2 %). **Neither statement may be softened later in the phase.**
-   **The arithmetic the user accepted the phase on: a perfect lexical arm alone reaches 28/40 = 0.700
-   and does not pass the gate.**
-
-**Where the gate's +7 can actually come from: the reranker ceiling, not the lexical arm.** Combined
-ceiling is **0.325** — 13 of 40 are already retrieved at depth 20 and merely ranked 6–20;
-`@1 0.200 → @5 0.575 → @10 0.700 → @20 0.900`. The two documents' ceiling SHAPES differ and this is a
-05-13 tuning input, not a footnote: `prilojenie-6` climbs 0.600 → 0.800 → 0.900, while НАП is nearly
-flat to @10 (0.550 → 0.600) then jumps to 0.900. **A top-10 reranker recovers one question on НАП; a
-top-20 one recovers seven.**
-
-**For 05-13: watch `c`, not `b`.** RRF cannot promote a chunk the lexical arm never ranks, but it can
-demote one the vector arm had correctly placed at 6–11.
-
-**For 05-10: HARN-04 now has observed evidence, both halves.** `p6-18`'s chunks #29/#9 tie at
-0.3111/0.3116 and swap positions 18/19 — `match_chunks` has no secondary sort and the declared
-`RETRIEVAL_TIEBREAK` is applied at no SQL site; `Σ1/(k+rank)` makes exact ties routine at every
-position. Separately, live query embeddings are **not** bit-reproducible: `p6-17` came back at
-cosine 0.9914 from its frozen twin and reshuffled 14 of 20 positions, 32× the next largest delta. It
-cost nothing this time; at a gate that turns on one question that is the draw, not a property.
-
-`gate-runs.md` still has **zero data rows — `m = 0 of 5`.** The baseline does not count against the budget.
-
-**v1.1 roadmap, written 2026-08-26.** Two phases, numbering continuing from v1.0.
-
-- **Phase 5 — Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument** (34 requirements:
-  HARN-01…07, LEX-01…07, FUSE-01…09, REFUSE-01…04, EVAL-01…07). Gated at **recall@5 ≥ 0.75** on the
-  frozen 40 questions, reported as `N/40` with `b`/`c` discordant pairs, a McNemar p-value and the count
-  of configurations tried — never as a bare 0.750 — and **blocked additionally by a held-out set of ≥20
-  new Bulgarian questions authored after implementation freeze and run exactly once.**
-
-- **Phase 6 — Per-Client Document Scoping** (15 requirements: SCOPE-01…15). Closes with the Phase 5
-  fixtures re-run, because shared documents compete for the same top-k slots.
-
-**Phase 5 has a hard internal sequence and it is not a preference.** (1) harness → (2) **baseline
-re-confirmed on the new instrument, which blocks every retrieval change** → (3) lexical arm measured
-alone and past its positive control → (4) RRF fusion in SQL + refusal-signal measurement → (5) freeze,
-then author the held-out set, then gate. A plan order that violates this makes the phase's own numbers
-unreadable. `EVAL-02` (the declared configuration search space) is written at step 2, before any
-retrieval code exists, so it cannot be retrofitted; `EVAL-03` cannot be an early task, because a
-held-out set authored before freeze is not held out.
-
-**Two roadmap decisions recorded rather than applied silently:**
-
-1. **Phase count stayed at two.** Splitting the deterministic harness into its own phase was considered
-   (34 requirements exceeds anything v1.0 carried, and a phase boundary enforces "instrument before
-   change" harder than a plan boundary). It was **not** done, because the user decided this explicitly at
-   milestone definition on 2026-08-25: *the harness is the first plan of Phase 5, not a separate phase.*
-   The ordering a split would have protected lives in the Hard internal sequence instead.
-
-2. **`SCOPE-14` (client_id by join vs denormalised onto `chunks`) is left open on purpose.**
-   `research/STACK.md` and `research/ARCHITECTURE.md` reach opposite conclusions and both name the same
-   decider: an `explain (analyze, buffers)` probe against a seeded multi-client fixture. The roadmap
-   places that probe **before** the migration shape is committed and picks neither side. It is cheap
-   enough to run during Phase 5 step 2.
-
-**Wording constraint, load-bearing.** The mechanism is **"hybrid lexical + vector, fused with RRF."** The
-extension that would provide true term-frequency-saturated ranking (`pg_search` / ParadeDB) is absent from
-Supabase's build manifest and is not installable, so naming that algorithm in a plan, a commit message or
-outreach copy promises what the platform cannot deliver. See REQUIREMENTS.md § Wording note.
-
-**`REFUSE-04` has two passing outcomes, by design.** Gate 1 firing on real unanswerable questions without
-calling the model, **or** `CHAT-04` recorded as honestly unmet with the measured distributions as evidence.
-A success criterion that could only be met by the gate firing would silently delete the second half of the
-requirement. Phase 3 closed `gate: fail — accept`; that precedent stands.
-
-Everything platform-shaped — auth, RLS, session-derived `tenant_id`, persisted conversations, the
-background worker — is **deferred until a real paying accountant has used the product.** This is a
-deliberate inversion of the user's previous project's failure (built first, sold later), not an oversight.
-
-**Business trigger, stated explicitly by the user:** the day Phase 6 deploys to production and passes
-measurement, the outreach emails to accounting firms go out. The prospect list is already built; the
-demo video and email copy proceed in parallel with the build.
-
-**v1.0 RAG MVP — SHIPPED AND ARCHIVED 2026-08-24.** 4 phases, 26 plans, 67 tasks, 173 commits over 17 days.
-39 / 41 v1 requirements complete.
-
-- Milestone summary, known gaps and key decisions: `.planning/MILESTONES.md`
-- Archived roadmap and requirements: `.planning/milestones/v1.0-ROADMAP.md`, `.planning/milestones/v1.0-REQUIREMENTS.md`
-- Lessons carried forward: `.planning/RETROSPECTIVE.md`
-
-Phase 4 closed on `gate: pass` (04-RESULTS.md §8) — the FIRST phase in this project to close on a pass;
-Phase 3 closed `fail — accept`. All five criteria measured on the deployed preview, human UAT 15 pass /
-0 blocking / 1 not reachable. **The pass is on the criteria as written: retrieval did not improve, and
-was never this phase's gate.**
-
-**Two requirements ship unmet and accepted** — `EMB-07` (Bulgarian recall@5 0.600 / 0.550 vs a gate of
-0.8) and `CHAT-04` (refusal works 6/6, but via the model's own abstention marker, so the "never call the
-model" clause is unmet). Both are carried into v1.1: `EMB-07` as `FUSE-09`, `CHAT-04` as `REFUSE-04`.
+Phase: 06 (per-client-document-scoping) — NOT STARTED, no plans written yet
+Phase 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument): **CLOSED 2026-09-14, 15/15
+plans, `gate: fail — accept`.** Full verdict, evidence and all five ROADMAP success-criteria
+sections: `05-RESULTS.md`. Do not re-derive Phase 5 facts from memory — read that file first.
+
+**The one-line version.** The frozen configuration (vector-only + `cohere/rerank-v3.5` top-20,
+frozen at `afde511205294cda31dc5b4891ccc222b60d1ca2`) scored **32/40 = 0.800** on the committed 40
+(b=10, c=1, McNemar p=0.0117, m=3 of 5) — a real pass on its own. The held-out set of 20 new,
+user-reworded, post-freeze Bulgarian questions — required by EVAL-03 to run exactly once and block
+the gate — scored **8/20 = 0.400**, Wilson 95% [0.219, 0.613], which does **not overlap** the frozen
+40's own [0.652, 0.895]. Per D-10 this is named **overfitting**, not noise, and the phase does not
+pass. `gate: fail — accept`, precedent held from Phase 3 (threshold not weakened retroactively).
+REFUSE-04 closed separately as **honestly unmet (D-16)** — all four candidate refusal signals scored
+AUC ≤ 0.50, no usable operating point — which is itself a declared passing outcome for that
+criterion. 32 of 34 Phase 5 requirements are Complete; `FUSE-09` is the one marked Not met.
+
+**What ships today, unchanged by this close.** The reranker was always measured on a Cohere
+**trial** key (forbids production use) — it was never going to ship from this phase regardless of
+the held-out result, pending a production key (D-12, still open). Nothing under `lib/rag/` or
+`supabase/migrations/` changed after the freeze commit, and nothing changes as a result of this
+verdict. The customer-visible retrieval path is whatever was live before the freeze.
+
+**What Phase 6 inherits, unresolved on purpose (05-RESULTS.md §9 is authoritative):**
+- `hnsw.iterative_scan` left unset through Phase 5 (no selective predicate to iterate around at
+  single-tenant scale). `pgvector` is confirmed `0.8.2`, so the setting exists; Phase 6's own
+  `explain (analyze, buffers)` probe (SCOPE-14) is what decides whether `relaxed_order` is needed
+  once client/document scoping becomes a real selective filter — not assumed either way here.
+- `listChunkHeadingPaths` (`lib/rag/store/chunks.ts`) is proven by Phase 5's boundary test to be the
+  **only** other read site of `chunks` outside the retrieval function — this is why SCOPE-06 is a
+  one-file change.
+- `SCOPE-15`: Phase 6 re-runs the Phase 5 fixtures — now including the held-out 20, not just the
+  frozen 40 — once scoping ships, because shared documents compete for the same top-k slots as a
+  client's own and can silently move either number.
+- The lexical arm is proven correct and complete (LEX-01…07, all Complete) but ships **disabled**
+  — its complementarity ceiling with vector search (0.625) never cleared the gate alone, so the
+  32/40 number is carried by vector search + the (unshipped) reranker, not by hybrid fusion. Anyone
+  revisiting hybrid retrieval later should read `05-LEXICAL-ARM.md` before assuming fusion is live.
+- Whether the trial-key reranker is worth a production key at all, given the held-out result, is now
+  an open question for whoever owns shipping — not settled by Phase 5.
+
+**Everything else about how Phase 5 got here** — the harness build, the lexical-arm measurement,
+the fusion/boundary-test work, the freeze, the held-out machinery — is preserved in the phase's own
+committed documents (`05-BASELINE.md` through `05-15-SUMMARY.md`) and is not repeated here; this
+section is a live pointer, not the archive.
 
 ## Performance Metrics
 
@@ -737,6 +314,7 @@ Recent decisions affecting current work:
 - [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: LEXICAL_ARM_ENABLED = false ships (AMENDMENT A-2, dated). Not a rollback — LEX-01..LEX-07 stay closed as built and measured — but on this corpus the arm is poorly aimed and every configuration containing it scored worse against the declared clause. Flipped BEFORE the freeze because leaving it to 05-15 would have guaranteed a voided freeze. Costs n18 outright, recorded before the run that confirmed it.
 - [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: the reranker is MEASURED, NOT SHIPPED. Cohere trial keys forbid production use, so isRerankEnabled() is false everywhere and D-12's shipping half is OWED AND UNMET. The customer receives 23/40 at the freeze commit, not 32/40. Deployed TTFT and refusal re-assertion also owed — every latency figure is LOCAL and labelled local.
 - [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: 05-10's fused 15/40 counts as m=1 (gate run 1, logged retroactively). The combined-40 comparison nobody had run gives b=0, c=8, p=0.0078 — the fusion regression is significant on the population the gate is scored on, where 05-10's per-fixture p values were not.
+- [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-15 PHASE CLOSED, gate: fail — accept. Frozen 40 32/40=0.800 (b=10,c=1,p=0.0117) passed on its own; the EVAL-03 held-out set of 20 post-freeze user-reworded questions scored 8/20=0.400, Wilson [0.219,0.613] non-overlapping with the frozen 40's [0.652,0.895]. Named D-10 overfitting, not noise. Threshold NOT weakened retroactively (Phase 3 precedent held). REFUSE-04 closed separately as honestly unmet (D-16) — all four candidate signals AUC<=0.50. Full verdict: 05-RESULTS.md.
 
 ### Pending Todos
 
@@ -746,6 +324,10 @@ None yet.
 
 ### Blockers/Concerns
 
+- **⚠️ OPEN 2026-09-14 — Phase 5 closed `gate: fail — accept`; retrieval quality on new (non-fixture) questions is measured at 0.400, not 0.800.** The frozen configuration generalizes far worse than its own frozen-40 number suggested — 05-RESULTS.md §4 names this overfitting to `m=3` scored attempts on one fixed question set. Whoever owns shipping should read the held-out number, not the frozen-40 number, as the honest estimate of what a real accountant asking a new question will experience. Nothing in `lib/rag/` changed as a result — this is a measurement finding, not a regression, and does not block Phase 6 starting (per-client scoping is orthogonal and may raise precision on its own, per 05-RESULTS.md §8).
+- **⚠️ OPEN — the lexical arm ships disabled.** LEX-01…07 are built, measured, and correct, but `LEXICAL_ARM_ENABLED = false` in the frozen configuration because its complementarity ceiling with vector search (0.625) never cleared the 0.75 gate alone. Re-enabling it is not a small toggle to revisit casually — every configuration containing it scored worse against the phase's at-most-one-regression clause. See `05-LEXICAL-ARM.md`.
+- **⚠️ OPEN — the reranker is measured, not shipped.** Cohere trial key forbids production use; `isRerankEnabled()` is false everywhere; the customer receives the pre-rerank retrieval quality today, not the 32/40 (or 8/20 held-out) number. D-12's shipping half needs one production key and one env var, still unowed to any specific plan.
+- **⚠️ OPEN — `hnsw.iterative_scan` is unset, deliberately, pending Phase 6's own `explain` probe (SCOPE-14).** Two Phase 5 research documents were noted to reach opposite conclusions on whether relaxed-order iteration will be needed once a selective client/document predicate exists; Phase 6 settles it by measurement, not by inheriting an assumption from Phase 5.
 - **✅ CLOSED 2026-08-24 — D-19b IS ANSWERED, and the answer is the unwelcome one.** 20 BG pairs authored against `MAP_Guidance_BG.pdf` (НАП, Mutual Agreement Procedure — a completely different author, genre and subject from the parliamentary procurement contract), user-approved before the run per D-18, scoped, same methodology. **recall@5 = 0.550 (11/20), recall@1 = 0.200, MRR = 0.348** against prilojenie-6's **0.600 / MRR 0.337** — a one-question difference on n=20, i.e. the same number twice. **The hopeful hypothesis is dead: 0.600 was NOT an artifact of one document, and the target-market corpus does not score better.** The limitation is a property of Bulgarian prose + `text-embedding-3-small` + ~500-token chunks, not of the first document anyone measured. Two sub-findings: the misses cluster on CONCEPTUAL questions (roles, rights, "do I lose the option", "how may I argue") while the hits cluster on CONCRETE ones (a count, a currency, an email, a deadline, a named exception) — consistent with Phase 3's lexical-overlap finding; and `n15` carried the HIGHEST top-1 similarity in the whole set (0.5364) while still retrieving the wrong chunk, so similarity remains unusable as a confidence signal in Bulgarian. Evidence: `04-…/eval/results/eval-bg-niche.json`, fixture at `03-…/eval/eval-bg-niche.json`. **Caveat the user accepted explicitly: this is tax-PROCEDURAL prose, not bookkeeping prose — closer to the market than a translation contract, still not the same thing.**
 - ~~**⚠️ OPEN — D-19b is unanswered for the THIRD phase running.**~~ **Superseded by the entry above; the original text is kept because it records what was true until 2026-08-24.** `eval-bg-niche.json` is an empty `_blocked` stub (`"pairs": []`). `MAP_Guidance_BG.pdf` (НАП, 18pp, 42 chunks) has been in the corpus since 2026-08-23, so the only missing pieces are ~20 BG question/chunk pairs authored under the anti-leakage rule and **REVIEWED BY THE USER FIRST** — D-18 says a run before the review does not count. **This is the largest missing piece of evidence in the project: it decides whether 0.600 is a fact about Bulgarian or about one parliamentary contract.**
 - **⚠️ OPEN — a fluent, well-cited answer from the WRONG DOCUMENT was observed live during the gate run.** Five paragraphs with five resolving citations, all from a parliamentary procurement contract, answering a question about service-provider terms. The same question was REFUSED in the human's browser minutes later on the same deployment. **Non-determinism at the retrieval/abstention boundary is unexplained** and will confound any before/after comparison in Milestone 2.
@@ -800,38 +382,32 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-13
-Stopped at: Completed 05-14-PLAN.md — held-out fixtures written, preflighted, and committed
-(`e571632`). Next: 05-15 — score both held-out fixtures, ONE run, then combine and report
-against the 0.75 gate. This is the LAST plan in the phase.
+Last session: 2026-09-14
+Stopped at: **Phase 5 CLOSED.** 05-15 complete, all 3 tasks — held-out set scored exactly once
+(`767ab0d`), `05-RESULTS.md` written and verified, REQUIREMENTS/ROADMAP/STATE updated to reflect
+the measured outcome. Next: Phase 6 (Per-Client Document Scoping) — **no plans exist yet**; the
+next step for this milestone is `/gsd:plan-phase 6`, not `/gsd:execute-phase`.
 
-**RESUME POINT, exact.** Plan 05-14 is fully complete, all 3 tasks. Commits:
-`6715db9` (D-09/D-10 guard, prior session), `edfcb6b` (30 candidates, committed this session
-from an intact uncommitted draft), `e571632` (the fixture write + package.json + frozen
-vectors, this session). Working tree clean, `npm test` 260 pass, typecheck 0. `m` = 3 of 5,
-unchanged by this plan (held-out is not a frozen-40 gate run).
+**RESUME POINT, exact.** Phase 5 is fully closed. Commits this session: `767ab0d` (held-out
+scoring + receipts + gate-runs.md row 4), plus the REQUIREMENTS/ROADMAP/STATE/05-RESULTS.md
+close-out commit (see `git log --oneline -5` for its hash if this note predates it). Working tree
+should be clean after that commit — verify with `git status --porcelain` before starting Phase 6
+work, and do not assume it without checking.
 
-**What is ready for 05-15:**
-- `eval/fixtures/heldout-bg-prilojenie6.json` (12 pairs) and `eval/fixtures/heldout-bg-niche.json`
-  (8 pairs) — both pass `npm run eval:heldout:preflight:p6` / `:niche` cleanly, all six D-09
-  checks green, no receipt exists for either.
-- Query vectors for all 20 questions are in `eval/cache/query-embeddings.json` (104 entries).
-- The freeze holds: `git diff afde511..HEAD -- lib/rag/ supabase/migrations/` is empty, verified
-  most recently after this plan's four negative controls (which touched and reverted
-  `lib/rag/config.ts` as part of proving check 5 fires).
+**Verdict, for anyone resuming who has not yet read `05-RESULTS.md`:** frozen 40 = 32/40 = 0.800
+(passed); held-out = 8/20 = 0.400 (failed, non-overlapping Wilson vs the frozen 40); `gate: fail —
+accept`; REFUSE-04 closed honestly-unmet (D-16); FUSE-09 is the one Phase 5 requirement marked
+Not met, everything else Complete. None of this changes what is live in `lib/rag/` today — the
+reranker was already measured-not-shipped on a Cohere trial key regardless of this result.
 
-**What 05-15 must do, in order:**
-1. Score `heldout-bg-prilojenie6.json` with `--heldout` (spends its one D-10 receipt).
-2. Score `heldout-bg-niche.json` with `--heldout` (spends its one D-10 receipt).
-3. Combine both scored results with `npm run eval:merge`, exactly as `base-p6.json` +
-   `base-nap.json` → `base-40.json` were combined for the frozen 40.
-4. Report the combined recall@5 against the 0.75 gate, alongside the frozen 40's own 32/40.
-5. Close the phase: if the held-out set also clears 0.75, the gate passes on BOTH populations.
-   If it does not, the phase closes `gate: fail — accept` (D-13) with the divergence named as
-   overfitting, not absorbed — this is a legitimate, pre-declared terminal state, and the
-   customer already receives 23/40 today regardless (the reranker is measured on a trial key,
-   not shipped) so a fail-accept close changes nothing about what ships until D-12's production
-   key exists.
+**Before starting Phase 6:** read `.planning/ROADMAP.md`'s Phase 6 entry (goal, success criteria,
+requirements SCOPE-01…15) and `05-RESULTS.md` §9 Carried forward, which names the four specific
+things Phase 5 measured or deliberately left open for Phase 6 to consume (`hnsw.iterative_scan`,
+`listChunkHeadingPaths`/SCOPE-06, the SCOPE-14 `explain` probe, and SCOPE-15's fixture re-run
+obligation — now including the held-out 20, not just the frozen 40). Phase 6 has no plans written
+yet, so the actual next command is `/gsd:plan-phase 6`, unless the user directs otherwise (e.g. to
+first address the reranker's production-key gap, which is unrelated to Phase 6 and was deliberately
+not folded into it).
 
 **One thing 05-15 should read before scoring, not after:** 05-14-SUMMARY.md Decision 1 explains
 why the held-out set is two document-scoped files rather than one combined file (D-02

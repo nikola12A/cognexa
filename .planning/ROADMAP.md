@@ -22,7 +22,7 @@ Full phase details, success criteria and the dated annotations are in
 
 ### 🔨 v1.1 Retrieval Quality & Client Scoping (Phases 5-6)
 
-- [ ] **Phase 5: Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument** - Bulgarian retrieval finds the answering passage often enough to sell, measured on an instrument that cannot lie
+- [x] **Phase 5: Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument** - Bulgarian retrieval finds the answering passage often enough to sell, measured on an instrument that cannot lie — completed 2026-09-14, **exit gate FAILED and accepted** (frozen 40: 32/40=0.800 passed; held-out: 8/20=0.400 did not, non-overlapping — D-10 overfitting-divergence, see 05-RESULTS.md)
 - [ ] **Phase 6: Per-Client Document Scoping** - a question about one client is structurally incapable of reaching another client's document
 
 ## Phase Details
@@ -69,7 +69,7 @@ Plans:
 - [x] 05-12-PLAN.md — four refusal signals measured side by side, judgeRelevance, false-refusal arm
 - [x] 05-13-PLAN.md — tuning in the declared space, attribution, subgroup check, implementation freeze (CHECKPOINT)
 - [x] 05-14-PLAN.md — held-out authoring plus the run-once and after-freeze machinery (CHECKPOINT)
-- [ ] 05-15-PLAN.md — the gate run once, reported in full, and the phase verdict (CHECKPOINT)
+- [x] 05-15-PLAN.md — the gate run once, reported in full, and the phase verdict (CHECKPOINT)
 **UI hint**: yes — limited to the `/search` three-rank debug drill-down (FUSE-04), a builder-facing page, not a customer-facing surface. Hybrid retrieval otherwise has no user-visible UI; its one user-visible consequence is that refusal behaviour changes.
 
 **Wording constraint**: the mechanism is **"hybrid lexical + vector, fused with RRF."** The extension that would provide true term-frequency-saturated ranking (`pg_search` / ParadeDB) is confirmed absent from Supabase's build manifest and is not installable, so naming that algorithm anywhere — plan, commit message or outreach copy — promises something the platform cannot deliver. See REQUIREMENTS.md § Wording note and `research/STACK.md` § 1.1.
@@ -110,7 +110,7 @@ Plans:
 | 2. Text Extraction & Chunking | v1.0 | 5/5 | Complete | 2026-08-10 |
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | v1.0 | 6/6 | Complete — gate failed, accepted | 2026-08-20 |
 | 4. RAG Chat, Citations & the Refusal Gate | v1.0 | 11/11 | Complete — gate passed | 2026-08-24 |
-| 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 0/15 | Planned | - |
+| 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 15/15 | Complete — gate failed, accepted | 2026-09-14 |
 | 6. Per-Client Document Scoping | v1.1 | 0/? | Not started | - |
 
 ---

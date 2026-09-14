@@ -45,7 +45,7 @@ PostgreSQL ships no Bulgarian stemmer, no Bulgarian dictionary can be installed 
 - [x] **FUSE-06**: The existing schema-drift assertions are **updated to match the new function body, never weakened to pass**
 - [x] **FUSE-07**: The superseded retrieval function signature is explicitly dropped, so no unscoped overload survives and stays reachable
 - [x] **FUSE-08**: If fusion alone does not reach the gate, a cross-encoder reranker over the top-20 is applied within the same phase, using the already-installed `rerank()` and requiring no new vendor account
-- [ ] **FUSE-09**: Bulgarian retrieval reaches **recall@5 ≥ 0.75** on the committed 40-question evaluation set
+- [ ] **FUSE-09**: Bulgarian retrieval reaches **recall@5 ≥ 0.75** on the committed 40-question evaluation set — **measured 32/40 = 0.800 on the frozen 40 (05-15), but the held-out set required by EVAL-03/Success Criterion 4 scored 8/20 = 0.400, non-overlapping Wilson intervals. Per D-10 this is overfitting, not the gate passing. `gate: fail — accept`, see 05-RESULTS.md §4/§8.**
 
 ### Refusal Relevance
 
@@ -54,15 +54,15 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 - [x] **REFUSE-01**: Four candidate refusal signals are measured side by side on answerable and unanswerable question populations before any one is chosen — a fused RRF score is rank-derived and near-constant at the top of the ranking, so it cannot be assumed usable
 - [x] **REFUSE-02**: The refusal decision lives in an isolated, pure, unit-testable function, decoupled from whichever signal wins
 - [x] **REFUSE-03**: A false-refusal regression arm is measured in the same run as the refusal arm, so over-refusal cannot be traded silently for refusal coverage
-- [ ] **REFUSE-04**: Gate 1 fires on real unanswerable questions in both languages without calling the generation model — **or the requirement is recorded as honestly unmet with the measured distributions as evidence.** A confident pick that is not supported by separation between the populations is not an acceptable outcome
+- [x] **REFUSE-04**: Gate 1 fires on real unanswerable questions in both languages without calling the generation model — **or the requirement is recorded as honestly unmet with the measured distributions as evidence.** A confident pick that is not supported by separation between the populations is not an acceptable outcome — **closed as honestly unmet (D-16, 05-15): all four candidate signals AUC ≤ 0.50 (below chance for three of four), no usable operating point; `eval/baselines/refusal-signals.json` is the committed evidence. Declared a passing outcome in writing before this was measured.**
 
 ### Statistical Honesty of the Gate
 
 `research/PITFALLS.md` computed, rather than asserted, that recall@5 ≥ 0.75 on 40 questions is a fragile instrument: one question is worth 2.5 points, the before/after confidence intervals overlap substantially, and a system whose true recall is 0.625 passes the gate 76% of the time if 20 configurations are tried. These requirements are the defence.
 
-- [ ] **EVAL-01**: The gate result is reported as `N/40` with the discordant-pair counts (miss→hit `b`, hit→miss `c`) and the McNemar p-value — never as a bare `0.750`
+- [x] **EVAL-01**: The gate result is reported as `N/40` with the discordant-pair counts (miss→hit `b`, hit→miss `c`) and the McNemar p-value — never as a bare `0.750` — **05-RESULTS.md §4 reports N/40, named b/c, exact and pMid McNemar p, both Wilson intervals with overlap statements, m, subgroup b/c and the hub histogram, on every gate run in this phase.**
 - [x] **EVAL-02**: The configuration search space is declared **in writing before the first gate run**, and every gate re-run is logged with its configuration and date, so the number of configurations tried is a known quantity rather than a forgotten one
-- [ ] **EVAL-03**: **A held-out set of at least 20 new Bulgarian questions, authored after the implementation is frozen and reviewed by the user, is run exactly once — and it BLOCKS the phase gate.** This is the only defence that works at this sample size
+- [x] **EVAL-03**: **A held-out set of at least 20 new Bulgarian questions, authored after the implementation is frozen and reviewed by the user, is run exactly once — and it BLOCKS the phase gate.** This is the only defence that works at this sample size — **20 questions (05-14), authored after `afde5112`, user-selected and hand-reworded verbatim, D-09 freeze checks + D-10 run-once receipt enforced in code, scored once (05-15), and its 8/20 result is exactly what blocked the phase from passing despite the frozen 40's 32/40. It did its job.**
 - [x] **EVAL-04**: Aggregate improvement is checked against subgroup regression — conceptual questions must not get worse while concrete ones carry the average
 - [x] **EVAL-05**: The hub-chunk histogram is reported, so a chunk dominating the ranking for unrelated questions is visible
 - [x] **EVAL-06**: Every hit is attributed to the lexical arm, the vector arm or fusion-only, so the mechanism choice rests on data
@@ -150,40 +150,40 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 
 | Requirement | Phase | Sequence | Status |
 |---|---|---|---|
-| HARN-01 | 5 | 5.1 harness | Pending |
-| HARN-02 | 5 | 5.1 harness | Pending |
-| HARN-03 | 5 | 5.1 harness | Pending |
-| HARN-04 | 5 | 5.1 harness | Pending |
-| HARN-05 | 5 | 5.1 harness | Pending |
-| HARN-06 | 5 | 5.1 harness | Pending |
-| EVAL-01 | 5 | 5.1 harness — the reporting format `eval:compare` emits | Pending |
-| EVAL-05 | 5 | 5.1 harness — reported on the baseline run | Pending |
-| EVAL-07 | 5 | 5.1 harness — fixture freeze declared | Pending |
-| HARN-07 | 5 | **5.2 baseline gate — blocks every retrieval change** | Pending |
-| EVAL-02 | 5 | **5.2 — declared in writing, dated, before the first gate run** | Pending |
-| LEX-01 | 5 | 5.3 lexical arm alone | Pending |
-| LEX-02 | 5 | 5.3 lexical arm alone | Pending |
-| LEX-03 | 5 | **5.3 — measured alone, before fusion exists** | Pending |
-| LEX-04 | 5 | **5.3 — positive control, gates fusion** | Pending |
-| LEX-05 | 5 | 5.3 lexical arm alone | Pending |
-| LEX-06 | 5 | 5.3 — swept on MRR, never on the gate metric | Pending |
-| LEX-07 | 5 | 5.3 lexical arm alone | Pending |
+| HARN-01 | 5 | 5.1 harness | Complete (05-02) |
+| HARN-02 | 5 | 5.1 harness | Complete (05-02) |
+| HARN-03 | 5 | 5.1 harness | Complete (05-02) |
+| HARN-04 | 5 | 5.1 harness | Complete (05-02) |
+| HARN-05 | 5 | 5.1 harness | Complete (05-03) |
+| HARN-06 | 5 | 5.1 harness | Complete (05-03) |
+| EVAL-01 | 5 | 5.1 harness — the reporting format `eval:compare` emits | Complete (05-03, final gate report 05-15) |
+| EVAL-05 | 5 | 5.1 harness — reported on the baseline run | Complete (05-03) |
+| EVAL-07 | 5 | 5.1 harness — fixture freeze declared | Complete (05-01) |
+| HARN-07 | 5 | **5.2 baseline gate — blocks every retrieval change** | Complete (05-06) |
+| EVAL-02 | 5 | **5.2 — declared in writing, dated, before the first gate run** | Complete (05-04) |
+| LEX-01 | 5 | 5.3 lexical arm alone | Complete (05-05) |
+| LEX-02 | 5 | 5.3 lexical arm alone | Complete (05-07) |
+| LEX-03 | 5 | **5.3 — measured alone, before fusion exists** | Complete (05-09) |
+| LEX-04 | 5 | **5.3 — positive control, gates fusion** | Complete (05-09) |
+| LEX-05 | 5 | 5.3 lexical arm alone | Complete (05-09) |
+| LEX-06 | 5 | 5.3 — swept on MRR, never on the gate metric | Complete (05-09) |
+| LEX-07 | 5 | 5.3 lexical arm alone | Complete (05-05) |
 | FUSE-05 | 5 | 5.3 — created here, not extended, not deferred to Phase 6 | Complete (05-08) |
-| FUSE-01 | 5 | 5.4 fusion | Pending |
-| FUSE-02 | 5 | 5.4 fusion | Pending |
-| FUSE-03 | 5 | 5.4 fusion | Pending |
+| FUSE-01 | 5 | 5.4 fusion | Complete (05-10) |
+| FUSE-02 | 5 | 5.4 fusion | Complete (05-10) |
+| FUSE-03 | 5 | 5.4 fusion | Complete (05-10) |
 | FUSE-04 | 5 | 5.4 fusion | Complete (05-11) |
 | FUSE-06 | 5 | 5.4 fusion | Complete (05-11) — assertions 4 → 6, never weakened |
-| FUSE-07 | 5 | 5.4 fusion | Pending |
-| REFUSE-01 | 5 | 5.4 refusal-signal measurement | Pending |
-| REFUSE-02 | 5 | 5.4 refusal-signal measurement | Pending |
-| REFUSE-03 | 5 | 5.4 refusal-signal measurement | Pending |
-| FUSE-08 | 5 | 5.5 gate — in-phase lever, only if 5.4 falls short | Pending |
-| FUSE-09 | 5 | 5.5 gate | Pending |
-| REFUSE-04 | 5 | 5.5 gate — closes as met **or** as honestly unmet with the distributions as evidence | Pending |
-| EVAL-03 | 5 | **5.5 — authored after freeze, run once, BLOCKS the phase gate** | Pending |
-| EVAL-04 | 5 | 5.5 gate | Pending |
-| EVAL-06 | 5 | 5.5 gate | Pending |
+| FUSE-07 | 5 | 5.4 fusion | Complete (05-10) |
+| REFUSE-01 | 5 | 5.4 refusal-signal measurement | Complete (05-12) |
+| REFUSE-02 | 5 | 5.4 refusal-signal measurement | Complete (05-12) |
+| REFUSE-03 | 5 | 5.4 refusal-signal measurement | Complete (05-12) |
+| FUSE-08 | 5 | 5.5 gate — in-phase lever, only if 5.4 falls short | Complete (05-13) |
+| FUSE-09 | 5 | 5.5 gate | **Not met (05-15)** — frozen 40 reached 32/40=0.800 but held-out scored 8/20=0.400, non-overlapping; D-10 overfitting-divergence; `gate: fail — accept` |
+| REFUSE-04 | 5 | 5.5 gate — closes as met **or** as honestly unmet with the distributions as evidence | Complete (05-15) — honestly unmet (D-16), a declared passing outcome |
+| EVAL-03 | 5 | **5.5 — authored after freeze, run once, BLOCKS the phase gate** | Complete (05-14 authored, 05-15 scored) |
+| EVAL-04 | 5 | 5.5 gate | Complete (05-13) |
+| EVAL-06 | 5 | 5.5 gate | Complete (05-13) |
 | SCOPE-14 | 6 | **6.1 — `explain (analyze, buffers)` probe before the migration shape is committed** | Pending |
 | SCOPE-04 | 6 | 6.2 enforcement | Pending |
 | SCOPE-05 | 6 | 6.2 enforcement | Pending |
@@ -218,4 +218,4 @@ Phase 3 closed `gate: fail — accept`; that precedent stands.
 
 ---
 *Requirements defined: 2026-08-26*
-*Last updated: 2026-08-26 — traceability populated at roadmap creation (Phases 5-6)*
+*Last updated: 2026-09-14 — Phase 5 closed (05-15): 32 of 34 requirements Complete, FUSE-09 Not met (D-10 overfitting-divergence, `gate: fail — accept`), REFUSE-04 Complete as honestly-unmet (D-16). Phase 6 traceability unchanged, still Pending.*
