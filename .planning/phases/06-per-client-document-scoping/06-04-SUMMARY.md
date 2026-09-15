@@ -174,6 +174,7 @@ completed: 2026-09-15
 ## Issues Encountered
 
 - **The worktree branch was 119 commits behind `master`** and did not contain Phase 5, Phase 6 or the 06-04 plan itself. It had no unique commits, so it was fast-forwarded to `master` before any work started.
+- **The GSD state tooling wrote to the MAIN checkout, not this worktree.** `state advance-plan`, `state update-progress`, `state add-decision`, `requirements mark-complete` and `gsd-tools commit` all resolved the project root to `C:/Users/User/Desktop/Cognexa` rather than the worktree, so their edits — and one commit, **`b65aa0b`** on `master` — landed outside this branch. Symptom that exposed it: `roadmap update-plan-progress 06` kept reporting `summary_count: 3` while four summaries were on disk here, and `git status` showed no change to `.planning/STATE.md`. Repaired by copying the tooling's output into the worktree, hand-fixing the ROADMAP row (which the tool never rewrote at all), committing, then merging `master` and resolving `REQUIREMENTS.md` to this branch's annotated version. **Worth knowing before the next worktree-based execution: these commands are not worktree-aware.**
 - **`retrieval:verify` and the live probe needed `.env.local`,** which is git-ignored and exists only in the main checkout. It was copied into the worktree for the duration of the two live runs and **deleted immediately afterwards**; `git status` is clean and no secret entered the index.
 
 ## Known Stubs
