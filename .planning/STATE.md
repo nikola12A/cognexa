@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
-status: Ready to execute
-stopped_at: Completed 06-02-PLAN.md — clients table live and proven inert; next 06-03 (scoped retrieval)
-last_updated: "2026-09-15T16:09:25.847Z"
+status: Executing Phase 06
+stopped_at: Completed 06-03-PLAN.md — search_chunks_scoped live with one allowed_docs CTE; next 06-04 (ClientScope required in TypeScript)
+last_updated: "2026-09-15T16:39:37.663Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 16
+  completed_plans: 18
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 3 of 11
+Plan: 4 of 11
 
 ## Performance Metrics
 
@@ -283,6 +283,10 @@ Recent decisions affecting current work:
 - [Phase 06]: The no-lexical flag is MANDATORY on every Phase 6 eval command. eval-retrieval.mjs L421 resolves 'lexical: FORCE_LEXICAL ? true : !NO_LEXICAL', so the lexical arm runs unless it is passed, REGARDLESS of LEXICAL_ARM_ENABLED = false being the shipped default in config.ts. Omitting it measured 0.350 (7/20) against a 0.600 baseline and briefly looked like the migration had broken retrieval. Recorded in 06-MEASUREMENT.md rather than quietly fixed: it is the proof the identity comparison can fail
 - [Phase 06]: createDocument now REQUIRES clientId, with NO fallback inside the store — the regenerated Insert type made the old call a compile error (Pitfall 9 working). A default would silently file a client's document under the firm-wide shared tier, which is the leak this phase exists to prevent, so the caller names the client instead. 06-05 still owns making the API require it from the request body; grep -rnE 'clientId\?:' app/ returns nothing, so its criterion is untouched. SCOPE-01/03/10/15 all left PENDING — tenth instance of the primitives-then-observability precedent
 - [Phase 06]: db:verify:remote used to pass on any output containing the sentinel STRING — and an assertion file predating a migration raises nothing either, precisely because the assertions it lacks are the ones that would have failed. db-verify.mjs now REQUIRES named sentinel keys (clients_rows, documents_scoped, client_fk_delete_action). The FK delete action is asserted as pg_constraint.confdeltype = 'r', never as a word in the migration text: a comment can claim any of the three actions, only the code says which one the database will do. Both new mechanical assertions were negative-controlled against the live database and observed to fire
+- [Phase 06]: search_chunks_scoped is LIVE (migration 0005) — one allowed_docs CTE now feeds BOTH the vector and lexical arms, closing the dormant-lexical-arm leak 06-RESEARCH.md flagged (a client predicate added to one arm and forgotten in the other). search_chunks_hybrid was DROPPED by its full argument list, not overloaded, and added permanently to every "superseded function" check this project runs (boundary test, retrieval-verify assertion 5, schema.test.sql) alongside match_chunks
+- [Phase 06]: p_client_ids is the 4th parameter, DEFAULTLESS, ahead of every defaulted parameter — an omitted scope is now a hard Postgres/TypeScript error at every call site, never an implicit "search everything". But renaming alone broke the ONE existing caller's compile (lib/rag/retrieve/index.ts): a PROVISIONAL inline lookup of every client id for the tenant now fills p_client_ids there, reproducing pre-scoping behaviour exactly. This is NOT SCOPE-04/05 being met — every search is still effectively unscoped until 06-04 replaces this lookup with a caller-supplied, required ClientScope. Do not read search_chunks_scoped being live as scoping being enforced yet
+- [Phase 06]: retrieval-verify.mjs's own test-tenant cleanup had a latent FK-cascade-ordering hazard, found while adapting it to Phase 6: documents.client_id has ON DELETE RESTRICT, so a single cascading `delete from tenants` can hit that restriction mid-cascade depending on Postgres's internal ordering between the clients-cascade and the documents-cascade. Cleanup now deletes documents, then clients, then the tenant, explicitly in that order — not a single statement
+- [Phase 06]: 06-03 spanned two sessions — a rate limit cut the first off after Task 1's migration was written and pushed live to the hosted database but before it was committed to git. The orchestrator verified the live database state directly (function present, old one absent, migration recorded in schema_migrations) before trusting and committing it, then a fresh session completed Tasks 2-3. No work was lost or silently redone
 
 ### Pending Todos
 
