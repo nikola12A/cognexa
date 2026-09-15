@@ -76,15 +76,15 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
 - [ ] **SCOPE-02**: A document is assigned to a client at upload, and can be reassigned afterwards
 - [ ] **SCOPE-03**: Firm-wide documents are presented everywhere as a **named** scope ("Общи документи на кантората"), including as its own row in the picker — never as an empty field or an unlabelled absence
 - [ ] **SCOPE-04**: The client filter is enforced **inside the retrieval SQL function**, not at a call site
-- [ ] **SCOPE-05**: The scope is a required argument in TypeScript, not an optional field — a call site that omits it must fail to compile rather than silently retrieve everything
-- [ ] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
+- [x] **SCOPE-05**: The scope is a required argument in TypeScript, not an optional field — a call site that omits it must fail to compile rather than silently retrieve everything
+- [x] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
 - [ ] **SCOPE-07**: A cross-client isolation test proves a question scoped to client A cannot retrieve client B's chunk, run against the **deployed** URL, and proves the *filter* excluded it rather than the ranking
 - [ ] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
 - [ ] **SCOPE-09**: The documents list can be filtered by client and shows a visible shared bucket
 - [ ] **SCOPE-10**: A client with documents is archived rather than hard-deleted, and its documents are not cascade-deleted
 - [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
 - [ ] **SCOPE-12**: Refusal copy names the scope that was searched
-- [ ] **SCOPE-13**: Citation chips carry the client name
+- [x] **SCOPE-13**: Citation chips carry the client name
 - [x] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
 - [ ] **SCOPE-15**: The Phase 5 fixtures — **the frozen 40 AND the held-out 20** — are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move either number. **Explicit carried risk from Phase 5's close (`gate: fail — accept`, 05-RESULTS.md §4/§8): the frozen 40 scored 32/40=0.800 but the held-out 20 scored only 8/20=0.400, non-overlapping Wilson intervals — a measured overfitting gap, not noise. The honest current retrieval-quality baseline is 0.400, not 0.800; re-measuring only the frozen 40 here would repeat the same mistake.**
 
