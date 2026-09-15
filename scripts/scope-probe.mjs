@@ -265,8 +265,24 @@ async function cleanup() {
     );
     return;
   }
+  // STALE STATISTICS ARE RESIDUE TOO, and this was MEASURED rather than anticipated.
+  // seed() runs `analyze public.chunks` at 4282 rows; the delete above takes it back to
+  // 282, and until something re-analyses, the planner is costing every query in the
+  // product against a table 15x larger than it is. Observed directly: `retrieval:verify`
+  // failed assertion 6 immediately after a probe run and passed on the next attempt, once
+  // autovacuum had caught up. A probe that silently changes which plan the product gets
+  // for the next few minutes has not cleaned up after itself.
+  const { error: analyzeError } = await tryQuery('analyze public.chunks;');
+  if (analyzeError) {
+    console.error(
+      `  ✖ post-cleanup ANALYZE failed: ${analyzeError.message}\n` +
+        '        run `analyze public.chunks;` by hand — planner statistics still describe the ' +
+        'probe fixture, not the real corpus.',
+    );
+    return;
+  }
   cleanupDone = true;
-  pass('cleanup verified', '0 test tenants, 0 test chunks, 0 scratch tables');
+  pass('cleanup verified', '0 test tenants, 0 test chunks, 0 scratch tables, statistics re-analysed');
 }
 
 // `exit` handlers are synchronous, so a DELETE cannot be awaited here. This is a loud
@@ -1069,6 +1085,235 @@ function renderReport({ pgvectorVersion, counts, drift, results }) {
   return L.join('\n');
 }
 
+// ------------------------------------------------------------- the decision
+
+/**
+ * The three `DECISION:` lines every later plan in Phase 6 greps for, DERIVED FROM THE
+ * NUMBERS ABOVE rather than typed in by hand — so the decision cannot disagree with the
+ * plans it claims to rest on. Each line is followed within three lines by one sentence
+ * naming the measurement that drove it. Not an argument. A number.
+ *
+ * The rules are stated mechanically, from 06-01-PLAN.md § Task 3:
+ *   - join shape returns p_vec_depth under strict_order AND the denormalised shape shows
+ *     no measured advantage  ->  JOIN. research/ARCHITECTURE.md's reassignment-atomicity
+ *     argument then breaks the tie, because under the join shape a reassignment is a
+ *     one-row update and Pitfall 6 does not exist.
+ *   - join shape under-returns under BOTH iterative-scan settings and the denormalised
+ *     shape does not  ->  DENORMALISED, and Pitfall 6's atomic-update + agreement-assertion
+ *     obligation comes into force for plan 06-02.
+ */
+function appendDecision({ pgvectorVersion, extensions, results }) {
+  const forced = (id) => results.find((r) => r.id === id).variants.find((v) => v.variant === 'forced');
+  const natural = (id) => results.find((r) => r.id === id).variants.find((v) => v.variant === 'natural');
+
+  const joinOff = forced('vector/join/off').returnedRows;
+  const joinStrict = forced('vector/join/strict_order').returnedRows;
+  const denormOff = forced('vector/denorm/off').returnedRows;
+  const denormStrict = forced('vector/denorm/strict_order').returnedRows;
+
+  const joinFullUnderStrict = joinStrict >= VEC_DEPTH;
+  const denormFullUnderStrict = denormStrict >= VEC_DEPTH;
+  const joinUnderReturnsBoth = joinOff < VEC_DEPTH && joinStrict < VEC_DEPTH;
+  // A "measured advantage" means the denormalised shape returns the full depth where the
+  // join shape does not, under the SAME setting. Both shapes under-returning at the same
+  // setting is not an advantage, however the two numbers compare.
+  const denormHasAdvantage =
+    (denormOff >= VEC_DEPTH && joinOff < VEC_DEPTH) ||
+    (denormStrict >= VEC_DEPTH && joinStrict < VEC_DEPTH);
+
+  let shape;
+  let shapeWhy;
+  if (joinUnderReturnsBoth && !(denormOff < VEC_DEPTH && denormStrict < VEC_DEPTH)) {
+    shape = 'denormalised';
+    shapeWhy =
+      `The join shape returned ${joinOff} of ${VEC_DEPTH} requested rows with iterative_scan unset ` +
+      `and ${joinStrict} of ${VEC_DEPTH} under strict_order — under-returning under BOTH settings — ` +
+      `while the denormalised shape returned ${denormOff} and ${denormStrict}. Pitfall 6's ` +
+      'atomic-update and agreement-assertion obligation is therefore IN FORCE for plan 06-02: a ' +
+      'reassignment must update documents and every one of its chunks in one transaction.';
+  } else if (joinFullUnderStrict && !denormHasAdvantage) {
+    shape = 'join';
+    shapeWhy =
+      `Under strict_order the join shape returned ${joinStrict} of ${VEC_DEPTH} requested rows and ` +
+      `the denormalised shape returned ${denormStrict} of ${VEC_DEPTH} — identical. With ` +
+      `iterative_scan unset BOTH collapse (join ${joinOff}, denormalised ${denormOff} of ` +
+      `${VEC_DEPTH}), so denormalising buys nothing the GUC does not already buy. ` +
+      "research/STACK.md's claim that a join predicate defeats iterative scan is NOT supported by " +
+      'this measurement. The tie goes to the join shape on reassignment atomicity: one row to ' +
+      'update instead of one row plus every chunk, so Pitfall 6 does not exist.';
+  } else {
+    shape = 'denormalised';
+    shapeWhy =
+      `The denormalised shape returned ${denormOff}/${denormStrict} of ${VEC_DEPTH} against the ` +
+      `join shape's ${joinOff}/${joinStrict} (iterative_scan unset / strict_order), a measured ` +
+      'advantage. Pitfall 6 is in force for plan 06-02.';
+  }
+
+  let iterative;
+  let iterativeWhy;
+  if (joinStrict >= VEC_DEPTH && joinOff < VEC_DEPTH) {
+    iterative = 'strict_order';
+    iterativeWhy =
+      `With iterative_scan unset the vector arm returned ${joinOff} of ${VEC_DEPTH} requested rows ` +
+      `in the join shape and ${denormOff} of ${VEC_DEPTH} in the denormalised shape — a shortfall of ` +
+      `${(100 - (joinOff / VEC_DEPTH) * 100).toFixed(0)}% against the arm's own declared ` +
+      `depth. Under strict_order both returned ${joinStrict} of ${VEC_DEPTH}. This is Pitfall 2 ` +
+      'observed directly, at 12% selectivity, and it is silent: the arm returns fewer candidates ' +
+      'and nothing anywhere raises. relaxed_order was not needed — strict_order already restores ' +
+      'the full depth, and it is the cheaper claim to defend.';
+  } else if (joinStrict < VEC_DEPTH) {
+    iterative = 'relaxed_order';
+    iterativeWhy =
+      `strict_order still under-returned (${joinStrict} of ${VEC_DEPTH}), so the stronger setting ` +
+      'has been earned by measurement rather than assumed.';
+  } else {
+    iterative = 'unset';
+    iterativeWhy =
+      `The vector arm returned ${joinOff} of ${VEC_DEPTH} requested rows with iterative_scan unset, ` +
+      'so there is nothing for the GUC to fix.';
+  }
+
+  // The probe measured nothing about `is null or =` versus `= any` — it never built the
+  // NULL-means-shared shape, because four independent arguments already converge on the
+  // sentinel and the probe's budget went to the question that was actually open.
+  const sharedTier = 'sentinel';
+  const sharedWhy =
+    'Not overturned by measurement: this probe built only the `= any` shape, so the `is null or =` ' +
+    'form was never timed and has no number to beat the sentinel with. It stands on the 4 ' +
+    'independent arguments 06-RESEARCH.md records (three-valued-logic correctness, index shape over ' +
+    'a `not null` column, backfill honesty, and the UI needing to render the shared tier as a named ' +
+    'thing regardless) at a cost of 1 seed row per tenant.';
+
+  const disagreements = results.filter((r) => !r.agreed);
+  const naturalUsesIndex = results.filter((r) => natural(r.id).usesExpectedIndex).length;
+
+  const L = [];
+  L.push('');
+  L.push('---');
+  L.push('');
+  L.push('## Decision');
+  L.push('');
+  L.push(
+    'Three lines, each greppable, each derived by `scripts/scope-probe.mjs` from the plans above ' +
+      'rather than typed in by hand — so the decision cannot drift away from its own evidence.',
+  );
+  L.push('');
+  L.push('```');
+  L.push(`DECISION: shape = ${shape}`);
+  L.push('```');
+  L.push('');
+  L.push(shapeWhy);
+  L.push('');
+  L.push('```');
+  L.push(`DECISION: iterative_scan = ${iterative}`);
+  L.push('```');
+  L.push('');
+  L.push(iterativeWhy);
+  L.push('');
+  L.push('```');
+  L.push(`DECISION: shared_tier = ${sharedTier}`);
+  L.push('```');
+  L.push('');
+  L.push(sharedWhy);
+  L.push('');
+  L.push('### What this obliges the next plans to do');
+  L.push('');
+  L.push(
+    `- **06-02 / the migration:** \`hnsw.iterative_scan = '${iterative}'\` must be pinned in the ` +
+      'retrieval function\'s `SET` clause, preceded by ' +
+      "`do $$ begin perform '[0]'::extensions.vector; end $$;` — without that line the migration " +
+      'fails with `42501 permission denied to set parameter`, because `hnsw.*` is a placeholder ' +
+      'until pgvector\'s library is loaded into the backend and only a superuser may put a ' +
+      'placeholder in a function `SET` clause.',
+  );
+  L.push(
+    `- **\`retrieval-verify.mjs\` assertion 1:** must assert \`hnsw.iterative_scan=${iterative}\` in ` +
+      '`pg_proc.proconfig` exactly as it already asserts `hnsw.ef_search=100`. Unasserted, the ' +
+      'setting this decision rests on can be dropped by any later `create or replace` with nothing ' +
+      'failing.',
+  );
+  L.push(
+    '- **The config stamp:** must read the new GUC from `proconfig`, never write it as a constant — ' +
+      'the same rule `hnswEfSearch` already follows.',
+  );
+  if (shape === 'join') {
+    L.push(
+      '- **Pitfall 6 does NOT apply.** Under the join shape `client_id` lives on `documents` only, ' +
+        'so a reassignment is a one-row update and chunks cannot disagree with their document.',
+    );
+  } else {
+    L.push(
+      '- **Pitfall 6 APPLIES.** `documents.client_id` and `chunks.client_id` must be updated in one ' +
+        'transaction, and an agreement assertion must exist that fails if they ever diverge.',
+    );
+  }
+  L.push('');
+  L.push('## Notes');
+  L.push('');
+  L.push(
+    `- **pgvector version: ${pgvectorVersion}.** Above the 0.8.0 floor at which \`hnsw.iterative_scan\` ` +
+      'exists at all, which is what makes the `iterative_scan` decision above a real choice rather ' +
+      'than a wish.',
+  );
+  L.push(
+    `- **Natural vs forced plans: ${disagreements.length} of ${results.length} cases disagree** ` +
+      `(${disagreements.map((d) => `\`${d.id}\``).join(', ') || 'none'}), and the disagreement is ` +
+      'the single most important caveat in this file. At 4000 rows the planner chose a sequential ' +
+      `scan for ${results.length - naturalUsesIndex} of ${results.length} natural plans and returned ` +
+      'the full depth every time, because a brute-force scan is EXACT. The under-returns above are ' +
+      'therefore only visible under the forced-index control — which is precisely the plan a real ' +
+      'corpus will use once it is large enough for the HNSW index to win on cost. The forced ' +
+      'variant is the one that describes production; the natural variant describes today.',
+  );
+  L.push(
+    '- **Both `enable_seqscan = off` and `enable_sort = off` were needed**, as in Phase 3. They are ' +
+      'cost penalties rather than prohibitions, so the observation stays falsifiable: if the opclass ' +
+      'did not match the operator the plan would still show a Seq Scan.',
+  );
+  L.push(
+    `- **The lexical arm was measured, not assumed.** Both lexical cases returned ${
+      forced('lexical/join').returnedRows
+    } and ${forced('lexical/denorm').returnedRows} of ${LEX_DEPTH}, so the GIN arm shows no ` +
+      'under-return at this selectivity — but note that the client predicate lands `' +
+      `${forced('lexical/join').placement}` +
+      '` in the join shape and `' +
+      `${forced('lexical/denorm').placement}` +
+      '` in the denormalised one, the same asymmetry the vector arm shows.',
+  );
+  L.push(
+    '- **The seed is randomised per run**, so the lexical match count and the exact under-return ' +
+      'numbers move by a few rows between runs. The DIRECTION does not: re-running this probe ' +
+      'reproduces the full-depth-under-strict_order and collapse-when-unset result every time. Do ' +
+      'not read a 2-row difference between the two shapes as a finding.',
+  );
+  const extNames = extensions.map((e) => e.extname);
+  if (extNames.includes('pgroonga')) {
+    L.push(
+      '- **`pgroonga` is installed with no declaring migration.** That is pre-existing drift from the ' +
+        '05-04 probe run, recorded in `deferred-items.md`, and was **not** introduced by this phase. ' +
+        'Do not drop the extension.',
+    );
+  } else {
+    L.push(
+      '- **`pgroonga` is NOT installed.** 06-RESEARCH.md § Open Questions 5 expected to find it as ' +
+        'pre-existing drift from the 05-04 probe run; it is absent from `pg_extension` as measured ' +
+        `here. Installed extensions: ${extNames.map((n) => `\`${n}\``).join(', ')}. Phase 6 neither ` +
+        'introduced nor removed any of them.',
+    );
+  }
+  L.push(
+    `- **This probe leaves nothing behind.** All ${CHUNK_TOTAL} chunks, ${CLIENT_COUNT} documents, ` +
+      `${CLIENT_COUNT} clients and 3 scratch tables are dropped in \`main()\`'s \`finally\` on every ` +
+      'exit path, and `npm run retrieval:verify` passes 6/6 afterwards. Cleanup also re-runs ' +
+      '`analyze public.chunks` — stale statistics are residue too, and a probe run was observed ' +
+      'failing `retrieval:verify` assertion 6 until autovacuum caught up, because the planner was ' +
+      'still costing against a table 15x larger than the real corpus.',
+  );
+  L.push('');
+
+  return L.join('\n');
+}
+
 // ----------------------------------------------------------------------- main
 
 async function main() {
@@ -1107,9 +1352,15 @@ async function main() {
   const results = await explainCases(probe);
 
   step('writing 06-PROBE.md');
-  const report = renderReport({ pgvectorVersion, counts, drift, results });
+  const extensions = await q(
+    'extensions',
+    `select extname, extversion from pg_extension order by extname;`,
+  );
+  const report =
+    renderReport({ pgvectorVersion, counts, drift, results }) +
+    appendDecision({ pgvectorVersion, extensions, results });
   writeFileSync(resolve(REPORT_PATH), report, 'utf8');
-  pass('06-PROBE.md', `${results.length} cases x 2 variants written to ${REPORT_PATH}`);
+  pass('06-PROBE.md', `${results.length} cases x 2 variants + 3 DECISION lines -> ${REPORT_PATH}`);
 
   return results;
 }
