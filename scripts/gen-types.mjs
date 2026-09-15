@@ -81,7 +81,8 @@ try {
   // Sanity gate: refuse to write a file that is missing the Milestone-1 schema.
   // The retrieval function is named here because a generated file that has silently
   // lost it would typecheck as `never` at the call site rather than as an error a
-  // reader can act on. Updated in 05-10 when 0003 renamed it; the string must track
+  // reader can act on. Updated in 05-10 when the 0003 migration renamed it, and again
+  // in 06-03 when the 0005 migration renamed it to add the mandatory client scope; the string must track
   // lib/rag/config.ts's RETRIEVAL_FUNCTION, or db:types fails with the misleading
   // "has the migration been pushed?" on a database that is perfectly up to date.
   for (const expected of [
@@ -89,7 +90,13 @@ try {
     'tenants:',
     'documents:',
     'chunks:',
-    'search_chunks_hybrid',
+    'clients:',
+    'search_chunks_scoped',
+    // SCOPE-05 rests entirely on the generated argument being NON-optional. A
+    // regeneration run against a database missing 0004/0005 would emit a file in
+    // which omitting the scope compiles, and the requirement would read as met
+    // while unmet — so the absence of the `?` is gated here, not assumed.
+    'p_client_ids: string[]',
   ]) {
     if (!types.includes(expected)) {
       fail(`generated output is missing "${expected}" — has the migration been pushed?`);
