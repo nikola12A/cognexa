@@ -94,9 +94,25 @@ const MessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
   parts: z.array(PartSchema),
 });
+/**
+ * SCOPE-05 on the wire, the same shape `app/api/search/route.ts` parses — a discriminated
+ * union, so `{ kind: 'client' }` with no id is a 400 here rather than a throw deeper in.
+ *
+ * `.optional()` for ONE plan only: the client picker lands in 06-08 and no caller sends
+ * the field yet, while 06-02's backfill put every existing document on the firm-wide
+ * shared tier — so an absent field and an explicit shared scope select the same rows
+ * today. Plan 06-05 makes it required on the wire, adds the tenant-ownership check on
+ * `clientId`, and deletes the fallback at the call site below.
+ */
+const ClientScopeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('shared') }),
+  z.object({ kind: z.literal('client'), clientId: z.uuid() }),
+]);
+
 const BodySchema = z.object({
   messages: z.array(MessageSchema).min(1),
   documentIds: z.array(z.uuid()).nullish(),
+  clientScope: ClientScopeSchema.optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -106,7 +122,7 @@ export async function POST(request: NextRequest) {
       // Never echo the received payload back — a zod issue tree would.
       return NextResponse.json({ error: 'Невалидна заявка към чата.' }, { status: 400 });
     }
-    const { messages, documentIds } = parsed.data;
+    const { messages, documentIds, clientScope } = parsed.data;
 
     // CHAT-05 / D-19: retrieval uses ONLY the raw latest user question. No rewriting,
     // no hypothetical-answer expansion, no concatenation of prior turns. The whole
@@ -129,6 +145,9 @@ export async function POST(request: NextRequest) {
     // chat and /search cannot drift apart.
     const { results } = await searchChunks({
       query: question,
+      // The REQUEST's scope when it sends one — never a constant this route chose. The
+      // `??` arm is the one-plan interim described above and is deleted by 06-05.
+      clientScope: clientScope ?? { kind: 'shared' },
       topK: SEARCH_DEFAULT_TOP_K,
       documentIds: documentIds ?? null,
     });

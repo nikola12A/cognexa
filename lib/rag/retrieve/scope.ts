@@ -61,8 +61,11 @@ export function deriveSharedClientId(tenantId: string): string {
 /**
  * SCOPE-04's one honest cost: resolving the union to the id array the SQL predicate
  * consumes happens here, in one place, in a handful of lines. The ENFORCEMENT — the
- * predicate itself — is still in SQL, inside `search_chunks_scoped`'s `allowed_docs` CTE,
- * which is the single location both fusion arms read visibility from.
+ * predicate itself — is still in SQL, inside the retrieval function's `allowed_docs` CTE,
+ * which is the single location both fusion arms read visibility from. (The function is
+ * named as a value in exactly one place, `lib/rag/config.ts`; naming it again in prose
+ * here is what `tests/rag-boundary.test.mjs` surface 2 exists to stop, because a comment
+ * naming it is how a second call site gets rationalised later.)
  *
  * THROWS RATHER THAN DEFAULTING, on every arm it cannot resolve. An absent or malformed
  * scope must be a hard failure; falling back to a wider id set would reinstate exactly the

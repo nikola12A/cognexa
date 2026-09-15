@@ -18,6 +18,7 @@ import { listChunkHeadingPaths } from '../store/chunks';
 import { ragClient } from '../store/client';
 import { resolveTenantId } from '../tenant';
 import { normalizeForLexical } from '../text/lexical';
+import { deriveSharedClientId, resolveScopeIds } from './scope';
 import type { RetrievedChunk, SearchOptions, SearchResult } from './types';
 
 /**
@@ -45,12 +46,35 @@ import type { RetrievedChunk, SearchOptions, SearchResult } from './types';
  */
 export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   const startedAt = Date.now();
+
+  // SCOPE-05, THE RUNTIME HALF, and it is deliberately the first statement in the
+  // function — before the tenant is resolved, before the embedding call, before the RPC.
+  // A throw, never a default: if the scope is somehow absent at run time it must fail,
+  // not fall back to a wider id set. `tsconfig.json`'s `include` covers `.ts`/`.tsx` only
+  // and three of this function's five real call sites are `.mjs` evaluation scripts, so
+  // for those three this is not belt-and-braces — it is the whole belt.
+  const scope = opts.clientScope;
+  if (!scope || typeof scope !== 'object' || (scope.kind !== 'shared' && scope.kind !== 'client')) {
+    console.error('[SEARCH] no client scope', scope);
+    throw new RagError('DATABASE', MESSAGES.searchFailed, { scope });
+  }
+
   const tenantId = await resolveTenantId(opts.tenantId);
   // Not decoration. A probe that hides which request it actually sent produces
   // numbers describing a configuration nobody chose (the 260822-rk7 lesson), and
   // the difference between the eval tenant and the UI tenant is invisible in every
   // other output this function produces.
   console.log('[SEARCH] tenant', tenantId, opts.tenantId ? '(explicit)' : '(default)');
+
+  // The shared tier is per-tenant, so this can only be resolved once the tenant is.
+  // The resolver is pure and lives in `./scope`; the ENFORCEMENT is the SQL predicate
+  // this array is handed to, not this line.
+  const clientIds = resolveScopeIds(scope, deriveSharedClientId(tenantId));
+  // The second axis of "which request did this probe actually send". `[SEARCH] tenant`
+  // exists because a run that hides its own configuration produces numbers describing a
+  // configuration nobody chose (the 260822-rk7 lesson); the scope is now exactly as
+  // capable of being wrong and exactly as invisible in every other output.
+  console.log('[SEARCH] scope', scope.kind, clientIds.length);
 
   // D-07: normalised, no heading prefix. Same representation as the corpus.
   const vector = opts.queryVector ?? (await embedQuery(opts.query));
@@ -90,31 +114,17 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   const terms = lexicalOn ? normalizeForLexical(opts.query) : [];
   console.log('[SEARCH] terms', terms.length, lexicalOn ? '' : '(lexical arm OFF)');
 
-  // PROVISIONAL, 06-03 ONLY. `search_chunks_scoped` made `p_client_ids` required with
-  // no default (SCOPE-05), which is a TypeScript compile error at this call site the
-  // moment the function is renamed — 06-03 renames the RPC, 06-04 is the plan that
-  // gives callers a real, required `ClientScope` to pass in. Until then this resolves
-  // every client id the tenant has, which reproduces today's pre-scoping behaviour
-  // exactly (search everything visible to the tenant) rather than either failing to
-  // compile or silently returning nothing. 06-04 replaces this block outright.
-  const { data: allClientRows, error: clientListError } = await ragClient()
-    .from('clients')
-    .select('id')
-    .eq('tenant_id', tenantId);
-  if (clientListError) {
-    console.error('[DATABASE] provisional client list', clientListError);
-    throw new RagError('DATABASE', MESSAGES.searchFailed, clientListError);
-  }
-  const allClientIds = (allClientRows ?? []).map((r) => r.id);
-
   const { data, error } = await ragClient().rpc('search_chunks_scoped', {
     // Required and defaultless by design: Postgres errors on a caller that forgets
     // it, converting a silent cross-tenant leak into a hard failure. Omitting it
     // here is also a TypeScript error — Args.p_tenant_id has no `?`.
     p_tenant_id: tenantId,
-    // PROVISIONAL — see the comment above. 06-04 replaces this with the caller's
-    // required ClientScope.
-    p_client_ids: allClientIds,
+    // SCOPE-04/SCOPE-05, and the same mechanism as the line above for the same reason:
+    // defaultless in SQL, so Postgres errors on a caller that forgets it and typegen
+    // emits the key without a `?`. The caller's `ClientScope` reached this array through
+    // one pure resolver; the filtering itself happens inside the function's `allowed_docs`
+    // CTE, which both fusion arms read from.
+    p_client_ids: clientIds,
     // JSON.stringify is REQUIRED: the generated type is `string`. A raw number[]
     // arrives at Postgres as a JSON array, which will not implicitly cast to vector.
     p_query_embedding: JSON.stringify(vector),
@@ -135,6 +145,16 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   }
 
   const rows = data ?? [];
+  // Pitfall 2, made visible rather than inferred. `client_id` is the first predicate in
+  // this system with real selectivity, and pgvector applies filters AFTER the index scan —
+  // so a scoped search can come back short of the depth it asked for while every other
+  // signal this function logs looks healthy, and the only later symptom is a flat recall
+  // number nobody can attribute. Plan 06-11 turns this into a hard failure inside the eval
+  // harness; here it is a warning, because a customer request must still be served.
+  if (rows.length < matchCount) {
+    console.warn('[SEARCH] under-return', rows.length, 'of', matchCount);
+  }
+
   // D-10 / Open Question 2: the retrieval function does not return heading_path, and the
   // decision to keep it out of the RETURNS TABLE survives the rewrite — adding it would
   // change the generated Returns type that Phase 4 consumes. One extra tenant-filtered

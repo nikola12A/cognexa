@@ -4,6 +4,10 @@
  * service-role Supabase client into its bundle.
  */
 
+// `import type`, so this stays a types-only module even though `./scope` has a runtime
+// export: the specifier is erased at compile time and pulls nothing into any bundle.
+import type { ClientScope } from './scope';
+
 /** One row of a retrieval result, camelCased. Every score below comes from SQL — the
  *  fusion is computed in the retrieval RPC and nothing in TypeScript recomputes it.
  *  `lib/rag/retrieve/rrf.ts` mirrors the arithmetic for testing and is not on this path. */
@@ -49,6 +53,20 @@ export type RetrievedChunk = {
 
 export type SearchOptions = {
   query: string;
+  /**
+   * SCOPE-05, SATISFIED HERE. Required — no `?`, and no default anywhere downstream.
+   *
+   * `search_chunks_scoped`'s `p_client_ids` has no SQL default, so `scripts/gen-types.mjs`
+   * emits it without a `?` and omitting this at a `.ts` call site is a `tsc --noEmit`
+   * error, which `npm run test` runs first. `searchChunks` additionally throws on an
+   * absent or malformed value before it makes any network call, because three of this
+   * function's five real call sites are `.mjs` evaluation scripts and `tsconfig.json`'s
+   * `include` never sees them — for those three the throw is the only protection there is.
+   *
+   * A scope that can be forgotten is a scope that leaks, and the leak is another firm's
+   * client documents in a paying customer's answer.
+   */
+  clientScope: ClientScope;
   topK?: number;
   /**
    * The vector-similarity floor. MOVED IN 05-10 from inside the SQL to the fused output,
@@ -70,9 +88,10 @@ export type SearchOptions = {
    * an evaluation run that must not read the tenant the UI writes to. Optional, so
    * the default path is unchanged.
    *
-   * Phase 6's `clientScope` is the same shape and will be REQUIRED (SCOPE-05) — a
-   * scope that can be forgotten is a scope that leaks. Written down here so Phase 6
-   * inherits a deliberate difference rather than an optional field it has to tighten.
+   * The deliberate contrast with `clientScope` above, which this comment used to
+   * anticipate and which 06-04 discharged: this one is optional because omitting it
+   * resolves to the ambient tenant, which is a NARROWING every product call site wants.
+   * Omitting a scope would be a WIDENING, so that one has no optional form at all.
    */
   tenantId?: string;
   /** Evaluation-only bypass of the embedding call (HARN-02). Production NEVER sets it.
