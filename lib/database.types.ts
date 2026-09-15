@@ -87,11 +87,47 @@ export type Database = {
           },
         ]
       }
+      clients: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          id: string
+          name: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           byte_size: number
           char_count: number | null
           chunk_count: number
+          client_id: string
           content_hash: string | null
           created_at: string
           error_message: string | null
@@ -112,6 +148,7 @@ export type Database = {
           byte_size: number
           char_count?: number | null
           chunk_count?: number
+          client_id: string
           content_hash?: string | null
           created_at?: string
           error_message?: string | null
@@ -132,6 +169,7 @@ export type Database = {
           byte_size?: number
           char_count?: number | null
           chunk_count?: number
+          client_id?: string
           content_hash?: string | null
           created_at?: string
           error_message?: string | null
@@ -149,6 +187,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "documents_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -207,6 +252,7 @@ export type Database = {
           similarity: number
         }[]
       }
+      shared_client_id: { Args: { p_tenant_id: string }; Returns: string }
     }
     Enums: {
       document_status: "uploaded" | "processing" | "ready" | "failed"

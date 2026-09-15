@@ -96,6 +96,7 @@ export {
   markReady,
   markFailed,
 } from './store/documents';
+export { sharedClientId } from './store/clients';
 export {
   replaceChunks,
   listChunks,

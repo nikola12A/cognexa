@@ -27,7 +27,7 @@ import { buildStoragePath } from './paths';
 // Must stay a single string literal: supabase-js infers the row type from the
 // literal, and a `+`-concatenated string degrades to `string` and loses it.
 // prettier-ignore
-const DOCUMENT_COLUMNS = 'id, tenant_id, title, filename, mime_type, byte_size, storage_bucket, storage_path, status, error_message, page_count, char_count, chunk_count, language, content_hash, created_at, updated_at, processed_at';
+const DOCUMENT_COLUMNS = 'id, tenant_id, client_id, title, filename, mime_type, byte_size, storage_bucket, storage_path, status, error_message, page_count, char_count, chunk_count, language, content_hash, created_at, updated_at, processed_at';
 
 /** The subset the documents list UI needs. Nothing sensitive, nothing large. */
 // Same single-literal rule as DOCUMENT_COLUMNS above — do not wrap or concatenate.
@@ -88,12 +88,22 @@ export async function findByContentHash(contentHash: string): Promise<DocumentRo
   return data;
 }
 
+/**
+ * `clientId` is REQUIRED, and required as a plain parameter rather than resolved
+ * inside this function. `0004_clients.sql` made `documents.client_id` NOT NULL with
+ * no default, so an insert that omits it fails outright — the constraint working.
+ * Making the caller name the client means the choice is visible at the call site
+ * instead of hidden behind a fallback that would silently file a client's document
+ * under the firm-wide shared tier, which is the leak per-client scoping exists to
+ * prevent.
+ */
 export async function createDocument(input: {
   title?: string;
   filename: string;
   mimeType: string;
   byteSize: number;
   contentHash: string;
+  clientId: string;
 }): Promise<{ id: string; storagePath: string }> {
   const tenantId = await getTenantId();
 
@@ -107,6 +117,7 @@ export async function createDocument(input: {
     .insert({
       id,
       tenant_id: tenantId,
+      client_id: input.clientId,
       title: input.title?.trim() || input.filename,
       filename: input.filename,
       mime_type: input.mimeType,

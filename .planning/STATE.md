@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 06-01-PLAN.md — SCOPE-14 probe measured, 06-PROBE.md committed with three DECISION lines
-last_updated: "2026-09-15T14:22:41.670Z"
+stopped_at: Completed 06-02-PLAN.md — clients table live and proven inert; next 06-03 (scoped retrieval)
+last_updated: "2026-09-15T16:09:25.847Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 
 ## Performance Metrics
 
@@ -80,6 +80,7 @@ Plan: 2 of 11
 | Phase 05 P11 | ~55min | 3 tasks | 6 files |
 | Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument P13 | ~6h active / 2 days wall | 3 tasks | 52 files |
 | Phase 06 P01 | 55min | 3 tasks tasks | 3 files files |
+| Phase 06 P02 | 95min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -278,6 +279,10 @@ Recent decisions affecting current work:
 - [Phase 06]: SCOPE-14 MEASURED: iterative_scan = strict_order, and Pitfall 2 is REAL and SILENT. At 12% client selectivity with the GUC unset the vector arm returns ~15 of its requested 60 candidates and nothing raises anywhere. strict_order restores 60/60; relaxed_order was not needed and was not claimed. 06-02 must pin it in the function SET clause preceded by the vector-literal load line, or the migration fails 42501
 - [Phase 06]: The probe's headline caveat, committed rather than smoothed over: 2 of 6 cases DISAGREE between the natural and the forced-index plan. At 4000 rows the planner chose a seq scan for 4 of 6 natural plans and returned full depth every time, because brute force is exact. The under-returns are visible ONLY under enable_seqscan=off + enable_sort=off — the plan a real corpus gets once HNSW wins on cost. The forced variant describes production; the natural variant describes today
 - [Phase 06]: scope-probe.mjs cleanup also re-runs analyze public.chunks — stale planner statistics are RESIDUE. Observed: retrieval:verify failed assertion 6 immediately after a probe run and passed on the next attempt, because the seed analyses at 4282 rows and cleanup deletes 4000 of them, leaving the planner costing the whole product against a table 15x its real size. Also: pgroonga is NOT installed, contrary to 06-RESEARCH.md Open Question 5 — its absence is not something this phase did
+- [Phase 06]: 0004 is live and PROVEN INERT on retrieval — b=0, c=0, 0 differing questions of 40, and a structural diff shows the records byte-identical excluding tookMs (wall-clock latency). The check was free only because corpusFingerprint does not read client_id; 06-11 extends the fingerprint and re-baselines, after which the pre-0004 baselines stop being comparable. This is the ONLY separation that will ever exist between 'the migration broke something' and later scoping-driven movement
+- [Phase 06]: The no-lexical flag is MANDATORY on every Phase 6 eval command. eval-retrieval.mjs L421 resolves 'lexical: FORCE_LEXICAL ? true : !NO_LEXICAL', so the lexical arm runs unless it is passed, REGARDLESS of LEXICAL_ARM_ENABLED = false being the shipped default in config.ts. Omitting it measured 0.350 (7/20) against a 0.600 baseline and briefly looked like the migration had broken retrieval. Recorded in 06-MEASUREMENT.md rather than quietly fixed: it is the proof the identity comparison can fail
+- [Phase 06]: createDocument now REQUIRES clientId, with NO fallback inside the store — the regenerated Insert type made the old call a compile error (Pitfall 9 working). A default would silently file a client's document under the firm-wide shared tier, which is the leak this phase exists to prevent, so the caller names the client instead. 06-05 still owns making the API require it from the request body; grep -rnE 'clientId\?:' app/ returns nothing, so its criterion is untouched. SCOPE-01/03/10/15 all left PENDING — tenth instance of the primitives-then-observability precedent
+- [Phase 06]: db:verify:remote used to pass on any output containing the sentinel STRING — and an assertion file predating a migration raises nothing either, precisely because the assertions it lacks are the ones that would have failed. db-verify.mjs now REQUIRES named sentinel keys (clients_rows, documents_scoped, client_fk_delete_action). The FK delete action is asserted as pg_constraint.confdeltype = 'r', never as a word in the migration text: a comment can claim any of the three actions, only the code says which one the database will do. Both new mechanical assertions were negative-controlled against the live database and observed to fire
 
 ### Pending Todos
 
@@ -345,8 +350,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-15T14:22:41.665Z
-Stopped at: Completed 06-01-PLAN.md — SCOPE-14 probe measured, 06-PROBE.md committed with three DECISION lines
+Last session: 2026-09-15T16:09:25.841Z
+Stopped at: Completed 06-02-PLAN.md — clients table live and proven inert; next 06-03 (scoped retrieval)
 (`767ab0d`), `05-RESULTS.md` written and verified, REQUIREMENTS/ROADMAP/STATE updated to reflect
 the measured outcome. Next: Phase 6 (Per-Client Document Scoping) — **no plans exist yet**; the
 next step for this milestone is `/gsd:plan-phase 6`, not `/gsd:execute-phase`.

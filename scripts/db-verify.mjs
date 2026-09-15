@@ -24,6 +24,27 @@ import { resolve } from 'node:path';
 
 const SQL_FILE = 'tests/schema.test.sql';
 const SENTINEL = 'schema assertions passed';
+
+/**
+ * Sentinel columns this script REQUIRES the assertion file to produce.
+ *
+ * The sentinel string alone only proves that nothing raised — and an OLD copy of
+ * tests/schema.test.sql raises nothing either, because the assertions it is missing
+ * are the ones that would have failed. Naming the keys here is what turns "the file
+ * ran" into "the file that ran is the current one": a checkout predating 0004 stops
+ * on a missing key instead of reporting a clean sheet for a schema nobody checked.
+ *
+ * The three 0004 keys carry the per-client scoping facts — the clients rows, the
+ * count of documents that carry one, and the foreign key's delete action code.
+ */
+const REQUIRED_SENTINEL_KEYS = [
+  'lexical_columns',
+  'lexical_index',
+  'retrieval_function',
+  'clients_rows',
+  'documents_scoped',
+  'client_fk_delete_action',
+];
 const isWindows = process.platform === 'win32';
 const REMOTE = process.argv.includes('--remote');
 
@@ -96,8 +117,19 @@ if (REMOTE) {
     if (row) {
       for (const [key, value] of Object.entries(row)) {
         if (key === 'result') continue;
-        console.log(`  ${key.padEnd(16)} ${value ?? '(absent)'}`);
+        console.log(`  ${key.padEnd(24)} ${value ?? '(absent)'}`);
       }
+    }
+
+    const absent = REQUIRED_SENTINEL_KEYS.filter(
+      (key) => row == null || row[key] === undefined || row[key] === null,
+    );
+    if (absent.length > 0) {
+      fail(
+        `the assertions passed but the sentinel row is missing: ${absent.join(', ')}.\n` +
+          `    Either ${SQL_FILE} predates the migration that added them, or the\n` +
+          '    schema does not carry the fact the key reports. Both are failures.',
+      );
     }
   } finally {
     await pgMeta.end();
