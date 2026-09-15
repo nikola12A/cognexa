@@ -21,9 +21,9 @@ import { normalizeForLexical } from '../text/lexical';
 import type { RetrievedChunk, SearchOptions, SearchResult } from './types';
 
 /**
- * THE only file in this repository that calls 'search_chunks_hybrid'.
+ * THE only file in this repository that calls the retrieval RPC named by `RETRIEVAL_FUNCTION`.
  *
- * BOTH ARMS ARE FUSED IN SQL, not here. `0003_hybrid_search.sql` computes the reciprocal
+ * BOTH ARMS ARE FUSED IN SQL, not here. The 0003 migration computes the reciprocal
  * rank fusion, so Phase 6 has exactly one predicate location in which to enforce
  * per-client scoping — a fusion assembled in TypeScript would give it two.
  * `lib/rag/retrieve/rrf.ts` mirrors that arithmetic for testing and is deliberately NOT
@@ -90,11 +90,31 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   const terms = lexicalOn ? normalizeForLexical(opts.query) : [];
   console.log('[SEARCH] terms', terms.length, lexicalOn ? '' : '(lexical arm OFF)');
 
-  const { data, error } = await ragClient().rpc('search_chunks_hybrid', {
+  // PROVISIONAL, 06-03 ONLY. `search_chunks_scoped` made `p_client_ids` required with
+  // no default (SCOPE-05), which is a TypeScript compile error at this call site the
+  // moment the function is renamed — 06-03 renames the RPC, 06-04 is the plan that
+  // gives callers a real, required `ClientScope` to pass in. Until then this resolves
+  // every client id the tenant has, which reproduces today's pre-scoping behaviour
+  // exactly (search everything visible to the tenant) rather than either failing to
+  // compile or silently returning nothing. 06-04 replaces this block outright.
+  const { data: allClientRows, error: clientListError } = await ragClient()
+    .from('clients')
+    .select('id')
+    .eq('tenant_id', tenantId);
+  if (clientListError) {
+    console.error('[DATABASE] provisional client list', clientListError);
+    throw new RagError('DATABASE', MESSAGES.searchFailed, clientListError);
+  }
+  const allClientIds = (allClientRows ?? []).map((r) => r.id);
+
+  const { data, error } = await ragClient().rpc('search_chunks_scoped', {
     // Required and defaultless by design: Postgres errors on a caller that forgets
     // it, converting a silent cross-tenant leak into a hard failure. Omitting it
     // here is also a TypeScript error — Args.p_tenant_id has no `?`.
     p_tenant_id: tenantId,
+    // PROVISIONAL — see the comment above. 06-04 replaces this with the caller's
+    // required ClientScope.
+    p_client_ids: allClientIds,
     // JSON.stringify is REQUIRED: the generated type is `string`. A raw number[]
     // arrives at Postgres as a JSON array, which will not implicitly cast to vector.
     p_query_embedding: JSON.stringify(vector),
@@ -110,7 +130,7 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   });
 
   if (error) {
-    console.error('[DATABASE] search_chunks_hybrid', error);
+    console.error('[DATABASE] search_chunks_scoped', error);
     throw new RagError('DATABASE', MESSAGES.searchFailed, error);
   }
 

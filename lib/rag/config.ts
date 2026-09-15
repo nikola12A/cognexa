@@ -360,12 +360,16 @@ export const RERANK_MODEL = 'cohere/rerank-v3.5';
  */
 export const RERANK_CANDIDATE_DEPTH = 20;
 
-/** FUSE-07. The ONE retrieval function. Its predecessor was DROPPED by
- *  `0003_hybrid_search.sql` rather than replaced in place, so exactly one retrieval
- *  function exists in `pg_proc` and a stale caller fails loudly instead of reaching an
- *  unscoped overload that takes no query terms. Read by the config stamp, so every
- *  results file says which function produced its ranks. */
-export const RETRIEVAL_FUNCTION = 'search_chunks_hybrid' as const;
+/** FUSE-07 / SCOPE-04. The ONE retrieval function. Each predecessor was DROPPED rather
+ *  than replaced in place — by the 0003 migration, then again by the 0005 migration when
+ *  the mandatory client scope was added — so exactly one retrieval function exists in
+ *  `pg_proc` and a stale caller fails loudly instead of reaching an overload that takes
+ *  no query terms and no client scope. Renaming rather than overloading is what makes
+ *  that failure loud: PostgREST resolves RPC overloads by the JSON keys in the request
+ *  body, so a surviving unscoped signature would be silently reachable from a stale
+ *  browser bundle. Read by the config stamp, so every results file says which function
+ *  produced its ranks. */
+export const RETRIEVAL_FUNCTION = 'search_chunks_scoped' as const;
 
 // ============================================================================
 // Phase 4 — Chat, citations & the refusal gate

@@ -5,7 +5,7 @@
  */
 
 /** One row of a retrieval result, camelCased. Every score below comes from SQL — the
- *  fusion is computed in `search_chunks_hybrid` and nothing in TypeScript recomputes it.
+ *  fusion is computed in the retrieval RPC and nothing in TypeScript recomputes it.
  *  `lib/rag/retrieve/rrf.ts` mirrors the arithmetic for testing and is not on this path. */
 export type RetrievedChunk = {
   chunkId: string;

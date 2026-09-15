@@ -226,8 +226,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      search_chunks_hybrid: {
+      search_chunks_scoped: {
         Args: {
+          p_client_ids: string[]
           p_document_ids?: string[]
           p_lex_depth?: number
           p_match_count?: number

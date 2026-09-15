@@ -35,10 +35,12 @@ export type DocumentUpdate = Database['public']['Tables']['documents']['Update']
 export type ChunkRow = Database['public']['Tables']['chunks']['Row'];
 export type ChunkInsert = Database['public']['Tables']['chunks']['Insert'];
 
-/** The fused retrieval function's argument and row shapes, taken straight from the
- *  generated schema types so a migration that changes either is a compile error at the
- *  call site rather than a runtime surprise. Renamed in 05-10 with the function. */
-export type SearchChunksHybridArgs =
-  Database['public']['Functions']['search_chunks_hybrid']['Args'];
-export type SearchChunksHybridResult =
-  Database['public']['Functions']['search_chunks_hybrid']['Returns'][number];
+/** The fused, client-scoped retrieval function's argument and row shapes, taken straight
+ *  from the generated schema types so a migration that changes either is a compile error
+ *  at the call site rather than a runtime surprise. Renamed in 05-10 and again in 06-03,
+ *  each time with the function. The Args type is where SCOPE-05 is actually enforced:
+ *  `p_client_ids` is generated WITHOUT a `?` because the SQL parameter has no default. */
+export type SearchChunksScopedArgs =
+  Database['public']['Functions']['search_chunks_scoped']['Args'];
+export type SearchChunksScopedResult =
+  Database['public']['Functions']['search_chunks_scoped']['Returns'][number];

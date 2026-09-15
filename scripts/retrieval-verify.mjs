@@ -41,9 +41,9 @@
  *   they ever did, this whole check would be meaningless and the script says so.
  *
  * WHY IT EXPLAINS THE BODY, NOT THE FUNCTION:
- *   The retrieval function carries two SET clauses, so pg_proc.proconfig is non-null
+ *   The retrieval function carries multiple SET clauses, so pg_proc.proconfig is non-null
  *   and PostgreSQL can NEVER inline it. `EXPLAIN ANALYZE select * from
- *   search_chunks_hybrid(...)` returns a bare `Function Scan` with no inner plan —
+ *   search_chunks_scoped(...)` returns a bare `Function Scan` with no inner plan —
  *   which is easy to misread as "no Seq Scan, therefore pass". Assertions 2 and 6
  *   below therefore EXPLAIN the two arms' body queries, and assertion 1 checks
  *   pg_get_functiondef so the copies cannot drift apart from the deployment. The real
@@ -76,6 +76,20 @@
  *        fails too. Assertion 6 is therefore index-SPECIFIC in both directions, not
  *        "some index was used". Re-run the misdirection before trusting any edit here.
  *
+ * WHAT PLAN 06-03 CHANGED:
+ *   `0005_scoped_retrieval.sql` renamed the function again, to `search_chunks_scoped`, and
+ *   added a MANDATORY `p_client_ids` parameter with no default — SCOPE-04's one predicate
+ *   location. The two arms' body copies (assertions 2 and 6) gained the `allowed_docs` CTE
+ *   both arms now read from instead of their own separate joins, and the drift fragment
+ *   list gained `allowed_docs` and `d.client_id = any` — added, per the same rule, never in
+ *   place of an existing fragment. Assertion 5 now checks for zero of EVERY superseded name,
+ *   not just the immediately-prior one, because a resurrected two-migrations-ago overload
+ *   would be exactly as unscoped as a resurrected one-migration-ago overload. Assertions 3
+ *   and 4's direct SQL calls gained the new positional argument, and the cleanup helper now
+ *   deletes in explicit dependency order — `documents.client_id` has `on delete restrict`,
+ *   so a single cascading `delete from tenants` can hit that restriction mid-cascade if
+ *   Postgres processes the clients cascade before the documents one.
+ *
  * Usage:  npm run retrieval:verify
  * Exit 0 = 6/6 assertions passed. Exit 1 = the first failure, with its reason.
  */
@@ -106,8 +120,12 @@ const LEXICAL_INDEX = 'chunks_content_tsv_idx';
  * any index at all.
  */
 const TRIGRAM_INDEX = 'chunks_content_norm_trgm_idx';
-/** FUSE-07. The one retrieval function, matching lib/rag/config.ts's RETRIEVAL_FUNCTION. */
-const RETRIEVAL_FN = 'search_chunks_hybrid';
+/** FUSE-07 / SCOPE-04. The one retrieval function, matching lib/rag/config.ts's RETRIEVAL_FUNCTION. */
+const RETRIEVAL_FN = 'search_chunks_scoped';
+/** The superseded retrieval function names, oldest first. Assertion 5 must find ZERO of
+ *  every name in this list, forever — a name only ever gets appended here, never removed,
+ *  which is the same "the list may grow and may not shrink" rule the drift fragments follow. */
+const SUPERSEDED_RETRIEVAL_FNS = ['match_chunks', 'search_chunks_hybrid'];
 /** How many assertions this script is contracted to run. Plan 05-11's rule: this number
  *  may go up and may never go down. It was 4 before the fusion landed. */
 const TOTAL_ASSERTIONS = 6;
@@ -224,7 +242,18 @@ async function q(step, sql) {
 
 let testTenantCreated = false;
 let cleanupDone = false;
-const MANUAL_CLEANUP_SQL = `delete from public.tenants where id = '${TEST_TENANT}';`;
+// EXPLICIT ORDER, not a single cascading delete. documents.client_id has `on delete
+// restrict` (06-02's SCOPE-10 guarantee); a bare `delete from tenants` cascades to both
+// `documents` (cascade) and `clients` (cascade) via two separate FKs, and if Postgres
+// processes the clients cascade before the documents one, deleting a client that a
+// not-yet-deleted document still restricts against raises mid-cascade. Deleting documents
+// first removes the restricting reference before clients are ever touched; chunks cascade
+// from documents automatically.
+const MANUAL_CLEANUP_SQL = `
+  delete from public.documents where tenant_id = '${TEST_TENANT}';
+  delete from public.clients where tenant_id = '${TEST_TENANT}';
+  delete from public.tenants where id = '${TEST_TENANT}';
+`;
 
 /** D-25: the foreign tenant must never survive this script, including after a
  *  failed assertion. Called from main()'s `finally`. */
@@ -298,6 +327,20 @@ async function main() {
         'the RPC searches with ef_search=40 and silently loses recall.',
     );
   }
+  // SCOPE-14, mechanised. 06-PROBE.md measured: with hnsw.iterative_scan UNSET, the vector
+  // arm returned 15 of its requested 60 candidates at 12% client selectivity — a silent 75%
+  // shortfall, because post-filtering discards HNSW candidates and nothing refills them.
+  // strict_order restored 60/60 on both candidate schemas. This is a MEASUREMENT pinned in
+  // proconfig, not a default, and its absence is exactly the silent failure mode assertion 1
+  // already exists to catch for hnsw.ef_search.
+  if (!config.includes('hnsw.iterative_scan=strict_order')) {
+    fail(
+      STEP1,
+      `proconfig does not pin hnsw.iterative_scan=strict_order — got ${JSON.stringify(proconfig)}. ` +
+        '06-PROBE.md measured this GUC as required: unset, the vector arm silently returns a ' +
+        'fraction of its declared depth once a client predicate is in play.',
+    );
+  }
   const searchPath = config.find((c) => c.startsWith('search_path='));
   if (!searchPath) {
     fail(STEP1, `proconfig has no search_path entry — got ${JSON.stringify(proconfig)}.`);
@@ -366,6 +409,10 @@ async function main() {
     'limit p_lex_depth',
     'limit p_vec_depth',
     'order by f.fused_score desc, c.document_id, c.chunk_index',
+    // ADDED in 06-03. SCOPE-04's one predicate location: both arms read document
+    // visibility from this single CTE instead of carrying their own copies.
+    'allowed_docs',
+    'd.client_id = any (p_client_ids)',
   ];
   const missing = REQUIRED_FRAGMENTS.filter((f) => !normalisedDef.includes(norm(f)));
   if (missing.length > 0) {
@@ -430,23 +477,28 @@ async function main() {
   // 2c. The VECTOR ARM's CTE, parameterised only by the distance operator, so the same
   // text can serve as its own negative control.
   //
-  // UPDATED IN 05-11 to the `vec_raw` CTE of the fusion function, including the declared
-  // tiebreak columns and the arm's own depth. Both matter and neither is cosmetic: the
-  // extra ORDER BY keys are what a planner could use as an excuse to abandon the ANN
-  // index, and `limit p_vec_depth` (60, deliberately independent of match_count) is what
-  // makes the ORDER BY … LIMIT shape the index needs. Measured on the live project: the
-  // plan still resolves to an Index Scan using the HNSW index with all three keys present.
+  // UPDATED IN 06-03 to the `allowed_docs` + `vec_raw` shape of the scoped function: one
+  // CTE selects every document the tenant's clients can see, and `vec_raw` filters against
+  // it via `document_id in (...)` instead of joining `documents` and carrying its own
+  // tenant/status predicates — the same hoist SCOPE-04 makes inside the real function.
+  // `client_id = any(...)` is populated with EVERY client id tenant A has, which is the
+  // EXPLAIN-time equivalent of "no client filtering" and keeps this assertion measuring
+  // index usability, not scoping (06-09 owns proving the scope itself is enforced).
   const bodyFor = (op) => `
+    with allowed_docs as (
+      select d.id from public.documents d
+       where d.tenant_id = '${TENANT_A}'
+         and d.status = 'ready'
+         and d.client_id = any (array(select id from public.clients where tenant_id = '${TENANT_A}'))
+    )
     select c.id,
            1 - (c.embedding ${op} '${probe}'::extensions.vector) as similarity,
            c.document_id,
            c.chunk_index
       from public.chunks c
-      join public.documents d on d.id = c.document_id
      where c.tenant_id = '${TENANT_A}'
-       and d.tenant_id = '${TENANT_A}'
-       and d.status = 'ready'
        and c.embedding is not null
+       and c.document_id in (select id from allowed_docs)
      order by c.embedding ${op} '${probe}'::extensions.vector, c.document_id, c.chunk_index
      limit 60;`;
 
@@ -504,12 +556,25 @@ async function main() {
   );
   testTenantCreated = true;
 
+  // SCOPE-01/06-02: documents.client_id is NOT NULL, so this fixture needs a client row of
+  // its own before it can own a document. Uses the tenant's own sentinel (shared_client_id)
+  // rather than a second ad hoc client — this assertion measures TENANT isolation, and which
+  // client owns the foreign document is irrelevant to that.
+  const clientRows = await q(
+    STEP3,
+    `insert into public.clients (id, tenant_id, name)
+     values (public.shared_client_id('${TEST_TENANT}'), '${TEST_TENANT}', '${TEST_TENANT_NAME} — shared')
+     returning id;`,
+  );
+  const foreignClientId = clientRows[0]?.id;
+  if (!foreignClientId) fail(STEP3, 'the foreign clients row was not created');
+
   const docRows = await q(
     STEP3,
     `insert into public.documents
-       (tenant_id, title, filename, mime_type, byte_size, storage_path, status)
-     values ('${TEST_TENANT}', '${TEST_DOC_TITLE}', 'zzz-test.txt', 'text/plain', 1,
-             '${TEST_DOC_PATH}', 'ready')
+       (tenant_id, client_id, title, filename, mime_type, byte_size, storage_path, status)
+     values ('${TEST_TENANT}', '${foreignClientId}', '${TEST_DOC_TITLE}', 'zzz-test.txt',
+             'text/plain', 1, '${TEST_DOC_PATH}', 'ready')
      returning id;`,
   );
   const foreignDocId = docRows[0]?.id;
@@ -541,7 +606,8 @@ async function main() {
     STEP3,
     `select chunk_id, content, similarity
        from public.${RETRIEVAL_FN}(
-         '${TEST_TENANT}', '${probe}'::extensions.vector, array[]::text[], 20);`,
+         '${TEST_TENANT}', '${probe}'::extensions.vector, array[]::text[],
+         array['${foreignClientId}']::uuid[], 20);`,
   );
   const selfHit = foreignOwnSearch.find((r) => String(r.content).includes(FOREIGN_MARKER));
   if (!selfHit) {
@@ -552,11 +618,15 @@ async function main() {
     );
   }
 
+  // Every client id tenant A has — this assertion measures TENANT isolation, so the client
+  // scope is deliberately as wide as tenant A allows, the same EXPLAIN-time stand-in
+  // assertion 2c and 6 use. Narrow client-level scoping is proven separately (06-09).
   const tenantASearch = await q(
     STEP3,
     `select chunk_id, content, similarity
        from public.${RETRIEVAL_FN}(
-         '${TENANT_A}', '${probe}'::extensions.vector, array[]::text[], 20);`,
+         '${TENANT_A}', '${probe}'::extensions.vector, array[]::text[],
+         array(select id from public.clients where tenant_id = '${TENANT_A}')::uuid[], 20);`,
   );
   if (tenantASearch.length === 0) {
     fail(STEP3, 'search returned nothing; isolation was not actually exercised');
@@ -612,24 +682,29 @@ async function main() {
   // returns unfiltered rows with nothing anywhere raising. Zero-of-the-old paired with
   // assertion 1's exactly-one-of-the-new is the pair that cannot be satisfied by a
   // resurrected overload, and it is the assertion a future one would trip.
-  const STEP5 = '5) the superseded pre-fusion retrieval function is absent from pg_proc';
+  const STEP5 = '5) every superseded retrieval function is absent from pg_proc';
+  // ADDED IN 06-03: checks EVERY name this project has ever retired, not only the
+  // immediately-prior one. `search_chunks_hybrid` took no client scope at all — from
+  // Phase 6 onward, a resurrected copy of it is exactly as unscoped as a resurrected
+  // `match_chunks` would be, and both must be equally impossible.
+  const supersededNames = SUPERSEDED_RETRIEVAL_FNS.map((n) => `'${n}'`).join(', ');
   const superseded = await q(
     STEP5,
-    `select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.proname = 'match_chunks';`,
+    `select p.proname, count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname in (${supersededNames})
+      group by p.proname;`,
   );
-  const supersededCount = superseded[0]?.n;
-  if (supersededCount !== 0) {
+  if (superseded.length > 0) {
     fail(
       STEP5,
-      `found ${supersededCount} function(s) under the superseded name asserted above. It was ` +
-        'DROPPED by 0003_hybrid_search.sql on purpose, and its return has to be deliberate: it ' +
-        'takes no query terms, applies no fusion, and is the unscoped path a stale bundle or a ' +
+      `found superseded function(s) still present: ${superseded.map((r) => `${r.proname} (${r.n})`).join(', ')}. ` +
+        'Each was DROPPED on purpose, and its return has to be deliberate: it takes fewer ' +
+        'arguments than the live function and is the unscoped path a stale bundle or a ' +
         'hand-written SQL Editor query reaches. Drop it again, or change this script only after ' +
         'writing down why two retrieval functions are correct.',
     );
   }
-  pass(STEP5, `0 superseded, and assertion 1 found exactly 1 ${RETRIEVAL_FN}`);
+  pass(STEP5, `0 of ${SUPERSEDED_RETRIEVAL_FNS.length} superseded names, and assertion 1 found exactly 1 ${RETRIEVAL_FN}`);
 
   // ============================================================ ASSERTION 6
   // The LEXICAL arm's index is usable, by the same falsifiable structure assertion 2 uses.
@@ -655,16 +730,23 @@ async function main() {
   // The lex_raw CTE of the fusion function, with a real multi-term query. The terms are
   // stems in the shape lib/rag/text/lexical.ts emits, so this matches rows rather than
   // EXPLAINing an empty predicate the planner is free to optimise away.
+  //
+  // UPDATED IN 06-03 to the same `allowed_docs` shape as the vector arm's copy above —
+  // see its comment for why every client id is included rather than a real subset.
   const lexBody = `
-    with q as (select websearch_to_tsquery('simple', 'договор or срок or плаща') as tsq)
+    with allowed_docs as (
+      select d.id from public.documents d
+       where d.tenant_id = '${TENANT_A}'
+         and d.status = 'ready'
+         and d.client_id = any (array(select id from public.clients where tenant_id = '${TENANT_A}'))
+    ),
+    q as (select websearch_to_tsquery('simple', 'договор or срок or плаща') as tsq)
     select c.id, ts_rank_cd(c.content_tsv, (select tsq from q), 33) as score,
            c.document_id, c.chunk_index
       from public.chunks c
-      join public.documents d on d.id = c.document_id
      where c.tenant_id = '${TENANT_A}'
-       and d.tenant_id = '${TENANT_A}'
-       and d.status = 'ready'
        and c.content_tsv @@ (select tsq from q)
+       and c.document_id in (select id from allowed_docs)
      order by ts_rank_cd(c.content_tsv, (select tsq from q), 33) desc,
               c.document_id, c.chunk_index
      limit 60;`;
