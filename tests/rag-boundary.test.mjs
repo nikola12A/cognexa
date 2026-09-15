@@ -43,7 +43,7 @@ const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
  * a boundary test that has to be touched to make a rename compile is a boundary test that
  * gets widened during the rename.
  */
-const RPC_PATTERN = /\.rpc\(\s*['"`](?:match_chunks|search_chunks_hybrid)['"`]/;
+const RPC_PATTERN = /\.rpc\(\s*['"`](?:match_chunks|search_chunks_hybrid|search_chunks_scoped)['"`]/;
 
 /** The only directory from which the retrieval RPC may be called. */
 const ALLOWED_RPC_PREFIXES = ['lib/rag/retrieve/'];
@@ -65,7 +65,7 @@ const ALLOWED_RPC_PREFIXES = ['lib/rag/retrieve/'];
  * a path ENTERING it fails. Plan 05-11 drives this list toward empty once FUSE-07 drops the
  * superseded function; that direction is free, the other direction is reviewed.
  */
-const RPC_MENTION_PATTERN = /match_chunks|search_chunks_hybrid/;
+const RPC_MENTION_PATTERN = /match_chunks|search_chunks_hybrid|search_chunks_scoped/;
 
 const ALLOWED_RPC_MENTION_PATHS = [
   'components/chat/Composer.tsx',
@@ -111,7 +111,7 @@ const ALLOWED_RPC_MENTION_PATHS = [
  * narrowing that pattern to the surviving name would make a future rename silently disarm it,
  * which is the whole reason it was written to cover two names before either rename happened.
  */
-const SUPERSEDED_RPC_PATTERN = /match_chunks/;
+const SUPERSEDED_RPC_PATTERN = /match_chunks|search_chunks_hybrid/;
 
 /**
  * SURFACE 3 — a direct read of the chunks table through the query builder.

@@ -1,5 +1,5 @@
 /**
- * FUSE-03 — the reference implementation of the fusion `search_chunks_hybrid` computes.
+ * FUSE-03 — the reference implementation of the fusion the retrieval RPC computes.
  *
  * PURE, AND WITH NO IMPORTS AT ALL. That is a property, not an accident: the fusion
  * arithmetic otherwise exists only inside a hosted database, where testing it costs
@@ -7,7 +7,7 @@
  * exercised on every `npm test`, offline, and cannot drag a service-role client into a
  * browser bundle by transitive import.
  *
- * IT IS NOT THE PRODUCTION PATH AND MUST NOT BECOME ONE. `0003_hybrid_search.sql` owns
+ * IT IS NOT THE PRODUCTION PATH AND MUST NOT BECOME ONE. The retrieval migration owns
  * the fusion, because Phase 6 needs exactly one predicate location in which to enforce
  * per-client scoping. This file exists so that migration has a regression test which does
  * not need a database — `tests/rrf.test.mjs` pins the two together against a real
