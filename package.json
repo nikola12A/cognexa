@@ -21,6 +21,7 @@
     "embed:backfill": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/embed-backfill.mjs",
     "probes:platform": "node scripts/platform-probes.mjs",
     "retrieval:verify": "node scripts/retrieval-verify.mjs",
+    "scope:probe": "node scripts/scope-probe.mjs",
     "lexical:backfill": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/lexical-backfill.mjs",
     "lexical:stopwords": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/lexical-stopwords.mjs",
     "eval:dump": "node --import ./tests/ts-resolve.mjs --experimental-strip-types scripts/eval-corpus-dump.mjs",
