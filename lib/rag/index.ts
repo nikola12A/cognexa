@@ -143,7 +143,7 @@ export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/typ
 // the type from there directly rather than through this barrel — the same rule that applies
 // to '@/lib/rag/config' and '@/lib/rag/citations'.
 export type { ClientScope } from './retrieve/scope';
-export { resolveScopeIds, deriveSharedClientId } from './retrieve/scope';
+export { resolveScopeIds, deriveSharedClientId, ClientScopeSchema } from './retrieve/scope';
 // REFUSE-02 (Phase 5). The refusal decision, pure and unit-tested. Re-exported here for
 // the chat route's convenience only — `./retrieve/relevance` has no runtime import at
 // all and stays importable directly by anything that must not pull this barrel's

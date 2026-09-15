@@ -26,7 +26,11 @@ export const runtime = 'nodejs';
  * it cannot be skipped by a future call site that is not this handler.
  */
 const PatchBody = z.object({
-  clientId: z.uuid(),
+  // `z.guid()`, never `z.uuid()`: the firm-wide shared client id is an md5 digest and
+  // fails the RFC version/variant check for ~7 tenants in 8. See the long note on
+  // `ClientScopeSchema` in lib/rag/retrieve/scope.ts. Reassigning a document BACK to the
+  // shared tier is an ordinary action and must not 400.
+  clientId: z.guid(),
 });
 
 export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {

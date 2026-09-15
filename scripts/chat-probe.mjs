@@ -173,7 +173,13 @@ async function probe(cookie, entry) {
       headers: requestHeaders(cookie),
       body: JSON.stringify({
         messages: [{ id: '1', role: 'user', parts: [{ type: 'text', text: entry.question }] }],
-        documentIds: entry.documentIds ?? null,
+        // SCOPE-05. Required by /api/chat as of 06-05. A fixture may pin its own scope;
+        // absent that, the probe runs at the firm-wide tier, which is where 06-02's
+        // backfill put every existing document. `documentIds` is NOT sent: D-01 removed
+        // it from this route, so a fixture carrying one would be silently ignored, and a
+        // measurement taken on a configuration other than the one it claims is worse than
+        // no measurement.
+        clientScope: entry.clientScope ?? { kind: 'shared' },
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

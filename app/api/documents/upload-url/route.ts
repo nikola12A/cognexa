@@ -44,7 +44,11 @@ const UploadUrlBody = z.object({
   mimeType: z.string().min(1),
   byteSize: z.number().int().nonnegative(),
   contentHash: z.string().regex(/^[0-9a-f]{64}$/),
-  clientId: z.uuid(),
+  // `z.guid()`, never `z.uuid()`: the firm-wide shared client id is an md5 digest and
+  // fails the RFC version/variant check for ~7 tenants in 8. See the long note on
+  // `ClientScopeSchema` in lib/rag/retrieve/scope.ts. The upload selector DEFAULTS to that
+  // id, so `z.uuid()` here would reject the most common upload there is.
+  clientId: z.guid(),
 });
 
 export async function POST(request: NextRequest) {

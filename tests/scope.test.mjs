@@ -141,6 +141,23 @@ test('a shared scope parses', () => {
 
 test('a client scope parses only with a well-formed uuid', () => {
   assert.equal(ClientScopeSchema.safeParse({ kind: 'client', clientId: CLIENT_A }).success, true);
+  // THE REGRESSION THIS TEST EXISTS FOR. The firm-wide shared client id is an md5 digest
+  // laid out 8-4-4-4-12, so its RFC version and variant nibbles are effectively random;
+  // `z.uuid()` accepts only ~12% of them (measured over 10,000) and would 400 the one
+  // client every tenant is guaranteed to have, for roughly seven tenants in eight. The
+  // default tenant's id happens to be RFC-valid, which is why the bug was invisible.
+  assert.equal(
+    ClientScopeSchema.safeParse({ kind: 'client', clientId: deriveSharedClientId(TENANT) }).success,
+    true,
+    'the derived shared client id must parse — if this fails, the schema is validating RFC version bits the derivation does not produce',
+  );
+  // A digest whose version nibble (0) and variant nibble (0) are both RFC-invalid, which
+  // is the common case rather than the exotic one.
+  assert.equal(
+    ClientScopeSchema.safeParse({ kind: 'client', clientId: '00000000-0000-0000-0000-000000000000' })
+      .success,
+    true,
+  );
   // A client arm with no id is the shape a half-built request body has. It must be a 400
   // at the boundary rather than a throw from `resolveScopeIds` deeper in — the throw is
   // correct, but it surfaces as a 500 and reads as a server fault.

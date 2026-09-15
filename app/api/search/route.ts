@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import {
+  assertClientInTenant,
+  ClientScopeSchema,
   RagError,
   searchChunks,
   toHttpStatus,
@@ -36,27 +38,25 @@ export const dynamic = 'force-dynamic';
  * and tests/llm-boundary.test.mjs asserts it.
  */
 /**
- * SCOPE-05 on the wire. The union is parsed as a union — a discriminated one — so a body
- * carrying `{ kind: 'client' }` with no id is a 400 here rather than a throw deeper in.
+ * SCOPE-05 on the wire, REQUIRED as of 06-05. The `.optional()` form 06-04 shipped for one
+ * plan, and the `?? { kind: 'shared' }` fallback that went with it, are both gone: an
+ * absent scope is a 400 and no longer silently becomes the firm-wide tier.
  *
- * It is `.optional()` for ONE plan only. No caller sends it yet (the picker lands in
- * 06-08), and the sentinel backfill in 06-02 put every existing document on the firm-wide
- * shared tier, so an absent field and an explicit shared scope currently select the same
- * rows. Plan 06-05 makes the field required on the wire and adds the tenant-ownership
- * check on `clientId`; that is the plan that deletes the fallback below, and until it
- * does, the fallback is the only thing here that is not yet enforcement.
+ * The schema is imported rather than declared here, so this route and `/api/chat` cannot
+ * come to disagree about what a missing field means. See `lib/rag/retrieve/scope.ts`.
+ *
+ * `documentIds` STAYS, and that is not an oversight. D-01 supersedes the document dropdown
+ * in the CHAT surface; this is the operator-only debug page and its document filter is
+ * FUSE-04's three-rank drill-down, which is a different control answering a different
+ * question. The two coexist: the scope decides what MAY be searched, the document filter
+ * narrows within it.
  */
-const ClientScopeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('shared') }),
-  z.object({ kind: z.literal('client'), clientId: z.uuid() }),
-]);
-
 const BodySchema = z.object({
   query: z.string().trim().min(1).max(SEARCH_MAX_QUERY_CHARS),
   topK: z.number().int().min(SEARCH_MIN_TOP_K).max(SEARCH_MAX_TOP_K).optional(),
   minSimilarity: z.number().min(0).max(1).optional(),
   documentIds: z.array(z.uuid()).nullish(),
-  clientScope: ClientScopeSchema.optional(),
+  clientScope: ClientScopeSchema,
 });
 
 export async function POST(request: NextRequest) {
@@ -67,11 +67,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Невалидна заявка за търсене.' }, { status: 400 });
     }
     const { query, topK, minSimilarity, documentIds, clientScope } = parsed.data;
+
+    // SCOPE-02 / Pitfall 7(c). A client-supplied uuid is not a scope. There is no RLS and
+    // no auth this milestone, so this check is the only thing between a hand-crafted
+    // request body and another tenant's documents — and it runs BEFORE any retrieval, so
+    // a rejected id never reaches the query at all. 404, never 403: a distinguishable
+    // response would confirm the id exists in some other tenant.
+    if (clientScope.kind === 'client') {
+      await assertClientInTenant(clientScope.clientId);
+    }
+
     const { results, tookMs } = await searchChunks({
       query,
-      // The REQUEST's scope when it sends one — never a constant this route chose. The
-      // `??` arm is the one-plan interim described above and is deleted by 06-05.
-      clientScope: clientScope ?? { kind: 'shared' },
+      // The REQUEST's scope, always — never a constant this route chose, and no longer a
+      // fallback either. The field is required above.
+      clientScope,
       topK: topK ?? SEARCH_DEFAULT_TOP_K,
       // Explicit 0 must survive: `minSimilarity ?? MIN_SIMILARITY` inside searchChunks
       // already handles undefined, and the eval runner depends on being able to pass 0.

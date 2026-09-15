@@ -111,7 +111,19 @@ export default function ChatPanel({ documents }: { documents: DocumentOption[] }
       new DefaultChatTransport<ChatMessage>({
         api: '/api/chat',
         body: () => ({
-          documentIds: documentIdRef.current ? [documentIdRef.current] : null,
+          /**
+           * SCOPE-05, INTERIM. `/api/chat` requires `clientScope` as of 06-05 and no
+           * longer accepts `documentIds` at all (D-01: the document dropdown in the CHAT
+           * surface is superseded by the client picker, not joined by it). So the scope
+           * has to be sent from here, and until plan 06-08 replaces `Composer`'s document
+           * `<select>` with the client picker this sends what that picker will DEFAULT to:
+           * the firm-wide tier, which is where 06-02's backfill put every document.
+           *
+           * CONSEQUENCE, STATED PLAINLY: the document dropdown in the composer selects
+           * nothing for one wave. It is 06-08's file and 06-08's replacement; editing its
+           * markup here would collide with the plan that owns it.
+           */
+          clientScope: { kind: 'shared' },
         }),
       }),
     [],
