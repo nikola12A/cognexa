@@ -52,6 +52,34 @@ export type DocumentSummary = {
 };
 
 /**
+ * SCOPE-01. The camelCase projection returned by `GET /api/clients`.
+ *
+ * `tenantId` is deliberately absent, for the same reason it is absent from
+ * {@link DocumentSummary}: it is the tenancy boundary itself and has no business
+ * reaching a browser.
+ *
+ * `archivedAt` is a timestamp rather than a boolean because SCOPE-10 makes archiving the
+ * only removal this product offers, and "when" is the thing an operator asks next. The UI
+ * branches on `archivedAt !== null`.
+ *
+ * `isShared` is DERIVED, never stored — `deriveSharedClientId(tenantId)` compared against
+ * the row's id. It exists so no browser-side surface has to recognise the firm-wide tier by
+ * its (frozen, but still human) name: the shared row must sort first, must be the upload
+ * selector's default, and must never be offered an archive button, and all three are then
+ * data-driven rather than a string comparison waiting to be broken by a rename.
+ */
+export type ClientSummary = {
+  id: string;
+  name: string;
+  archivedAt: string | null;
+  /** SCOPE-10's visible consequence: archiving must not change this number. */
+  documentCount: number;
+  isShared: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/**
  * The camelCase projection of a `chunks` row for the debug view (D-24).
  *
  * `embedding` is absent by construction — 1536 floats that must never reach a

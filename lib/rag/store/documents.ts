@@ -6,6 +6,10 @@ import { MESSAGES } from '../messages';
 import { getTenantId, resolveTenantId } from '../tenant';
 import type { DocumentSummary } from '../types';
 import { ragClient, type DocumentRow } from './client';
+// SCOPE-02. The ownership check lives with the table it reads; see `clients.ts`'s header
+// for why the cycle between these two files is the one-file-per-table rule costing
+// something rather than a mistake.
+import { assertClientInTenant } from './clients';
 import { buildStoragePath } from './paths';
 
 /**
@@ -354,6 +358,89 @@ export async function listDocumentIdsForClients(
       .filter((r): r is { id: string; client_id: string } => r.client_id !== null)
       .map((r) => [r.id, r.client_id]),
   );
+}
+
+/**
+ * SCOPE-01. How many documents each client of the tenant owns.
+ *
+ * Read here, and composed by `listClients`, because of this file's first rule: every read
+ * of `documents` lives in one file so the tenant filter cannot be forgotten at a call site.
+ * See `clients.ts`'s header for why the resulting import cycle is the honest cost of that
+ * rule rather than an accident.
+ *
+ * Grouped in TypeScript over one projection rather than asked of PostgREST as an aggregate:
+ * a tenant has tens of clients and hundreds of documents, the column is indexed by
+ * `documents_tenant_client_idx`, and a `Map` here costs less than the aggregate syntax
+ * costs in readability. Revisit if a tenant ever has enough documents for this to matter —
+ * and it will be visible, because this is the only unbounded read in the file.
+ *
+ * A client with no documents is ABSENT from the map, not zero in it. `listClients` supplies
+ * the zero, because it is the one that knows which clients exist.
+ */
+export async function countDocumentsByClient(
+  /** D-03 evaluation seam. `listClients` forwards the tenant it actually queried. */
+  explicitTenantId?: string,
+): Promise<Map<string, number>> {
+  const tenantId = await resolveTenantId(explicitTenantId);
+
+  const { data, error } = await ragClient()
+    .from('documents')
+    .select(DOCUMENT_SCOPE_COLUMNS)
+    .eq('tenant_id', tenantId);
+
+  if (error) {
+    console.error('[DATABASE] countDocumentsByClient', error);
+    throw new RagError('DATABASE', 'Could not count the documents per client.', error);
+  }
+
+  const counts = new Map<string, number>();
+  for (const row of data ?? []) {
+    if (!row.client_id) continue;
+    counts.set(row.client_id, (counts.get(row.client_id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * SCOPE-02. Moves a document to a different client.
+ *
+ * THE OWNERSHIP CHECK IS FIRST AND IS NOT OPTIONAL. `assertClientInTenant` runs before the
+ * update, so a client id from another tenant is a 404 rather than a foreign reference
+ * written onto one of our rows. The route handler calls the same check on its own body —
+ * that is not redundancy to be tidied away later: the route protects the HTTP boundary and
+ * this protects every future call site, including the ones that will not be route handlers.
+ *
+ * ONE STATEMENT, and there is nothing to keep in agreement with it. `06-PROBE.md`'s
+ * `DECISION: shape = join` means the client lives on `documents` alone and NOT on `chunks`,
+ * so a reassignment cannot half-succeed the way it could under the denormalised shape —
+ * which matters, because `replaceChunks` already documents in this codebase that a
+ * multi-step write here shares no transaction, and a half-finished reassignment is exactly
+ * the leak this phase exists to prevent (Pitfall 6).
+ */
+export async function assignDocumentClient(
+  documentId: string,
+  clientId: string,
+  /** D-03 evaluation seam. */
+  explicitTenantId?: string,
+): Promise<void> {
+  const tenantId = await resolveTenantId(explicitTenantId);
+
+  await assertClientInTenant(clientId, tenantId);
+
+  const { data, error } = await ragClient()
+    .from('documents')
+    .update({ client_id: clientId })
+    .eq('tenant_id', tenantId)
+    .eq('id', documentId)
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    console.error('[DATABASE] assignDocumentClient', documentId, error);
+    throw new RagError('DATABASE', MESSAGES.documentReassignFailed, error);
+  }
+  // Identical response whether the document is absent or belongs to another tenant.
+  if (!data) throw new RagError('NOT_FOUND', 'Document not found.');
 }
 
 /** Deletes the row only. `chunks` cascade; the Storage object does NOT — see storage.ts. */
