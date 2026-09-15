@@ -95,7 +95,22 @@ Plans:
 
   5. **Phase 5's number is re-measured after scoping is live, not assumed intact.** The frozen 40-question fixtures **and the held-out 20** are re-run through `eval:compare` once scoping ships, because shared documents compete for the same top-k slots as a client's own and can silently move either number. Whatever the comparison shows — movement or none — is recorded with its `b`/`c` counts. This is necessarily the last thing in the milestone.
 
-**Plans**: TBD
+**Plans**: 11 plans in 9 waves (near-sequential by necessity — the probe gates the migration shape,
+the migration gates the retrieval function, the retrieval function gates the TypeScript contract, and
+SCOPE-15 is last by requirement. Only the three UI plans 06-06/07/08 run in parallel)
+
+Plans:
+- [ ] 06-01-PLAN.md — the SCOPE-14 explain probe: 4000-chunk multi-client fixture, six plans, both shapes, the decision committed first
+- [ ] 06-02-PLAN.md — migration 0004: clients table, sentinel per tenant, documents.client_id NOT NULL, backfill, and the migration-safety identity check
+- [ ] 06-03-PLAN.md — migration 0005: search_chunks_scoped with one allowed_docs CTE, the superseded signature dropped, all four proofs updated
+- [ ] 06-04-PLAN.md — ClientScope required in TypeScript, a runtime throw for the .mjs call sites, and the second read scoped + carrying the client name
+- [ ] 06-05-PLAN.md — clients store module, /api/clients, reassignment, server-side scope validation, and the whole Phase 6 copy set
+- [ ] 06-06-PLAN.md — the /clients page: create, inline rename, two-step archive confirm, restore, nav link
+- [ ] 06-07-PLAN.md — upload client selector, per-row reassignment, and the /documents client filter
+- [ ] 06-08-PLAN.md — the chat client picker replaces the document dropdown, the per-turn scope badge, client names on citation chips
+- [ ] 06-09-PLAN.md — the cross-client isolation test, nine assertions, byte-identical control, against the deployed URL
+- [ ] 06-10-PLAN.md — human verification of the whole scoping surface on the deployed preview (CHECKPOINT)
+- [ ] 06-11-PLAN.md — SCOPE-15: the scoping delta, then the frozen 40 AND the held-out 20 re-run, reported in full (CHECKPOINT)
 **UI hint**: yes
 
 **Coupling to Phase 5, stated so it is not discovered late**: shared-document top-k crowding is an unmeasured hypothesis, not a finding. If SCOPE-15 measures it, per-scope retrieve-then-fuse (client top-k + shared top-k, merged) is the mitigation — and it composes cleanly with the RRF machinery Phase 5 builds. It is carried in REQUIREMENTS.md § Future as `FUSE-10`, deliberately not pulled into this milestone on a hypothesis.
@@ -117,7 +132,7 @@ Plans:
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | v1.0 | 6/6 | Complete — gate failed, accepted | 2026-08-20 |
 | 4. RAG Chat, Citations & the Refusal Gate | v1.0 | 11/11 | Complete — gate passed | 2026-08-24 |
 | 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 15/15 | Complete — gate failed, accepted | 2026-09-14 |
-| 6. Per-Client Document Scoping | v1.1 | 0/? | Not started | - |
+| 6. Per-Client Document Scoping | v1.1 | 0/11 | Planned | - |
 
 ---
 *Roadmap created: 2026-08-07 · v1.0 archived 2026-08-24 · v1.1 phases added 2026-08-26*
