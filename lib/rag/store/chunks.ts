@@ -9,9 +9,12 @@ import {
 } from '../config';
 import { RagError } from '../errors';
 import { MESSAGES } from '../messages';
+import { deriveSharedClientId, resolveScopeIds, type ClientScope } from '../retrieve/scope';
 import { getTenantId, resolveTenantId } from '../tenant';
 import type { ChunkEmbeddingStatus, ChunkForEmbedding, ChunkListItem } from '../types';
 import { ragClient, type ChunkInsert } from './client';
+import { listClientNames } from './clients';
+import { listDocumentIdsForClients } from './documents';
 
 /**
  * Every read and write of `chunks` lives in this file.
@@ -46,7 +49,7 @@ const CHUNK_EMBED_COLUMNS = 'id, content, heading_path';
 // prettier-ignore
 const CHUNK_BACKFILL_COLUMNS = 'id, document_id, content, heading_path';
 // prettier-ignore
-const CHUNK_HEADING_COLUMNS = 'id, heading_path';
+const CHUNK_HEADING_COLUMNS = 'id, heading_path, document_id';
 
 /**
  * D-06. Idempotent replace: a retry can never leave a mix of old and new chunks.
@@ -472,36 +475,88 @@ export async function findExistingContentHashes(
   );
 }
 
+/** SCOPE-13. What the second read returns per chunk, now that it also carries ownership. */
+export type ChunkHeadingInfo = {
+  headingPath: string | null;
+  clientId: string;
+  clientName: string;
+};
+
 /**
  * D-10 / Open Question 2. The retrieval function does not return `heading_path`, and
  * 05-10's rewrite of it deliberately kept that so: widening the RETURNS TABLE would also
- * widen the generated row type that Phase 4 consumes. So the /search page gets it from a
- * second tenant-filtered read, joined in TypeScript. One extra round trip on an
- * operator-only page; no schema risk.
+ * widen the generated row type that Phase 4 consumes. So the caller gets it from a second
+ * read, joined in TypeScript. No schema risk.
  *
- * THIS IS THE SECOND, NON-RETRIEVAL READ OF `chunks`, and SCOPE-06 names it as the most
- * easily missed hole in Phase 6: a per-client filter added to the retrieval function
- * alone would leave this one reading unscoped. `tests/rag-boundary.test.mjs` proves it is
- * the only such read, which is what makes that a one-file change rather than an audit.
+ * THIS IS THE SECOND, NON-RETRIEVAL READ OF `chunks`, and SCOPE-06 named it as the most
+ * easily missed hole in Phase 6: a per-client filter added to the retrieval function alone
+ * would have left this one reading everything the tenant has, while it is precisely this
+ * read that supplies the document titles and quoted passages a customer sees.
+ * `tests/rag-boundary.test.mjs` surface 3 proves it is the only such read, which is what
+ * made closing the hole a change to one function rather than an audit.
+ *
+ * `clientScope` is REQUIRED, with no default, for the same reason it is required on
+ * `searchChunks`: an optional scope here would silently re-open the hole the required one
+ * over there closed, and nothing downstream would look any different.
+ *
+ * THE IMPLEMENTATION IS AN EXPLICIT ID-SET INTERSECTION, not a PostgREST
+ * `documents!inner(...)` embed. Resolving the admitted document ids first keeps every
+ * column list in this directory a named, single, unbroken string literal and keeps each
+ * table read inside the one file that owns it. It costs one extra round trip on a path
+ * that already made two.
+ *
+ * THE HONEST TRADE-OFF, stated here rather than discovered later: the client name a
+ * citation chip displays comes from a DIFFERENT QUERY than the predicate that admitted the
+ * chunk. The two read the same resolved id set in the same request, so they can only
+ * disagree if the data changes between them — but "can only" is not "cannot", and plan
+ * 06-09's isolation test assertion 5 is what keeps the two agreeing.
  */
 export async function listChunkHeadingPaths(
   chunkIds: readonly string[],
+  clientScope: ClientScope,
   /** D-03 evaluation seam. `searchChunks` forwards the tenant it actually queried. */
   explicitTenantId?: string,
-): Promise<Map<string, string | null>> {
+): Promise<Map<string, ChunkHeadingInfo>> {
   if (chunkIds.length === 0) return new Map();
   const tenantId = await resolveTenantId(explicitTenantId);
+
+  // Throws on an absent or malformed scope. Not belt-and-braces: this function is exported
+  // from the barrel and `tsconfig.json` never sees a `.mjs` caller.
+  const clientIds = resolveScopeIds(clientScope, deriveSharedClientId(tenantId));
+
+  const [allowedDocs, clientNames] = await Promise.all([
+    listDocumentIdsForClients(clientIds, tenantId),
+    listClientNames(clientIds, tenantId),
+  ]);
+  if (allowedDocs.size === 0) return new Map();
 
   const { data, error } = await ragClient()
     .from('chunks')
     .select(CHUNK_HEADING_COLUMNS)
     .eq('tenant_id', tenantId)
-    .in('id', [...chunkIds]);
+    .in('id', [...chunkIds])
+    // THE SCOPE, applied as an intersection with the ids the scope admits. A chunk whose
+    // document belongs to a client outside the scope simply has no entry in the returned
+    // map — the caller sees an absence, never another client's heading.
+    .in('document_id', [...allowedDocs.keys()]);
 
   if (error) {
     console.error('[DATABASE] listChunkHeadingPaths', error);
     throw new RagError('DATABASE', 'Could not load the chunk headings.', error);
   }
 
-  return new Map((data ?? []).map((r) => [r.id, r.heading_path]));
+  const out = new Map<string, ChunkHeadingInfo>();
+  for (const r of data ?? []) {
+    const clientId = allowedDocs.get(r.document_id);
+    // Unreachable via the `.in()` above; kept because an entry without an owning client
+    // would have to invent a name, and inventing one is how a chip ends up labelled with
+    // a client that does not own the passage under it.
+    if (!clientId) continue;
+    out.set(r.id, {
+      headingPath: r.heading_path,
+      clientId,
+      clientName: clientNames.get(clientId) ?? '',
+    });
+  }
+  return out;
 }

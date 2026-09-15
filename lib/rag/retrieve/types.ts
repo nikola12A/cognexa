@@ -18,8 +18,21 @@ export type RetrievedChunk = {
   chunkIndex: number;
   content: string;
   /** D-10. NOT returned by the retrieval function; joined in from a second
-   *  tenant-filtered read. */
+   *  tenant- and client-scoped read. */
   headingPath: string | null;
+  /**
+   * SCOPE-13. The client that owns this chunk's document, and that client's display name.
+   *
+   * Non-optional: `documents.client_id` is `NOT NULL` since 0004, so every retrieved chunk
+   * has an owning client and a row that cannot name one is dropped rather than rendered.
+   *
+   * Both arrive from the SAME scoped second read that supplies `headingPath`, deliberately
+   * rather than from a widened `RETURNS TABLE` — the D-10 precedent. The cost is that the
+   * displayed name comes from a different query than the predicate that admitted the
+   * chunk; `lib/rag/store/chunks.ts` states that trade-off where it is made.
+   */
+  clientId: string;
+  clientName: string;
   pageFrom: number | null;
   pageTo: number | null;
   /**

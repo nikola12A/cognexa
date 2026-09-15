@@ -162,29 +162,54 @@ export async function searchChunks(opts: SearchOptions): Promise<SearchResult> {
   // The SAME tenantId the RPC was given, never re-resolved: re-resolving would read
   // the ambient tenant while the search read the explicit one, and the join would
   // silently return no heading for every row.
+  // The SAME clientScope as well, for exactly the same reason: re-deriving it would read
+  // one scope while the search read another, and a second read that admits fewer documents
+  // than the first returns no heading — and now no owning client — for every row.
   const headings = await listChunkHeadingPaths(
     rows.map((r) => r.chunk_id),
+    scope,
     tenantId,
   );
 
-  const results: RetrievedChunk[] = rows.map((r) => ({
-    chunkId: r.chunk_id,
-    documentId: r.document_id,
-    documentTitle: r.document_title,
-    chunkIndex: r.chunk_index,
-    content: r.content,
-    headingPath: headings.get(r.chunk_id) ?? null,
-    // Typed non-null by typegen, but the columns ARE nullable (DOCX/TXT/MD have no
-    // pages, and a row only one arm returned has no rank or score from the other) —
-    // typegen cannot infer nullability of RETURNS TABLE columns.
-    pageFrom: r.page_from as number | null,
-    pageTo: r.page_to as number | null,
-    similarity: r.similarity as number | null,
-    lexicalRank: r.lexical_rank as number | null,
-    lexicalScore: r.lexical_score as number | null,
-    semanticRank: r.semantic_rank as number | null,
-    fusedScore: r.fused_score,
-  }));
+  // A row the RPC admitted but the second read did not is SCOPE DRIFT between two reads of
+  // the same id set, and it is dropped rather than rendered. Fail closed: the alternative
+  // is displaying a passage whose owning client could not be confirmed, in the one phase
+  // whose entire purpose is that no such passage reaches a customer. Loud, because at a
+  // steady corpus this should never fire.
+  const undersupplied = rows.filter((r) => !headings.has(r.chunk_id));
+  if (undersupplied.length > 0) {
+    console.error('[SEARCH] scope drift — dropped', undersupplied.length, 'of', rows.length);
+  }
+
+  const results: RetrievedChunk[] = rows.flatMap((r) => {
+    const info = headings.get(r.chunk_id);
+    if (!info) return [];
+    return [
+      {
+        chunkId: r.chunk_id,
+        documentId: r.document_id,
+        documentTitle: r.document_title,
+        chunkIndex: r.chunk_index,
+        content: r.content,
+        headingPath: info.headingPath,
+        // SCOPE-13. From the SAME scoped read that admitted the chunk's document, not from a
+        // widened RETURNS TABLE — the D-10 precedent, which keeps the citation and sources
+        // components off this change's blast radius.
+        clientId: info.clientId,
+        clientName: info.clientName,
+        // Typed non-null by typegen, but the columns ARE nullable (DOCX/TXT/MD have no
+        // pages, and a row only one arm returned has no rank or score from the other) —
+        // typegen cannot infer nullability of RETURNS TABLE columns.
+        pageFrom: r.page_from as number | null,
+        pageTo: r.page_to as number | null,
+        similarity: r.similarity as number | null,
+        lexicalRank: r.lexical_rank as number | null,
+        lexicalScore: r.lexical_score as number | null,
+        semanticRank: r.semantic_rank as number | null,
+        fusedScore: r.fused_score,
+      },
+    ];
+  });
 
   // The similarity floor, applied HERE and no longer inside the SQL.
   //

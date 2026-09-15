@@ -107,6 +107,10 @@ export {
   listChunkHeadingPaths,
   findExistingContentHashes,
 } from './store/chunks';
+// SCOPE-06 / SCOPE-13. What the scoped second read returns per chunk.
+export type { ChunkHeadingInfo } from './store/chunks';
+export { listClientNames } from './store/clients';
+export { listDocumentIdsForClients } from './store/documents';
 export { processDocument } from './process';
 export type { ProcessResult } from './process';
 export { createSignedUpload, removeObject, downloadObject } from './store/storage';

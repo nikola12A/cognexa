@@ -45,7 +45,7 @@ export function deriveSharedClientId(tenantId: string): string {
     throw new Error(
       `deriveSharedClientId needs a tenant id, received ${JSON.stringify(tenantId)}. ` +
         'Resolve the tenant first — deriving a shared client from an absent tenant would ' +
-        "produce a well-formed uuid nothing in the database references.",
+        'produce a well-formed uuid nothing in the database references.',
     );
   }
   const hex = createHash('md5').update(`${tenantId}:shared`).digest('hex');
