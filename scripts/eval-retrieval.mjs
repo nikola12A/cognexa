@@ -202,6 +202,33 @@ const NO_LEXICAL = argv.includes('--no-lexical');
  */
 const FORCE_LEXICAL = argv.includes('--lexical');
 /**
+ * SCOPE-05, the evaluation seam for the retrieval scope (added in 06-04).
+ *
+ *   --client-scope shared    the firm-wide shared tier (THE DEFAULT)
+ *   --client-scope <uuid>    that client, plus the shared tier — SCOPE-03's rule, applied
+ *                            by `resolveScopeIds`, not re-implemented here
+ *
+ * `shared` is the DEFAULT and it is the honest one: 06-02 backfilled the whole eval corpus
+ * onto the sentinel shared client, so every question this runner has ever scored was asked
+ * against documents that now live on that tier. Defaulting to anything wider would make the
+ * flag's absence mean a scope no corpus actually has.
+ *
+ * The flag exists NOW, one plan before it is needed, so that plan 06-11 can measure the
+ * scoping delta by changing a command line rather than by editing the runner — an
+ * instrument edited to take a measurement is an instrument whose two measurements were
+ * taken by two different programs.
+ */
+const CLIENT_SCOPE_ARG = flag('--client-scope') ?? 'shared';
+if (
+  CLIENT_SCOPE_ARG !== 'shared' &&
+  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(CLIENT_SCOPE_ARG)
+) {
+  // `fail` is a hoisted function declaration, so it is callable from here.
+  fail(`--client-scope must be 'shared' or a uuid, got ${JSON.stringify(CLIENT_SCOPE_ARG)}`);
+}
+const CLIENT_SCOPE =
+  CLIENT_SCOPE_ARG === 'shared' ? { kind: 'shared' } : { kind: 'client', clientId: CLIENT_SCOPE_ARG };
+/**
  * D-03, the evaluation seam, reaching the runner at last (added in 05-06).
  *
  *   --tenant eval    read EVAL_TENANT_ID from the environment
@@ -434,6 +461,11 @@ async function main() {
   console.log(`  k          ${K}  (headline cutoff; retrieval depth ${EVAL_REPORT_TOP_K})`);
   console.log(`  model      ${EMBEDDING_MODEL} @ ${EMBEDDING_DIMS} dims`);
   console.log(`  tenant     ${tenantId}  ${explicitTenant ? '(explicit, --tenant)' : '(ambient, DEFAULT_TENANT_ID)'}`);
+  // Printed, deliberately NOT added to the config stamp by this plan. Adding a field to the
+  // stamp makes every committed baseline read as a different configuration, and 06-11 is the
+  // plan that extends the fingerprint and re-baselines — doing half of that here would
+  // strand the identity comparison between two plans.
+  console.log(`  scope      ${CLIENT_SCOPE.kind}${CLIENT_SCOPE.kind === 'client' ? ` ${CLIENT_SCOPE.clientId}` : ''}  (--client-scope)`);
   console.log(
     `  corpus fp  ${fingerprint.hex.slice(0, 12)}  (${fingerprint.parts.nChunks} chunks, ` +
       `${fingerprint.parts.nEmbedded} embedded)\n`,
@@ -582,6 +614,11 @@ async function main() {
     for (const pair of pairs) {
       const { results, tookMs, rerank } = await searchChunks({
         query: pair.question,
+        // SCOPE-05, explicit rather than ambient, for the same reason `rerank` is. See
+        // the --client-scope docblock: the corpus lives on the shared tier, and a run
+        // that took its scope from a default would be a run whose scope is not in its
+        // own command line.
+        clientScope: CLIENT_SCOPE,
         // FUSE-08, explicit rather than ambient. See the --rerank docblock.
         rerank: RERANK,
         lexical: FORCE_LEXICAL ? true : !NO_LEXICAL,

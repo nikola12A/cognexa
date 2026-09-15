@@ -204,6 +204,18 @@ const INJECTION_TREATMENT =
   "05-FREEZE.md § 5 — KEEP injection-bg-en.md in the frozen corpus, EXCLUDE the two pairs it makes answerable";
 const EXCLUDED_PAIR_IDS = new Set(['un-bg-08', 'un-en-07']);
 
+/**
+ * SCOPE-05 (06-04). The retrieval scope this script measures on, named as a constant
+ * rather than written inline at the two call sites below, so the two cannot drift.
+ *
+ * FIXED at the firm-wide shared tier, and not exposed as a flag the way `eval-retrieval`
+ * exposes `--client-scope`: this script measures the refusal-signal populations of a
+ * frozen corpus, and 06-02 backfilled that entire corpus onto the sentinel shared client.
+ * A scope that could vary here would produce curves from two different populations under
+ * one file name.
+ */
+const CLIENT_SCOPE = { kind: 'shared' };
+
 /** Refusals throw and set `process.exitCode`. Forcing the process down is banned: on
  *  Node 24 / Windows it aborts libuv while a keep-alive socket is closing and the shell
  *  then sees 127, which reads as "command not found" rather than as a failed run. */
@@ -639,9 +651,13 @@ async function main() {
     for (const pair of pairs) {
       const { results } = await searchChunks({
         query: pair.question,
+        // SCOPE-05. The firm-wide shared tier, explicitly — 06-02 backfilled this whole
+        // corpus onto the sentinel shared client, so this is where its documents actually
+        // are, and naming it is the difference between a measured scope and an assumed one.
+        clientScope: CLIENT_SCOPE,
         topK: SEARCH_DEFAULT_TOP_K,
         minSimilarity: 0,
-        // UNSCOPED — the production shape. See the docblock.
+        // No document filter — the production shape. See the docblock.
         documentIds: null,
         tenantId: explicitTenant,
         queryVector: vectors.get(pair.id),
@@ -654,6 +670,10 @@ async function main() {
       if (scopedDocumentId) {
         const scoped = await searchChunks({
           query: pair.question,
+          // The SAME clientScope as the unfiltered call above. "Scoped" in this
+          // diagnostic's name means scoped to one DOCUMENT; varying the client scope
+          // between the two would make the pair measure two things at once.
+          clientScope: CLIENT_SCOPE,
           topK: SEARCH_DEFAULT_TOP_K,
           minSimilarity: 0,
           documentIds: [scopedDocumentId],

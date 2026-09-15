@@ -309,6 +309,53 @@ export async function markFailed(id: string, message: string): Promise<void> {
   }
 }
 
+/**
+ * SCOPE-06. The document ids a client scope admits, with the owning client on each.
+ *
+ * It lives HERE, not beside its only caller, because of this file's first rule: every read
+ * and write of `documents` lives in one file, so the tenant filter cannot be forgotten at a
+ * call site. `lib/rag/store/chunks.ts` composes this with its own scoped chunk read; the
+ * alternative — a PostgREST `documents!inner(...)` embed from inside the chunks read —
+ * would have put a second reader of this table in another file and nested the generated
+ * row type, which the single-unbroken-string-literal rule makes awkward to name.
+ *
+ * `clientIds` comes from `resolveScopeIds`, which never returns an empty array, so the
+ * emptiness guard below is a defence against a future caller rather than a live branch.
+ */
+// Single unbroken literal — the same rule as the two column lists at the top of this file.
+// prettier-ignore
+const DOCUMENT_SCOPE_COLUMNS = 'id, client_id';
+
+export async function listDocumentIdsForClients(
+  clientIds: readonly string[],
+  /** D-03 evaluation seam. `searchChunks` forwards the tenant it actually queried. */
+  explicitTenantId?: string,
+): Promise<Map<string, string>> {
+  if (clientIds.length === 0) return new Map();
+  const tenantId = await resolveTenantId(explicitTenantId);
+
+  const { data, error } = await ragClient()
+    .from('documents')
+    .select(DOCUMENT_SCOPE_COLUMNS)
+    .eq('tenant_id', tenantId)
+    .in('client_id', [...clientIds]);
+
+  if (error) {
+    console.error('[DATABASE] listDocumentIdsForClients', error);
+    throw new RagError('DATABASE', 'Could not resolve the documents for this client.', error);
+  }
+
+  // `client_id` is NOT NULL since 0004's backfill, so the filter below removes nothing
+  // today. It exists because typegen cannot express that to the map's value type, and a
+  // null slipping into it would surface as a document with no owner rather than as a
+  // type error.
+  return new Map(
+    (data ?? [])
+      .filter((r): r is { id: string; client_id: string } => r.client_id !== null)
+      .map((r) => [r.id, r.client_id]),
+  );
+}
+
 /** Deletes the row only. `chunks` cascade; the Storage object does NOT — see storage.ts. */
 export async function deleteDocumentRow(
   id: string,

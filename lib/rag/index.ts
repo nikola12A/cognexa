@@ -107,6 +107,10 @@ export {
   listChunkHeadingPaths,
   findExistingContentHashes,
 } from './store/chunks';
+// SCOPE-06 / SCOPE-13. What the scoped second read returns per chunk.
+export type { ChunkHeadingInfo } from './store/chunks';
+export { listClientNames } from './store/clients';
+export { listDocumentIdsForClients } from './store/documents';
 export { processDocument } from './process';
 export type { ProcessResult } from './process';
 export { createSignedUpload, removeObject, downloadObject } from './store/storage';
@@ -119,6 +123,12 @@ export { embedQuery } from './embed/query';
 // `searchChunks` owns the ONLY vector-search RPC call site in the repository.
 export { searchChunks } from './retrieve';
 export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/types';
+// SCOPE-05 (Phase 6). The REQUIRED retrieval scope and its pure resolver. `./retrieve/scope`
+// carries no runtime import of anything server-guarded, so a client component still imports
+// the type from there directly rather than through this barrel — the same rule that applies
+// to '@/lib/rag/config' and '@/lib/rag/citations'.
+export type { ClientScope } from './retrieve/scope';
+export { resolveScopeIds, deriveSharedClientId } from './retrieve/scope';
 // REFUSE-02 (Phase 5). The refusal decision, pure and unit-tested. Re-exported here for
 // the chat route's convenience only — `./retrieve/relevance` has no runtime import at
 // all and stays importable directly by anything that must not pull this barrel's

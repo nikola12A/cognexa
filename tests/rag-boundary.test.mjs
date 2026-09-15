@@ -18,9 +18,10 @@ import { fileURLToPath } from 'node:url';
  * cheapest defence available today is that both paths are countable, and this file counts
  * them.
  *
- * FIVE SURFACES ARE TRACKED — the RPC call, the RPC name, the SUPERSEDED RPC name, the direct
- * chunks read, and a hosted reranker. The split between the first two is the load-bearing design
- * decision in this file — read the note above RPC_MENTION_PATTERN before changing it.
+ * SIX SURFACES ARE TRACKED — the RPC call, the RPC name, the SUPERSEDED RPC name, the direct
+ * chunks read, a hosted reranker, and (since 06-04) an OPTIONAL declaration of the retrieval
+ * scope. The split between the first two is the load-bearing design decision in this file —
+ * read the note above RPC_MENTION_PATTERN before changing it.
  *
  * SCOPE NOTE FOR FUTURE READERS — do not "fix" this. The three walked roots are lib/, app/
  * and components/. This file lives outside all three, so the patterns written below cannot
@@ -185,6 +186,38 @@ const ALLOWED_RERANK_PREFIXES = ['lib/rag/rerank/', 'lib/rag/config.ts'];
 /** The file that MUST match, so the assertion below cannot pass over an empty set. */
 const RERANK_ANTI_VACUITY_PATH = 'lib/rag/rerank/index.ts';
 
+/**
+ * SURFACE 6 — SCOPE-05. No source file under lib/, app/ or components/ may declare the
+ * retrieval scope as an optional field.
+ *
+ * The requirement's whole content is that a call site which leaves the scope off fails to
+ * compile. An optional declaration ANYWHERE silently deletes that guarantee — `tsc` stops
+ * complaining, the runtime guard inside `searchChunks` is the only thing left, and nothing
+ * else in this suite would notice. There is no allow-list and there must never be one: an
+ * optional form of this field has no legitimate use, which is exactly what distinguishes
+ * it from the RPC NAME on surface 2.
+ *
+ * WHAT IT DELIBERATELY DOES NOT MATCH. `clientScope?.kind` and similar optional-chaining
+ * reads are not declarations and are fine; the pattern requires the `?` to be immediately
+ * followed by a `:`, which only a type annotation produces.
+ */
+const SCOPE_OPTIONAL_PATTERN = /clientId\?:|clientScope\?:/;
+
+/**
+ * ANTI-VACUITY for surface 6, following SURFACE 4's `RERANK_ANTI_VACUITY_PATH` model but
+ * built differently out of necessity: surface 6 asserts ZERO occurrences, so there is no
+ * file that may match and therefore no path to point at. A known-bad STRING is the
+ * equivalent — it proves the regex matches what it claims to before the emptiness of the
+ * real walk is believed, so a typo in the pattern cannot make this surface pass by
+ * matching nothing anywhere.
+ */
+const SCOPE_OPTIONAL_FIXTURES = ['  clientId?: string;', '  clientScope?: ClientScope;'];
+const SCOPE_REQUIRED_FIXTURES = [
+  '  clientScope: ClientScope;',
+  '  clientId: string;',
+  'const id = scope?.clientId;',
+];
+
 function collectSourceFiles(dir, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -215,6 +248,7 @@ const RPC_MENTIONS = referencingPaths(RPC_MENTION_PATTERN);
 const SUPERSEDED_MENTIONS = referencingPaths(SUPERSEDED_RPC_PATTERN);
 const CHUNKS_MATCHES = referencingPaths(CHUNKS_READ_PATTERN);
 const RERANK_MATCHES = referencingPaths(RERANK_PATTERN);
+const SCOPE_OPTIONAL_MATCHES = referencingPaths(SCOPE_OPTIONAL_PATTERN);
 
 test('the walk actually reads source files (the assertions below are not vacuous)', () => {
   const scanned = walkedFiles();
@@ -357,4 +391,38 @@ test('lib/rag/rerank/index.ts IS in the reranker set (the reranker half is not v
       (RERANK_MATCHES.join(', ') || '(nothing)') +
       '. Do not delete this assertion to make a run green.',
   );
+});
+
+test('the retrieval scope is declared optional in ZERO files under lib/, app/ and components/', () => {
+  assert.deepEqual(
+    SCOPE_OPTIONAL_MATCHES,
+    [],
+    `these files declare the retrieval scope as an OPTIONAL field: ` +
+      `${SCOPE_OPTIONAL_MATCHES.join(', ')}. SCOPE-05's entire content is that a call site ` +
+      'leaving the scope off fails to compile, and one optional declaration deletes that for ' +
+      'every call site downstream of it — silently, because nothing about a search with no ' +
+      'scope looks different until another client\'s document appears in an answer. Make the ' +
+      'field required and construct the union at the call site. Do not add an allow-list: ' +
+      'unlike the RPC name on surface 2, an optional form of this field has no legitimate use.',
+  );
+
+  // ANTI-VACUITY. A zero-occurrence assertion passes just as happily over a regex that
+  // matches nothing at all, which is what a typo in the pattern produces. SURFACE 4 solves
+  // this by naming a file that MUST match; this surface has no such file by construction,
+  // so the pattern is exercised against known-bad and known-good strings instead.
+  for (const bad of SCOPE_OPTIONAL_FIXTURES) {
+    assert.ok(
+      SCOPE_OPTIONAL_PATTERN.test(bad),
+      `SCOPE_OPTIONAL_PATTERN no longer matches ${JSON.stringify(bad)}, so the assertion ` +
+        'above is passing over a pattern that sees nothing. Fix the pattern, never the fixture.',
+    );
+  }
+  for (const good of SCOPE_REQUIRED_FIXTURES) {
+    assert.ok(
+      !SCOPE_OPTIONAL_PATTERN.test(good),
+      `SCOPE_OPTIONAL_PATTERN matches ${JSON.stringify(good)}, which is a REQUIRED ` +
+        'declaration or an optional-chaining read, not an optional declaration. A pattern ' +
+        'this broad would fail the suite for doing the right thing.',
+    );
+  }
 });
