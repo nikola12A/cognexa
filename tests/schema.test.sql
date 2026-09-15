@@ -32,57 +32,95 @@ do $$ begin
   then raise exception 'HNSW cosine index chunks_embedding_hnsw_idx not built'; end if;
 end $$;
 
--- FUSE-07: EXACTLY ONE retrieval function exists, and it is the fused one.
+-- SCOPE-04: EXACTLY ONE retrieval function exists, and it is the scoped one.
 --
 -- This is strictly stronger than the "exactly one match_chunks" form it replaces.
--- 0003 RENAMED rather than replaced in place, so the assertion can now demand that
--- the superseded name is absent entirely: a re-added overload would restore the old
--- name, and a count taken over that name alone would still pass. Counting BOTH names
--- is what makes the unscoped-overload hole unreachable rather than merely unused.
+-- Each rename REPLACED rather than overloaded, so the assertion can demand that
+-- every superseded name is absent entirely: a re-added overload would restore an
+-- old name, and a count taken over that name alone would still pass. Counting ALL
+-- retired names is what makes the unscoped-overload hole unreachable rather than
+-- merely unused — `search_chunks_hybrid` took no client scope at all, so a
+-- resurrected copy of it would be exactly as unscoped as a resurrected match_chunks.
 do $$
-declare n_old integer; n_new integer;
+declare n_match_chunks integer; n_hybrid integer; n_new integer;
 begin
-  select count(*) into n_old from pg_proc
+  select count(*) into n_match_chunks from pg_proc
    where proname='match_chunks' and pronamespace='public'::regnamespace;
-  select count(*) into n_new from pg_proc
+  select count(*) into n_hybrid from pg_proc
    where proname='search_chunks_hybrid' and pronamespace='public'::regnamespace;
-  if n_old <> 0 then
-    raise exception 'FUSE-07 violated: public.match_chunks still exists (% overload(s)). It takes no query terms and applies no fusion, so any caller reaching it silently gets pure vector search — and, from Phase 6, an unscoped one', n_old;
+  select count(*) into n_new from pg_proc
+   where proname='search_chunks_scoped' and pronamespace='public'::regnamespace;
+  if n_match_chunks <> 0 then
+    raise exception 'SCOPE-04 violated: public.match_chunks still exists (% overload(s)). It takes no query terms and applies no fusion, so any caller reaching it silently gets pure vector search — and, from Phase 6, an unscoped one', n_match_chunks;
+  end if;
+  if n_hybrid <> 0 then
+    raise exception 'SCOPE-04 violated: public.search_chunks_hybrid still exists (% overload(s)). It takes no client scope at all, so any caller reaching it silently searches every client', n_hybrid;
   end if;
   if n_new <> 1 then
-    raise exception 'FUSE-07 violated: expected exactly one public.search_chunks_hybrid, found %', n_new;
+    raise exception 'SCOPE-04 violated: expected exactly one public.search_chunks_scoped, found %', n_new;
   end if;
 end $$;
 
--- FOUND-04: the retrieval function is SECURITY INVOKER with a defaultless uuid first parameter
+-- FOUND-04 / SCOPE-04: the retrieval function is SECURITY INVOKER with a defaultless
+-- uuid first parameter, and the client scope (4th parameter) is ALSO defaultless.
 do $$
 declare p pg_proc%rowtype;
 begin
-  select * into p from pg_proc where proname='search_chunks_hybrid'
+  select * into p from pg_proc where proname='search_chunks_scoped'
     and pronamespace='public'::regnamespace;
-  if p is null then raise exception 'search_chunks_hybrid does not exist'; end if;
-  if p.prosecdef then raise exception 'FOUND-04 violated: search_chunks_hybrid is SECURITY DEFINER'; end if;
+  if p is null then raise exception 'search_chunks_scoped does not exist'; end if;
+  if p.prosecdef then raise exception 'FOUND-04 violated: search_chunks_scoped is SECURITY DEFINER'; end if;
   if p.pronargdefaults <> 5 then
-    raise exception 'FOUND-04 violated: expected 5 defaulted params (3 required), found % defaults', p.pronargdefaults;
+    raise exception 'FOUND-04 violated: expected 5 defaulted params (4 required), found % defaults', p.pronargdefaults;
   end if;
   if (select typname from pg_type where oid = p.proargtypes[0]) <> 'uuid' then
-    raise exception 'FOUND-04 violated: first parameter of search_chunks_hybrid is not uuid';
+    raise exception 'FOUND-04 violated: first parameter of search_chunks_scoped is not uuid';
+  end if;
+  -- SCOPE-05, mechanised: p_client_ids is the 4th parameter (index 3) and must be
+  -- uuid[] with no default. `pronargs - pronargdefaults` is the last DEFAULTLESS
+  -- ordinal position, so the 4th parameter is defaultless iff that count is >= 4.
+  if (p.pronargs - p.pronargdefaults) < 4 then
+    raise exception 'SCOPE-05 violated: p_client_ids (4th parameter) has a default — an omitted client scope must be a hard error, not an implicit "everything"';
+  end if;
+  if (select typname from pg_type where oid = p.proargtypes[3]) <> '_uuid' then
+    raise exception 'SCOPE-04 violated: 4th parameter of search_chunks_scoped is not uuid[]';
   end if;
   if not (p.proconfig::text like '%search_path=public, extensions%') then
-    raise exception 'search_chunks_hybrid search_path must be "public, extensions"';
+    raise exception 'search_chunks_scoped search_path must be "public, extensions"';
   end if;
   if not (p.proconfig::text like '%hnsw.ef_search=100%') then
-    raise exception 'hnsw.ef_search must be pinned to 100 on search_chunks_hybrid';
+    raise exception 'hnsw.ef_search must be pinned to 100 on search_chunks_scoped';
+  end if;
+  -- SCOPE-14, mechanised: 06-PROBE.md measured hnsw.iterative_scan=strict_order as
+  -- required — unset, the vector arm silently returns a fraction of its declared
+  -- depth once a client predicate is in play (15 of 60 rows at 12% selectivity).
+  if not (p.proconfig::text like '%hnsw.iterative_scan=strict_order%') then
+    raise exception 'hnsw.iterative_scan must be pinned to strict_order on search_chunks_scoped (06-PROBE.md DECISION)';
   end if;
 end $$;
 
 -- calling without a tenant id must ERROR, not return everything
 do $$ begin
   begin
-    perform public.search_chunks_hybrid(
+    perform public.search_chunks_scoped(
+      p_query_embedding := array_fill(0::real, array[1536])::extensions.vector(1536),
+      p_query_terms := array[]::text[],
+      p_client_ids := array[]::uuid[]);
+    raise exception 'search_chunks_scoped accepted a call with no p_tenant_id';
+  exception when undefined_function or invalid_parameter_value then
+    null;  -- expected
+  end;
+end $$;
+
+-- calling without a client scope must ALSO error — SCOPE-05's compile-time guarantee
+-- has no SQL-layer equivalent, so this is the runtime half of the same contract.
+do $$ begin
+  begin
+    perform public.search_chunks_scoped(
+      p_tenant_id := '00000000-0000-0000-0000-000000000001',
       p_query_embedding := array_fill(0::real, array[1536])::extensions.vector(1536),
       p_query_terms := array[]::text[]);
-    raise exception 'search_chunks_hybrid accepted a call with no p_tenant_id';
+    raise exception 'search_chunks_scoped accepted a call with no p_client_ids';
   exception when undefined_function or invalid_parameter_value then
     null;  -- expected
   end;
@@ -327,7 +365,7 @@ select
     where schemaname='public' and indexname='chunks_content_norm_trgm_idx') as trigram_index,
   (select string_agg(proname, ', ' order by proname) from pg_proc
     where pronamespace='public'::regnamespace
-      and proname in ('match_chunks','search_chunks_hybrid'))              as retrieval_function,
+      and proname in ('match_chunks','search_chunks_hybrid','search_chunks_scoped')) as retrieval_function,
   -- 0004. Same discipline: the run's OUTPUT names the scoping facts it just
   -- proved. `scripts/db-verify.mjs` REQUIRES these three keys to be present and
   -- non-null, so a stale copy of this file cannot pass by printing the 0002 row.
