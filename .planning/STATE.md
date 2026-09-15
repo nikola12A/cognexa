@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
-status: Executing Phase 06
-stopped_at: Completed 06-03-PLAN.md — search_chunks_scoped live with one allowed_docs CTE; next 06-04 (ClientScope required in TypeScript)
-last_updated: "2026-09-15T16:39:37.663Z"
+status: Ready to execute
+stopped_at: Completed 06-04-PLAN.md — ClientScope required in TypeScript, thrown on at runtime, second read scoped and carrying clientName; next 06-05 (scope required on the wire + tenant-ownership validation)
+last_updated: "2026-09-15T16:56:47.168Z"
 progress:
   total_phases: 2
   completed_phases: 1
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 4 of 11
+Plan: 5 of 11
 
 ## Performance Metrics
 
@@ -81,6 +81,7 @@ Plan: 4 of 11
 | Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument P13 | ~6h active / 2 days wall | 3 tasks | 52 files |
 | Phase 06 P01 | 55min | 3 tasks tasks | 3 files files |
 | Phase 06 P02 | 95min | 3 tasks | 12 files |
+| Phase 06 P04 | 75min | 3 tasks tasks | 13 files files |
 
 ## Accumulated Context
 
@@ -287,6 +288,10 @@ Recent decisions affecting current work:
 - [Phase 06]: p_client_ids is the 4th parameter, DEFAULTLESS, ahead of every defaulted parameter — an omitted scope is now a hard Postgres/TypeScript error at every call site, never an implicit "search everything". But renaming alone broke the ONE existing caller's compile (lib/rag/retrieve/index.ts): a PROVISIONAL inline lookup of every client id for the tenant now fills p_client_ids there, reproducing pre-scoping behaviour exactly. This is NOT SCOPE-04/05 being met — every search is still effectively unscoped until 06-04 replaces this lookup with a caller-supplied, required ClientScope. Do not read search_chunks_scoped being live as scoping being enforced yet
 - [Phase 06]: retrieval-verify.mjs's own test-tenant cleanup had a latent FK-cascade-ordering hazard, found while adapting it to Phase 6: documents.client_id has ON DELETE RESTRICT, so a single cascading `delete from tenants` can hit that restriction mid-cascade depending on Postgres's internal ordering between the clients-cascade and the documents-cascade. Cleanup now deletes documents, then clients, then the tenant, explicitly in that order — not a single statement
 - [Phase 06]: 06-03 spanned two sessions — a rate limit cut the first off after Task 1's migration was written and pushed live to the hosted database but before it was committed to git. The orchestrator verified the live database state directly (function present, old one absent, migration recorded in schema_migrations) before trusting and committing it, then a fresh session completed Tasks 2-3. No work was lost or silently redone
+- [Phase 06]: SCOPE-04/05 are now ENFORCED, not merely possible: 06-03's provisional all-clients-for-the-tenant lookup in lib/rag/retrieve/index.ts is DELETED and p_client_ids carries the caller's own ClientScope. Enforcement is three-layered because one layer cannot cover the call sites: tsc for the two .ts callers (verified — omitting clientScope yields TS2741), a throw as the FIRST statement of searchChunks for the three .mjs eval callers tsconfig never sees, and rag-boundary SURFACE 6 forbidding clientId?:/clientScope?: anywhere under lib/ app/ components/ with no allow-list, so neither of the first two can be disarmed by an optional re-declaration
+- [Phase 06]: deriveSharedClientId is a SYNCHRONOUS TypeScript mirror of 0004_clients.sql's md5(tenant||':shared') derivation, deliberately not the round trip 06-02 chose — the shared id is now needed on the hot path of every search, and the SQL function is immutable and reads no row. Both now exist with different jobs. The drift risk is retired by MEASUREMENT: the unit test derives the expected uuid from the migration's formula independently (and pins md5('') so it cannot be self-referential), and a live run against the hosted project had both sides return 5ff03914-cb3d-6107-a614-112f7247934c. Still unpinned: nothing would notice if a LATER migration changed the SQL side — one assertion in tests/schema.test.sql would close it, logged to deferred-items.md
+- [Phase 06]: SCOPE-06 and SCOPE-13 both closed inside listChunkHeadingPaths — the second, non-retrieval read now takes a REQUIRED clientScope, intersects its chunk ids with the document ids that scope admits, and returns headingPath + clientId + clientName, so RetrievedChunk gained two non-optional fields without widening the retrieval function's RETURNS TABLE (the D-10 precedent, which kept citations.ts, SourcesPanel and CitationChip off the blast radius). The honest cost, stated in the docblock: the client name a chip shows comes from a DIFFERENT query than the predicate that admitted the chunk — 06-09's assertion 5 is what keeps them agreeing. A retrieved row the scoped read cannot confirm ownership for is DROPPED and logged, never rendered
+- [Phase 06]: clientScope is optional ON THE WIRE for exactly one plan, and this is a deliberate interim rather than a missed requirement. Both routes parse a zod discriminated union and always prefer the request's own value; the nullish-coalescing fallback to the shared tier exists because nothing sends the field until 06-08's picker and making it required now would 400 every chat and search request for the rest of the phase. It is behaviour-identical today — 06-02 backfilled every document onto the shared sentinel and no tenant has a second client. 06-05 deletes the fallback and adds the tenant-ownership check on clientId; both routes name it in a comment. THIRTEENTH occurrence of prescribed-prose-defeats-its-own-grep also hit here: scope.ts's docblock named the retrieval function literally and tripped SURFACE 2. Reworded, allow-list NOT widened
 
 ### Pending Todos
 
@@ -340,6 +345,7 @@ None yet.
 - OPEN VERIFICATION (05-11 checkpoint answer (b), second half): on /search, does a row displaying 'близост —' survive when the Минимална близост slider is raised above 0, rather than being silently filtered out? The label re-render WAS confirmed; the filtering half was not tested. Correct by code reading (lib/rag/retrieve/index.ts:136 exempts null similarity) but not observed. 05-13 must close it first — /search is the instrument its tuning loop is watched through. See deferred-items.md.
 - ~~RESOLVED 2026-09-03 (routed around, not fixed — see the entry below)~~ 05-13 FUSE-08 BLOCKED on an AI Gateway credential: VERCEL_OIDC_TOKEN in .env.local expired 2026-08-10 (24 days stale), AI_GATEWAY_API_KEY absent, Vercel CLI not logged in on this machine — verified by one live rerank() call returning 401 GatewayAuthenticationError. m = 1 of 5. Second, independent blocker: the mandatory fresh chat:ttft on a DEPLOYED URL cannot be run — the deployment runs pre-05-10 code against the dropped match_chunks and pushing is forbidden by the 2026-09-01 decision.
 - ~~RESOLVED 2026-09-03 — the Vercel AI Gateway was ABANDONED as the transport, not unblocked. A free Cohere trial key reaches `rerank-v3.5` directly (05-SEARCH-SPACE.md AMENDMENT A-1, dated). Gate run 2 is spent: 30/40, b=10, c=3, p=0.0923; m = 2 of 5. `lib/rag/rerank/` EXISTS and is off by default. TWO OBLIGATIONS SURVIVE AND ARE NOT RESOLVED: the trial key forbids production use, so D-12's shipping half is OWED AND UNMET; and the deployed TTFT/refusal re-assertion is still impossible while the no-push decision stands — both recorded in deferred-items.md.~~ 05-13 FUSE-08 STILL BLOCKED after the key was supplied — the gate MOVED from 401 to 403. AI_GATEWAY_API_KEY authenticates correctly; the Vercel AI Gateway account has no credit card on file and refuses to serve ('add a card and unlock your free credits'). Reproduced on two consecutive calls. No @ai-sdk/cohere and no COHERE key, so there is no route around the Gateway inside the declared stack. m stays 1 of 5; lib/rag/rerank/ still does not exist.
+- OPEN 2026-09-15 — client-isolation is TRUE BY CONSTRUCTION but has NEVER BEEN MEASURED. 06-04 made the scope required and enforced end to end, and a live probe confirmed the shared arm resolves to 1 id and the client arm to 2, with client names rendering from the scoped second read. But no tenant has a second client yet, so the claim that a chunk owned by client B is absent under a scope of client A rests on reading one SQL predicate and one id-set intersection, not on running them against two clients. 06-09's isolation test is the evidence this whole phase rests on; do not read SCOPE-05 complete as isolation proven
 
 ### Quick Tasks Completed
 
@@ -354,8 +360,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-15T16:09:25.841Z
-Stopped at: Completed 06-02-PLAN.md — clients table live and proven inert; next 06-03 (scoped retrieval)
+Last session: 2026-09-15T16:56:47.163Z
+Stopped at: Completed 06-04-PLAN.md — ClientScope required in TypeScript, thrown on at runtime, second read scoped and carrying clientName; next 06-05 (scope required on the wire + tenant-ownership validation)
 (`767ab0d`), `05-RESULTS.md` written and verified, REQUIREMENTS/ROADMAP/STATE updated to reflect
 the measured outcome. Next: Phase 6 (Per-Client Document Scoping) — **no plans exist yet**; the
 next step for this milestone is `/gsd:plan-phase 6`, not `/gsd:execute-phase`.

@@ -132,7 +132,7 @@ Plans:
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | v1.0 | 6/6 | Complete — gate failed, accepted | 2026-08-20 |
 | 4. RAG Chat, Citations & the Refusal Gate | v1.0 | 11/11 | Complete — gate passed | 2026-08-24 |
 | 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 15/15 | Complete — gate failed, accepted | 2026-09-14 |
-| 6. Per-Client Document Scoping | v1.1 | 0/11 | Planned | - |
+| 6. Per-Client Document Scoping | v1.1 | 4/11 | In Progress | - |
 
 ---
 *Roadmap created: 2026-08-07 · v1.0 archived 2026-08-24 · v1.1 phases added 2026-08-26*

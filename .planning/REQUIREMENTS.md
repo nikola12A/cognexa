@@ -75,9 +75,10 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
 - [ ] **SCOPE-01**: A user can create and rename a client
 - [ ] **SCOPE-02**: A document is assigned to a client at upload, and can be reassigned afterwards
 - [ ] **SCOPE-03**: Firm-wide documents are presented everywhere as a **named** scope ("Общи документи на кантората"), including as its own row in the picker — never as an empty field or an unlabelled absence
-- [ ] **SCOPE-04**: The client filter is enforced **inside the retrieval SQL function**, not at a call site
-- [ ] **SCOPE-05**: The scope is a required argument in TypeScript, not an optional field — a call site that omits it must fail to compile rather than silently retrieve everything
-- [ ] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
+- [x] **SCOPE-04**: The client filter is enforced **inside the retrieval SQL function**, not at a call site
+  > **Closed by 06-04, not by 06-03.** 06-03 put the predicate inside `search_chunks_scoped`'s one `allowed_docs` CTE, but its only caller filled `p_client_ids` with every client id the tenant had — so the filter existed and admitted everything. 06-04 deleted that provisional lookup; the ids now come from the caller's `ClientScope` through one pure resolver, and the filtering still happens only in SQL. **What is still unmeasured:** no tenant has a second client yet, so isolation between two clients is true by construction and not by observation — 06-09 owns that.
+- [x] **SCOPE-05**: The scope is a required argument in TypeScript, not an optional field — a call site that omits it must fail to compile rather than silently retrieve everything
+- [x] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
 - [ ] **SCOPE-07**: A cross-client isolation test proves a question scoped to client A cannot retrieve client B's chunk, run against the **deployed** URL, and proves the *filter* excluded it rather than the ranking
 - [ ] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
 - [ ] **SCOPE-09**: The documents list can be filtered by client and shows a visible shared bucket
@@ -85,6 +86,7 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
 - [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
 - [ ] **SCOPE-12**: Refusal copy names the scope that was searched
 - [ ] **SCOPE-13**: Citation chips carry the client name
+  > **Left PENDING by 06-04 despite being in that plan's `requirements` frontmatter, deliberately.** The DATA now exists and travels: `listChunkHeadingPaths` reads the name in the same scoped query that admits the chunk, and `RetrievedChunk.clientName` is non-optional — verified live (`client=Общи документи на кантората` on all three results of a Bulgarian question). But no chip renders it; `CitationChip.tsx` is untouched. **06-08 owns the render and is where this closes.** Eleventh instance of this project's primitives-then-observability precedent (EXT-04/CHUNK-01, EMB-01/EMB-03, CHAT-02/CHAT-04, SCOPE-01/03/10/15 after 06-02).
 - [x] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
 - [ ] **SCOPE-15**: The Phase 5 fixtures — **the frozen 40 AND the held-out 20** — are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move either number. **Explicit carried risk from Phase 5's close (`gate: fail — accept`, 05-RESULTS.md §4/§8): the frozen 40 scored 32/40=0.800 but the held-out 20 scored only 8/20=0.400, non-overlapping Wilson intervals — a measured overfitting gap, not noise. The honest current retrieval-quality baseline is 0.400, not 0.800; re-measuring only the frozen 40 here would repeat the same mistake.**
 
@@ -185,9 +187,9 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | EVAL-04 | 5 | 5.5 gate | Complete (05-13) |
 | EVAL-06 | 5 | 5.5 gate | Complete (05-13) |
 | SCOPE-14 | 6 | **6.1 — `explain (analyze, buffers)` probe before the migration shape is committed** | Complete |
-| SCOPE-04 | 6 | 6.2 enforcement | Pending |
-| SCOPE-05 | 6 | 6.2 enforcement | Pending |
-| SCOPE-06 | 6 | 6.2 enforcement — the read outside the retrieval function | Pending |
+| SCOPE-04 | 6 | 6.2 enforcement | Complete (06-04) |
+| SCOPE-05 | 6 | 6.2 enforcement | Complete (06-04) |
+| SCOPE-06 | 6 | 6.2 enforcement — the read outside the retrieval function | Complete (06-04) |
 | SCOPE-07 | 6 | 6.2 enforcement — against the deployed URL | Pending |
 | SCOPE-01 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-02 | 6 | 6.3 write path + UI | Pending |
@@ -197,7 +199,7 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | SCOPE-10 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-11 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-12 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-13 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-13 | 6 | 6.3 write path + UI | Pending — data lands 06-04, chip renders it in 06-08 |
 | SCOPE-15 | 6 | **6.4 — necessarily the last thing in the milestone** | Pending |
 
 **Coverage:**
