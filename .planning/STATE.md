@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Phase 6 context gathered
-last_updated: "2026-09-14T16:59:27.677Z"
+stopped_at: Completed 06-01-PLAN.md — SCOPE-14 probe measured, 06-PROBE.md committed with three DECISION lines
+last_updated: "2026-09-15T14:22:41.670Z"
 progress:
   total_phases: 2
   completed_phases: 1
-  total_plans: 15
+  total_plans: 26
   completed_plans: 15
 ---
 
@@ -19,59 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 
 **Core value:** A user uploads their company's documents and gets accurate, cited answers to questions about them — in Bulgarian and in English.
-**Current focus:** Phase 05 — hybrid-lexical-vector-retrieval-on-a-deterministic-instrument
+**Current focus:** Phase 06 — per-client-document-scoping
 
 ## Current Position
 
-Phase: 06 (per-client-document-scoping) — NOT STARTED, no plans written yet
-Phase 05 (hybrid-lexical-vector-retrieval-on-a-deterministic-instrument): **CLOSED 2026-09-14, 15/15
-plans, `gate: fail — accept`.** Full verdict, evidence and all five ROADMAP success-criteria
-sections: `05-RESULTS.md`. Do not re-derive Phase 5 facts from memory — read that file first.
-
-**The one-line version.** The frozen configuration (vector-only + `cohere/rerank-v3.5` top-20,
-frozen at `afde511205294cda31dc5b4891ccc222b60d1ca2`) scored **32/40 = 0.800** on the committed 40
-(b=10, c=1, McNemar p=0.0117, m=3 of 5) — a real pass on its own. The held-out set of 20 new,
-user-reworded, post-freeze Bulgarian questions — required by EVAL-03 to run exactly once and block
-the gate — scored **8/20 = 0.400**, Wilson 95% [0.219, 0.613], which does **not overlap** the frozen
-40's own [0.652, 0.895]. Per D-10 this is named **overfitting**, not noise, and the phase does not
-pass. `gate: fail — accept`, precedent held from Phase 3 (threshold not weakened retroactively).
-REFUSE-04 closed separately as **honestly unmet (D-16)** — all four candidate refusal signals scored
-AUC ≤ 0.50, no usable operating point — which is itself a declared passing outcome for that
-criterion. 32 of 34 Phase 5 requirements are Complete; `FUSE-09` is the one marked Not met.
-
-**What ships today, unchanged by this close.** The reranker was always measured on a Cohere
-**trial** key (forbids production use) — it was never going to ship from this phase regardless of
-the held-out result, pending a production key (D-12, still open). Nothing under `lib/rag/` or
-`supabase/migrations/` changed after the freeze commit, and nothing changes as a result of this
-verdict. The customer-visible retrieval path is whatever was live before the freeze.
-
-**What Phase 6 inherits, unresolved on purpose (05-RESULTS.md §9 is authoritative):**
-
-- `hnsw.iterative_scan` left unset through Phase 5 (no selective predicate to iterate around at
-  single-tenant scale). `pgvector` is confirmed `0.8.2`, so the setting exists; Phase 6's own
-  `explain (analyze, buffers)` probe (SCOPE-14) is what decides whether `relaxed_order` is needed
-  once client/document scoping becomes a real selective filter — not assumed either way here.
-
-- `listChunkHeadingPaths` (`lib/rag/store/chunks.ts`) is proven by Phase 5's boundary test to be the
-  **only** other read site of `chunks` outside the retrieval function — this is why SCOPE-06 is a
-  one-file change.
-
-- `SCOPE-15`: Phase 6 re-runs the Phase 5 fixtures — now including the held-out 20, not just the
-  frozen 40 — once scoping ships, because shared documents compete for the same top-k slots as a
-  client's own and can silently move either number.
-
-- The lexical arm is proven correct and complete (LEX-01…07, all Complete) but ships **disabled**
-  — its complementarity ceiling with vector search (0.625) never cleared the gate alone, so the
-  32/40 number is carried by vector search + the (unshipped) reranker, not by hybrid fusion. Anyone
-  revisiting hybrid retrieval later should read `05-LEXICAL-ARM.md` before assuming fusion is live.
-
-- Whether the trial-key reranker is worth a production key at all, given the held-out result, is now
-  an open question for whoever owns shipping — not settled by Phase 5.
-
-**Everything else about how Phase 5 got here** — the harness build, the lexical-arm measurement,
-the fusion/boundary-test work, the freeze, the held-out machinery — is preserved in the phase's own
-committed documents (`05-BASELINE.md` through `05-15-SUMMARY.md`) and is not repeated here; this
-section is a live pointer, not the archive.
+Phase: 06 (per-client-document-scoping) — EXECUTING
+Plan: 2 of 11
 
 ## Performance Metrics
 
@@ -126,6 +79,7 @@ section is a live pointer, not the archive.
 | Phase 05 P12 | 300 | 3 tasks | 18 files |
 | Phase 05 P11 | ~55min | 3 tasks | 6 files |
 | Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument P13 | ~6h active / 2 days wall | 3 tasks | 52 files |
+| Phase 06 P01 | 55min | 3 tasks tasks | 3 files files |
 
 ## Accumulated Context
 
@@ -320,6 +274,10 @@ Recent decisions affecting current work:
 - [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: the reranker is MEASURED, NOT SHIPPED. Cohere trial keys forbid production use, so isRerankEnabled() is false everywhere and D-12's shipping half is OWED AND UNMET. The customer receives 23/40 at the freeze commit, not 32/40. Deployed TTFT and refusal re-assertion also owed — every latency figure is LOCAL and labelled local.
 - [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-13: 05-10's fused 15/40 counts as m=1 (gate run 1, logged retroactively). The combined-40 comparison nobody had run gives b=0, c=8, p=0.0078 — the fusion regression is significant on the population the gate is scored on, where 05-10's per-fixture p values were not.
 - [Phase 05-hybrid-lexical-vector-retrieval-on-a-deterministic-instrument]: 05-15 PHASE CLOSED, gate: fail — accept. Frozen 40 32/40=0.800 (b=10,c=1,p=0.0117) passed on its own; the EVAL-03 held-out set of 20 post-freeze user-reworded questions scored 8/20=0.400, Wilson [0.219,0.613] non-overlapping with the frozen 40's [0.652,0.895]. Named D-10 overfitting, not noise. Threshold NOT weakened retroactively (Phase 3 precedent held). REFUSE-04 closed separately as honestly unmet (D-16) — all four candidate signals AUC<=0.50. Full verdict: 05-RESULTS.md.
+- [Phase 06]: SCOPE-14 MEASURED: shape = join. Under hnsw.iterative_scan strict_order the join shape and the denormalised shape BOTH return 60/60 of the vector arm's declared depth; with the GUC unset BOTH collapse to ~15/60 at 12% client selectivity. Denormalising buys nothing the GUC does not, so research/STACK.md's claim that a join predicate defeats iterative scan is NOT supported. The tie goes to join on reassignment atomicity — client_id lives on documents only, so Pitfall 6 does not come into force for 06-02
+- [Phase 06]: SCOPE-14 MEASURED: iterative_scan = strict_order, and Pitfall 2 is REAL and SILENT. At 12% client selectivity with the GUC unset the vector arm returns ~15 of its requested 60 candidates and nothing raises anywhere. strict_order restores 60/60; relaxed_order was not needed and was not claimed. 06-02 must pin it in the function SET clause preceded by the vector-literal load line, or the migration fails 42501
+- [Phase 06]: The probe's headline caveat, committed rather than smoothed over: 2 of 6 cases DISAGREE between the natural and the forced-index plan. At 4000 rows the planner chose a seq scan for 4 of 6 natural plans and returned full depth every time, because brute force is exact. The under-returns are visible ONLY under enable_seqscan=off + enable_sort=off — the plan a real corpus gets once HNSW wins on cost. The forced variant describes production; the natural variant describes today
+- [Phase 06]: scope-probe.mjs cleanup also re-runs analyze public.chunks — stale planner statistics are RESIDUE. Observed: retrieval:verify failed assertion 6 immediately after a probe run and passed on the next attempt, because the seed analyses at 4282 rows and cleanup deletes 4000 of them, leaving the planner costing the whole product against a table 15x its real size. Also: pgroonga is NOT installed, contrary to 06-RESEARCH.md Open Question 5 — its absence is not something this phase did
 
 ### Pending Todos
 
@@ -387,8 +345,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-14T16:59:27.672Z
-Stopped at: Phase 6 context gathered
+Last session: 2026-09-15T14:22:41.665Z
+Stopped at: Completed 06-01-PLAN.md — SCOPE-14 probe measured, 06-PROBE.md committed with three DECISION lines
 (`767ab0d`), `05-RESULTS.md` written and verified, REQUIREMENTS/ROADMAP/STATE updated to reflect
 the measured outcome. Next: Phase 6 (Per-Client Document Scoping) — **no plans exist yet**; the
 next step for this milestone is `/gsd:plan-phase 6`, not `/gsd:execute-phase`.

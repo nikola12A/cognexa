@@ -85,7 +85,7 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
 - [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
 - [ ] **SCOPE-12**: Refusal copy names the scope that was searched
 - [ ] **SCOPE-13**: Citation chips carry the client name
-- [ ] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
+- [x] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
 - [ ] **SCOPE-15**: The Phase 5 fixtures — **the frozen 40 AND the held-out 20** — are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move either number. **Explicit carried risk from Phase 5's close (`gate: fail — accept`, 05-RESULTS.md §4/§8): the frozen 40 scored 32/40=0.800 but the held-out 20 scored only 8/20=0.400, non-overlapping Wilson intervals — a measured overfitting gap, not noise. The honest current retrieval-quality baseline is 0.400, not 0.800; re-measuring only the frozen 40 here would repeat the same mistake.**
 
 ---
@@ -184,7 +184,7 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | EVAL-03 | 5 | **5.5 — authored after freeze, run once, BLOCKS the phase gate** | Complete (05-14 authored, 05-15 scored) |
 | EVAL-04 | 5 | 5.5 gate | Complete (05-13) |
 | EVAL-06 | 5 | 5.5 gate | Complete (05-13) |
-| SCOPE-14 | 6 | **6.1 — `explain (analyze, buffers)` probe before the migration shape is committed** | Pending |
+| SCOPE-14 | 6 | **6.1 — `explain (analyze, buffers)` probe before the migration shape is committed** | Complete |
 | SCOPE-04 | 6 | 6.2 enforcement | Pending |
 | SCOPE-05 | 6 | 6.2 enforcement | Pending |
 | SCOPE-06 | 6 | 6.2 enforcement — the read outside the retrieval function | Pending |

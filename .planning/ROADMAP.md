@@ -100,7 +100,7 @@ the migration gates the retrieval function, the retrieval function gates the Typ
 SCOPE-15 is last by requirement. Only the three UI plans 06-06/07/08 run in parallel)
 
 Plans:
-- [ ] 06-01-PLAN.md — the SCOPE-14 explain probe: 4000-chunk multi-client fixture, six plans, both shapes, the decision committed first
+- [x] 06-01-PLAN.md — the SCOPE-14 explain probe: 4000-chunk multi-client fixture, six plans, both shapes, the decision committed first
 - [ ] 06-02-PLAN.md — migration 0004: clients table, sentinel per tenant, documents.client_id NOT NULL, backfill, and the migration-safety identity check
 - [ ] 06-03-PLAN.md — migration 0005: search_chunks_scoped with one allowed_docs CTE, the superseded signature dropped, all four proofs updated
 - [ ] 06-04-PLAN.md — ClientScope required in TypeScript, a runtime throw for the .mjs call sites, and the second read scoped + carrying the client name
