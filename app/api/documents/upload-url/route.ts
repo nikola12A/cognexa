@@ -6,6 +6,7 @@ import {
   deleteDocumentRow,
   findByContentHash,
   RagError,
+  sharedClientId,
   toHttpStatus,
   validateUploadRequest,
 } from '@/lib/rag';
@@ -63,12 +64,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // `documents.client_id` is NOT NULL as of 0004, so every upload must name a
+    // client. This route does not yet take one from the request body: until the
+    // picker exists, an upload lands on the firm-wide shared tier, which is where
+    // 0004's backfill already put every document that predates the column. That
+    // keeps the upload path working and keeps the invariant "every document has a
+    // client" true; it does NOT stand in for the real choice, which arrives with
+    // the boundary schema that requires a client on the way in.
     const { id, storagePath } = await createDocument({
       title: body.filename,
       filename: body.filename,
       mimeType: body.mimeType,
       byteSize: body.byteSize,
       contentHash: body.contentHash,
+      clientId: await sharedClientId(),
     });
 
     let signed;

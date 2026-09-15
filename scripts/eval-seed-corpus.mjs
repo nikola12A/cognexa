@@ -99,9 +99,25 @@ const MIME_BY_EXT = {
 // ------------------------------------------------------------------- the tenant
 
 /**
- * Creates the eval tenant row if it is absent. `documents.tenant_id` has a foreign
- * key to `public.tenants`, so without this row every insert below fails with a
- * constraint violation that says nothing about the real cause.
+ * Creates the eval tenant row if it is absent, and resolves the tenant's shared
+ * client. `documents.tenant_id` has a foreign key to `public.tenants`, so without
+ * the tenant row every insert below fails with a constraint violation that says
+ * nothing about the real cause.
+ *
+ * The shared client is resolved HERE, at runtime, by calling
+ * `public.shared_client_id(uuid)` — never hardcoded. `0004_clients.sql` made
+ * `documents.client_id` NOT NULL, so a seed that omitted it would be rejected
+ * outright; that is the constraint working, and the fix belongs in this script
+ * rather than in the constraint. Deriving the id from the SQL function keeps one
+ * source of truth: the same expression seeded the row and backfilled every
+ * pre-existing document against it, so a copy of the digest kept here could drift
+ * from the rows that already reference it.
+ *
+ * The lookup also asserts the client ROW exists, not merely that the function
+ * returns a uuid. The function is pure and reads nothing, so it answers happily
+ * for a tenant that has no shared client at all — and the foreign key would then
+ * fail four documents later with a message about a constraint rather than about a
+ * missing migration.
  *
  * Goes through @supabase/postgres-meta on SUPABASE_DB_URL, the same path
  * scripts/retrieval-verify.mjs uses. Docker and psql are both unavailable on this
@@ -135,7 +151,25 @@ async function ensureTenantRow(tenantId) {
     );
     if (readError) fail(`could not read the eval tenant row back: ${readError.message}`);
     if (!data?.length) fail(`the eval tenant row ${tenantId} does not exist after the insert`);
-    return data[0].name;
+
+    const { data: clientRows, error: clientError } = await pgMeta.query(
+      `select c.id, c.name
+         from public.clients c
+        where c.tenant_id = '${tenantId}'
+          and c.id = public.shared_client_id('${tenantId}');`,
+    );
+    if (clientError) {
+      fail(`could not resolve the shared client of the eval tenant: ${clientError.message}`);
+    }
+    if (!clientRows?.length) {
+      fail(
+        `the eval tenant ${tenantId} has no shared client row.\n` +
+          '    0004_clients.sql seeds one per tenant. If this tenant was created after\n' +
+          '    that migration ran, re-run its insert — do NOT invent a client id here.',
+      );
+    }
+
+    return { tenantName: data[0].name, clientId: clientRows[0].id, clientName: clientRows[0].name };
   } finally {
     await pgMeta.end().catch(() => {});
   }
@@ -174,7 +208,7 @@ async function wipeEvalTenant(tenantId, lib) {
 /** createDocument -> signed upload -> PUT -> processDocument. The real pipeline,
  *  in the order scripts/smoke-process.mjs proved, minus the HTTP layer: this script
  *  needs no dev server and no password gate, so a rebuild works from a cold repo. */
-async function seedOne(entry, lib) {
+async function seedOne(entry, lib, clientId) {
   const path = resolvePath(process.cwd(), entry.file);
   let bytes;
   try {
@@ -198,6 +232,7 @@ async function seedOne(entry, lib) {
     mimeType,
     byteSize: bytes.length,
     contentHash,
+    clientId,
   });
 
   const minted = await lib.createSignedUpload(storagePath);
@@ -226,8 +261,12 @@ async function main() {
     );
   }
 
-  const tenantName = await ensureTenantRow(EVAL_TENANT_ID);
+  const { tenantName, clientId, clientName } = await ensureTenantRow(EVAL_TENANT_ID);
   console.log(`  tenants   row present: "${tenantName}"`);
+  // Printed on every run for the reason 260822-rk7 recorded: a run that hides which
+  // request it actually sent produces numbers describing a configuration nobody
+  // chose. Every seeded document below is filed under exactly this client.
+  console.log(`  client    ${clientId}  "${clientName}"  (public.shared_client_id, resolved live)`);
 
   const injection = CORPUS.find((d) => d.title === 'injection-bg-en.md');
   console.log(
@@ -261,7 +300,7 @@ async function main() {
   let totalChunks = 0;
   let totalEmbedded = 0;
   for (const entry of CORPUS) {
-    const r = await seedOne(entry, lib);
+    const r = await seedOne(entry, lib, clientId);
     totalChunks += r.chunkCount;
     totalEmbedded += r.embeddedCount;
     console.log(
