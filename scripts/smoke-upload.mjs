@@ -87,10 +87,30 @@ async function api(path, init = {}) {
   return { status: res.status, body, res };
 }
 
+/**
+ * SCOPE-02. `POST /api/documents/upload-url` requires a `clientId` as of 06-05 and
+ * defaults nothing server-side, so this script has to name one like any other caller.
+ * Resolved once after login, by the `isShared` flag the API computes — never by matching
+ * the tier's Bulgarian display name.
+ */
+let sharedClientId = null;
+
+async function resolveSharedClient(step) {
+  const listed = await api('/api/clients');
+  if (listed.status !== 200) {
+    fail(step, `GET /api/clients expected 200, got ${listed.status}`);
+  }
+  const shared = (listed.body.clients ?? []).find((c) => c.isShared);
+  if (!shared) fail(step, 'no shared client in GET /api/clients — 0004 seeds one per tenant');
+  sharedClientId = shared.id;
+  pass(step, `shared client ${sharedClientId}`);
+}
+
 function uploadUrlBody(overrides = {}) {
   return JSON.stringify({
     filename: 'Ценоразпис 2026.pdf',
     mimeType: 'application/pdf',
+    clientId: sharedClientId,
     ...overrides,
   });
 }
@@ -112,6 +132,9 @@ async function main() {
   if (!session) fail('b) login', 'no cognexa_session cookie in the response');
   cookie = session.split(';')[0];
   pass('b) login', 'cognexa_session captured');
+
+  // (b2) SCOPE-02 — every upload must name a client, so find the firm-wide one.
+  await resolveSharedClient('b2) GET /api/clients');
 
   // (c) a 6 MB in-memory "PDF"
   const buffer = Buffer.alloc(FILE_BYTES, 0x20);
