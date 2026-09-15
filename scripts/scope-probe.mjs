@@ -42,8 +42,11 @@
  * Usage:  npm run scope:probe                 seed -> explain -> cleanup
  *         npm run scope:probe -- --seed-only   seed -> report row counts -> cleanup
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+/** Where the evidence lands. Every later plan in Phase 6 reads this file. */
+const REPORT_PATH = '.planning/phases/06-per-client-document-scoping/06-PROBE.md';
 
 // ------------------------------------------------------------------ constants
 
@@ -579,6 +582,493 @@ async function seed() {
   return { ...c, pct };
 }
 
+// ------------------------------------------------------------- drift check
+
+/**
+ * The SAME twelve fragments `retrieval-verify.mjs` assertion 1 checks, COPIED rather
+ * than re-derived. Every EXPLAIN below runs against a hand-written copy of an arm body;
+ * if the shipped function has drifted away from that copy, the probe measures a query
+ * the product does not run and 06-PROBE.md decides the phase's schema on a fiction.
+ * This list may grow and may never shrink.
+ */
+const REQUIRED_FRAGMENTS = [
+  'full outer join',
+  'coalesce(1.0 / (p_rrf_k + lex.rank_ix), 0.0)',
+  'coalesce(1.0 / (p_rrf_k + vec.rank_ix), 0.0)',
+  'c.content_tsv @@',
+  'ts_rank_cd(c.content_tsv',
+  "d.status = 'ready'",
+  'c.tenant_id = p_tenant_id',
+  'c.embedding is not null',
+  '1 - (c.embedding <=> p_query_embedding) as similarity',
+  'limit p_lex_depth',
+  'limit p_vec_depth',
+  'order by f.fused_score desc, c.document_id, c.chunk_index',
+];
+
+async function assertNoBodyDrift() {
+  step('body-drift check (Trap 1)');
+  const label = 'body drift';
+  const fns = await q(
+    label,
+    `select p.proconfig, pg_get_functiondef(p.oid) as def
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = '${RETRIEVAL_FN}';`,
+  );
+  if (fns.length !== 1) {
+    fail(label, `expected exactly one public.${RETRIEVAL_FN}, found ${fns.length}`);
+  }
+  const normalisedDef = norm(fns[0].def);
+  const missing = REQUIRED_FRAGMENTS.filter((f) => !normalisedDef.includes(norm(f)));
+  if (missing.length > 0) {
+    fail(
+      label,
+      `the deployed body no longer contains: ${missing.map((m) => `"${m}"`).join(', ')}. The arm ` +
+        'bodies EXPLAINed below are hand-written copies of it; if they diverge, this probe ' +
+        'measures a query the product does not run.',
+    );
+  }
+  // The re-sort that makes `relaxed_order` defensible here at all: ranks come from an
+  // explicit row_number() over vec_raw, NOT from the index's return order. Checked as a
+  // fact about the SHIPPED SQL, alongside the plan-level Sort-node observation below.
+  const hasExplicitResort = normalisedDef.includes(
+    norm('row_number() over (order by similarity desc, document_id, chunk_index)'),
+  );
+  pass(
+    label,
+    `all ${REQUIRED_FRAGMENTS.length} fragments present; explicit vec re-sort ` +
+      `${hasExplicitResort ? 'present' : 'ABSENT'}`,
+  );
+  return { proconfig: fns[0].proconfig, hasExplicitResort };
+}
+
+// -------------------------------------------------------------- the arm bodies
+
+/**
+ * The six cases. Each is EXPLAINed TWICE — once with the natural plan and once under
+ * `enable_seqscan = off; enable_sort = off;` as a forced-index control (Trap 2: at small
+ * N the planner is RIGHT to ignore the index, and Phase 3 measured that `enable_seqscan`
+ * alone was not enough at 55 rows). If the two disagree, the report says so rather than
+ * picking one.
+ */
+const CASES = [
+  { id: 'vector/join/off', arm: 'vector', shape: 'join', iterative: 'off' },
+  { id: 'vector/join/strict_order', arm: 'vector', shape: 'join', iterative: 'strict_order' },
+  { id: 'vector/denorm/off', arm: 'vector', shape: 'denorm', iterative: 'off' },
+  { id: 'vector/denorm/strict_order', arm: 'vector', shape: 'denorm', iterative: 'strict_order' },
+  { id: 'lexical/join', arm: 'lexical', shape: 'join', iterative: null },
+  { id: 'lexical/denorm', arm: 'lexical', shape: 'denorm', iterative: null },
+];
+
+const CLIENT_PREDICATE = `= any (array['${TARGET_CLIENT}']::uuid[])`;
+
+/**
+ * The VECTOR arm, as `vec_raw` + `vec` together — which is what the shipped function
+ * actually evaluates, and the only way to observe question 4 ("is there a Sort node above
+ * vec_raw?") from a plan rather than from reading SQL. The inner Index Scan node stays
+ * visible inside it, so questions 1-3 are unaffected by the wrapping.
+ */
+function vectorBody(shape, probe) {
+  const source =
+    shape === 'join'
+      ? `from public.chunks c
+      join public.documents d on d.id = c.document_id
+      join ${T_DOCMAP} m on m.document_id = c.document_id`
+      : `from ${T_PROBE_CHUNKS} c
+      join public.documents d on d.id = c.document_id`;
+  const clientFilter =
+    shape === 'join' ? `and m.client_id ${CLIENT_PREDICATE}` : `and c.client_id ${CLIENT_PREDICATE}`;
+  return `
+    with vec_raw as (
+      select c.id,
+             1 - (c.embedding <=> '${probe}'::extensions.vector) as similarity,
+             c.document_id,
+             c.chunk_index
+        ${source}
+       where c.tenant_id = '${TEST_TENANT}'
+         and d.tenant_id = '${TEST_TENANT}'
+         and d.status = 'ready'
+         and c.embedding is not null
+         ${clientFilter}
+       order by c.embedding <=> '${probe}'::extensions.vector, c.document_id, c.chunk_index
+       limit ${VEC_DEPTH}
+    ),
+    vec as (
+      select id,
+             similarity,
+             row_number() over (order by similarity desc, document_id, chunk_index) as rank_ix
+        from vec_raw
+    )
+    select * from vec;`;
+}
+
+/** The LEXICAL arm's `lex_raw`, with the same two candidate client predicates. It has the
+ *  same join and the same selectivity problem as the vector arm and it is the arm nobody
+ *  is watching, because it ships behind the fusion. */
+function lexicalBody(shape) {
+  const source =
+    shape === 'join'
+      ? `from public.chunks c
+      join public.documents d on d.id = c.document_id
+      join ${T_DOCMAP} m on m.document_id = c.document_id`
+      : `from ${T_PROBE_CHUNKS} c
+      join public.documents d on d.id = c.document_id`;
+  const clientFilter =
+    shape === 'join' ? `and m.client_id ${CLIENT_PREDICATE}` : `and c.client_id ${CLIENT_PREDICATE}`;
+  const terms = LEX_TERMS.join(' or ');
+  return `
+    with q as (select websearch_to_tsquery('simple', '${terms}') as tsq)
+    select c.id,
+           ts_rank_cd(c.content_tsv, (select tsq from q), 33) as score,
+           c.document_id,
+           c.chunk_index
+      ${source}
+     where c.tenant_id = '${TEST_TENANT}'
+       and d.tenant_id = '${TEST_TENANT}'
+       and d.status = 'ready'
+       and c.content_tsv @@ (select tsq from q)
+       ${clientFilter}
+     order by ts_rank_cd(c.content_tsv, (select tsq from q), 33) desc,
+              c.document_id, c.chunk_index
+     limit ${LEX_DEPTH};`;
+}
+
+// ------------------------------------------------------------- plan reading
+
+const PREDICATE_FIELDS = ['Filter', 'Index Cond', 'Recheck Cond', 'Join Filter', 'Hash Cond', 'Merge Cond'];
+const JOIN_NODES = ['Nested Loop', 'Hash Join', 'Merge Join'];
+
+/** Flattens the plan tree into a list of nodes with the fields the decision needs. */
+function flatten(node, out = [], depth = 0) {
+  if (!node || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const n of node) flatten(n, out, depth);
+    return out;
+  }
+  if (node.Plan) return flatten(node.Plan, out, depth);
+  if (node['Node Type']) {
+    const preds = {};
+    for (const f of PREDICATE_FIELDS) if (node[f]) preds[f] = node[f];
+    out.push({
+      depth,
+      type: node['Node Type'],
+      index: node['Index Name'] ?? null,
+      relation: node['Relation Name'] ?? null,
+      actualRows: node['Actual Rows'] ?? null,
+      loops: node['Actual Loops'] ?? null,
+      removedByFilter: node['Rows Removed by Filter'] ?? null,
+      removedByJoinFilter: node['Rows Removed by Join Filter'] ?? null,
+      preds,
+    });
+  }
+  for (const child of node.Plans ?? []) flatten(child, out, depth + 1);
+  return out;
+}
+
+/**
+ * Question 1, mechanised. Where does the client predicate land?
+ *   PUSHED  — the vector/lexical Index Scan node's OWN predicate mentions client_id, so the
+ *             index scan is already aware of the filter.
+ *   HIGHER  — a join node's Join Filter / Hash Cond mentions it (the research/STACK.md concern).
+ *   SEPARATE— the predicate sits on a scan of a DIFFERENT relation (the docmap), and a join
+ *             above the vector scan is what removes rows. Functionally this is HIGHER — the
+ *             index scan node itself carries no client predicate — and it is reported as its
+ *             own category rather than folded in, because it is the shape the join candidate
+ *             actually produces and calling it "HIGHER" would hide which node did the work.
+ */
+function classifyPredicate(nodes, scanRelations) {
+  const carriers = nodes.filter((n) =>
+    Object.values(n.preds).some((v) => String(v).includes('client_id')),
+  );
+  if (carriers.length === 0) return { placement: 'ABSENT', carriers };
+  const onScan = carriers.find(
+    (n) => n.relation && scanRelations.includes(n.relation) && n.type.includes('Scan'),
+  );
+  if (onScan) return { placement: 'PUSHED', carriers, node: onScan };
+  const onJoin = carriers.find((n) => JOIN_NODES.includes(n.type));
+  if (onJoin) return { placement: 'HIGHER', carriers, node: onJoin };
+  return { placement: 'SEPARATE', carriers, node: carriers[0] };
+}
+
+/** Redacts the 1536-dim probe vector out of the raw plan JSON. It appears in every
+ *  `Sort Key` / `Order By` / `Index Cond`, ~19 KB a time, and six cases x two variants
+ *  would bury the plans under ~1 MB of digits nobody can read. The STRUCTURE of the JSON
+ *  is untouched — only the literal is replaced. */
+function redactVector(json, probe) {
+  return JSON.stringify(json, null, 1).split(probe).join('<1536-dim probe vector redacted>');
+}
+
+// ------------------------------------------------------------ the explain phase
+
+async function explainCases(probe) {
+  const results = [];
+
+  for (const kase of CASES) {
+    step(`case ${kase.id}`);
+    const sql = kase.arm === 'vector' ? vectorBody(kase.shape, probe) : lexicalBody(kase.shape);
+    // ONLY the relation that carries the embedding / tsvector. This is the whole question:
+    // "PUSHED" has to mean "the scan node over the CHUNK relation carries the client
+    // predicate", because that is the node whose ANN search is or is not filter-aware.
+    //
+    // MEASURED CORRECTION. The first version of this list also contained the docmap, and
+    // the join shape then reported PUSHED on every case — while the plan underneath showed
+    // `Index Scan on zzz_probe_docmap` carrying the predicate and the HNSW scan carrying
+    // nothing. That is the SEPARATE case, and scoring it as PUSHED would have inverted the
+    // probe's headline answer.
+    const scanRelations = kase.shape === 'join' ? ['chunks'] : ['zzz_probe_chunks'];
+    const expectedIndex =
+      kase.arm === 'vector'
+        ? kase.shape === 'join'
+          ? HNSW_INDEX
+          : 'zzz_probe_chunks_embedding_hnsw_idx'
+        : kase.shape === 'join'
+          ? LEXICAL_INDEX
+          : 'zzz_probe_chunks_content_tsv_idx';
+
+    const variants = [];
+    for (const variant of ['natural', 'forced']) {
+      await q(kase.id, 'reset all;');
+      await q(kase.id, 'set search_path = public, extensions;');
+      await q(kase.id, "set statement_timeout = '10min';");
+      await q(kase.id, 'set hnsw.ef_search = 100;');
+      if (kase.iterative && kase.iterative !== 'off') {
+        await q(kase.id, `set hnsw.iterative_scan = '${kase.iterative}';`);
+      }
+      if (variant === 'forced') {
+        // Trap 2's control. Both are COST PENALTIES, not prohibitions: if the opclass did
+        // not match the operator the plan would STILL show a Seq Scan, which is what keeps
+        // the observation falsifiable.
+        await q(kase.id, 'set enable_seqscan = off;');
+        await q(kase.id, 'set enable_sort = off;');
+      }
+      // The settings-stuck guard again, per variant. A GUC that silently failed to land
+      // would make the two variants identical and the report would claim they "agreed".
+      const s = await q(
+        kase.id,
+        `select current_setting('enable_seqscan') as seqscan,
+                current_setting('enable_sort') as sort,
+                current_setting('hnsw.ef_search') as ef,
+                current_setting('hnsw.iterative_scan') as iter;`,
+      );
+      const got = s[0] ?? {};
+      const wantSeq = variant === 'forced' ? 'off' : 'on';
+      if (got.seqscan !== wantSeq || got.ef !== '100') {
+        fail(
+          kase.id,
+          `session GUCs did not land (enable_seqscan=${got.seqscan} want ${wantSeq}, ` +
+            `hnsw.ef_search=${got.ef} want 100). Every plan in this report would be describing ` +
+            'a configuration nobody set.',
+        );
+      }
+      const wantIter = kase.iterative && kase.iterative !== 'off' ? kase.iterative : 'off';
+      if (kase.arm === 'vector' && got.iter !== wantIter) {
+        fail(kase.id, `hnsw.iterative_scan is "${got.iter}", wanted "${wantIter}"`);
+      }
+
+      const rows = await q(kase.id, `explain (analyze, buffers, format json)${sql}`);
+      const plan = rows[0]?.['QUERY PLAN'] ?? rows[0] ?? null;
+      const nodes = flatten(plan);
+      const root = nodes[0] ?? {};
+      const predicate = classifyPredicate(nodes, scanRelations);
+      const usesExpectedIndex = JSON.stringify(plan).includes(expectedIndex);
+      // Question 4, and it is a VECTOR-arm question only: `vec_raw` exists in the vector
+      // cases and nowhere else, so the lexical cases answer `n/a` rather than inheriting a
+      // "yes" from whatever Sort their own ORDER BY produced. An evidence file that
+      // answers a question the query never asked is worse than one that declines to.
+      const sortAboveVecRaw =
+        kase.arm === 'vector' ? (nodes.some((n) => /Sort/.test(n.type)) ? 'yes' : 'no') : 'n/a';
+
+      variants.push({
+        variant,
+        settings: {
+          enable_seqscan: got.seqscan,
+          enable_sort: got.sort,
+          'hnsw.ef_search': got.ef,
+          'hnsw.iterative_scan': got.iter,
+        },
+        returnedRows: root.actualRows ?? null,
+        depth: kase.arm === 'vector' ? VEC_DEPTH : LEX_DEPTH,
+        underReturned: (root.actualRows ?? 0) < (kase.arm === 'vector' ? VEC_DEPTH : LEX_DEPTH),
+        placement: predicate.placement,
+        placementNode: predicate.node
+          ? `${predicate.node.type}${predicate.node.relation ? ` on ${predicate.node.relation}` : ''}`
+          : null,
+        carriers: predicate.carriers.map((n) => ({
+          node: `${n.type}${n.relation ? ` on ${n.relation}` : ''}`,
+          preds: n.preds,
+          removedByFilter: n.removedByFilter,
+          removedByJoinFilter: n.removedByJoinFilter,
+        })),
+        rowsRemoved: nodes
+          .filter((n) => n.removedByFilter != null || n.removedByJoinFilter != null)
+          .map((n) => ({
+            node: `${n.type}${n.index ? ` using ${n.index}` : ''}${n.relation ? ` on ${n.relation}` : ''}`,
+            'Rows Removed by Filter': n.removedByFilter,
+            'Rows Removed by Join Filter': n.removedByJoinFilter,
+          })),
+        usesExpectedIndex,
+        expectedIndex,
+        sortAboveVecRaw,
+        crumbs: summarisePlan(plan),
+        raw: redactVector(plan, probe),
+      });
+
+      note(
+        `${variant.padEnd(7)} rows=${String(root.actualRows).padStart(3)}/${
+          kase.arm === 'vector' ? VEC_DEPTH : LEX_DEPTH
+        }  predicate=${predicate.placement.padEnd(8)} index=${usesExpectedIndex ? 'yes' : 'no '}` +
+          `  sort=${sortAboveVecRaw}`,
+      );
+    }
+    await q(kase.id, 'reset all;');
+
+    const agreed =
+      variants[0].returnedRows === variants[1].returnedRows &&
+      variants[0].placement === variants[1].placement;
+    results.push({ ...kase, variants, agreed });
+    pass(`case ${kase.id}`, agreed ? 'natural and forced plans AGREE' : 'natural and forced plans DISAGREE');
+  }
+
+  return results;
+}
+
+// ---------------------------------------------------------------- the report
+
+function renderReport({ pgvectorVersion, counts, drift, results }) {
+  const L = [];
+  L.push('# 06-PROBE.md — the SCOPE-14 `explain (analyze, buffers)` output');
+  L.push('');
+  L.push(
+    '**This file is evidence, not argument.** It exists so the Phase 6 schema shape is chosen from ' +
+      'measured plans rather than from `research/STACK.md` § 4.1 (denormalise) or ' +
+      '`research/ARCHITECTURE.md` § 3.2 (join), which disagree, and neither of which examined this ' +
+      "function's shape. Every later plan in this phase reads the `DECISION:` lines at the bottom.",
+  );
+  L.push('');
+  L.push(`Generated by \`npm run scope:probe\` on ${new Date().toISOString()}, against the hosted project.`);
+  L.push('');
+  L.push('## Environment');
+  L.push('');
+  L.push('| Fact | Value |');
+  L.push('|---|---|');
+  L.push(`| pgvector \`extversion\` | **${pgvectorVersion}** (>= 0.8, so \`hnsw.iterative_scan\` exists) |`);
+  L.push(`| \`${RETRIEVAL_FN}\` \`proconfig\` | \`${JSON.stringify(drift.proconfig)}\` |`);
+  L.push(`| body-drift check | all ${REQUIRED_FRAGMENTS.length} fragments present |`);
+  L.push(
+    `| explicit \`row_number()\` re-sort in the shipped \`vec\` CTE | ${
+      drift.hasExplicitResort ? '**present**' : '**ABSENT**'
+    } |`,
+  );
+  L.push('');
+  L.push('## Seed parameters');
+  L.push('');
+  L.push('| Parameter | Value |');
+  L.push('|---|---|');
+  L.push(`| tenant | \`${TEST_TENANT}\` (the ZZZ TEST tenant, dropped on every exit) |`);
+  L.push(`| clients | ${counts.clients} |`);
+  L.push(`| documents | ${counts.documents} (status \`ready\`, one per client) |`);
+  L.push(`| chunks, join shape (\`public.chunks\`) | ${counts.chunks} |`);
+  L.push(`| chunks, denormalised shape (\`${T_PROBE_CHUNKS}\`) | ${counts.denorm_chunks} |`);
+  L.push(
+    `| target client \`${TARGET_CLIENT}\` | ${counts.target_chunks} chunks = **${counts.pct}%** ` +
+      "(pgvector's documented failure selectivity is ~10%) |",
+  );
+  L.push(`| lexical query | \`${LEX_TERMS.join(' or ')}\` — matches ${counts.lexical_matches} chunks |`);
+  L.push(`| \`p_vec_depth\` / \`p_lex_depth\` | ${VEC_DEPTH} / ${LEX_DEPTH} |`);
+  L.push(`| \`hnsw.ef_search\` | 100 (as pinned on the shipped function) |`);
+  L.push('');
+  L.push(
+    'Both variants of every case are reported: the **natural** plan, and a **forced-index control** ' +
+      'run under `enable_seqscan = off` and `enable_sort = off`. Phase 3 measured that ' +
+      '`enable_seqscan = off` alone was not enough at 55 rows — the planner escaped to a Bitmap ' +
+      'Index Scan plus a top-N sort and still ignored the vector index. Both knobs are cost ' +
+      'penalties, not prohibitions, so the observation stays falsifiable.',
+  );
+  L.push('');
+  L.push('## Summary table');
+  L.push('');
+  L.push('| # | Case | Variant | Rows returned / depth | Client predicate | Carried by | Index used | Sort node above vec_raw |');
+  L.push('|---|---|---|---|---|---|---|---|');
+  results.forEach((r, i) => {
+    for (const v of r.variants) {
+      L.push(
+        `| ${i + 1} | \`${r.id}\` | ${v.variant} | ${v.returnedRows} / ${v.depth}` +
+          `${v.underReturned ? ' ⚠ **under-returns**' : ''} | ${v.placement} | ` +
+          `${v.placementNode ?? '—'} | ${v.usesExpectedIndex ? `yes (\`${v.expectedIndex}\`)` : 'no'} | ` +
+          `${v.sortAboveVecRaw} |`,
+      );
+    }
+  });
+  L.push('');
+  L.push(
+    '`PUSHED` = the scan node over the chunk relation carries the `client_id` predicate itself. ' +
+      '`HIGHER` = a join node\'s `Join Filter` / `Hash Cond` carries it — the `research/STACK.md` ' +
+      'concern. `SEPARATE` = the predicate sits on a scan of a *different* relation (the docmap) ' +
+      'and a join above the vector scan removes the rows; functionally that is `HIGHER`, and it is ' +
+      'named separately so the report says which node did the work rather than hiding it.',
+  );
+  L.push('');
+
+  results.forEach((r, i) => {
+    L.push(`## Case ${i + 1} — \`${r.id}\``);
+    L.push('');
+    L.push(
+      `Arm: **${r.arm}**. Shape: **${r.shape === 'join' ? 'join' : 'denormalised'}**. ` +
+        `\`hnsw.iterative_scan\`: **${r.iterative ?? 'n/a (lexical arm)'}**.`,
+    );
+    L.push('');
+    L.push(
+      r.agreed
+        ? '**The natural plan and the forced-index control AGREE** on returned rows and on predicate placement.'
+        : '**⚠ The natural plan and the forced-index control DISAGREE.** Both are reported below; neither is picked here.',
+    );
+    L.push('');
+    for (const v of r.variants) {
+      L.push(`### ${r.id} — ${v.variant} plan`);
+      L.push('');
+      L.push(
+        `Settings: \`enable_seqscan = ${v.settings.enable_seqscan}\`, ` +
+          `\`enable_sort = ${v.settings.enable_sort}\`, ` +
+          `\`hnsw.ef_search = ${v.settings['hnsw.ef_search']}\`, ` +
+          `\`hnsw.iterative_scan = ${v.settings['hnsw.iterative_scan']}\`.`,
+      );
+      L.push('');
+      L.push(`- Rows returned: **${v.returnedRows}** of a requested depth of **${v.depth}**` +
+        `${v.underReturned ? ' — **fewer than requested (Pitfall 2, the under-return failure)**' : ''}`);
+      L.push(`- Client predicate placement: **${v.placement}**${v.placementNode ? ` (on \`${v.placementNode}\`)` : ''}`);
+      L.push(`- Expected index \`${v.expectedIndex}\` named in plan: **${v.usesExpectedIndex ? 'yes' : 'no'}**`);
+      L.push(`- Sort node above vec_raw: ${v.sortAboveVecRaw}`);
+      L.push('');
+      L.push('Nodes carrying the `client_id` predicate:');
+      L.push('');
+      L.push('```json');
+      L.push(JSON.stringify(v.carriers, null, 1));
+      L.push('```');
+      L.push('');
+      L.push('`Rows Removed by Filter` / `Rows Removed by Join Filter`, per node:');
+      L.push('');
+      L.push('```json');
+      L.push(JSON.stringify(v.rowsRemoved, null, 1));
+      L.push('```');
+      L.push('');
+      L.push('`summarisePlan()` crumbs:');
+      L.push('');
+      L.push('```');
+      L.push(v.crumbs.join('\n'));
+      L.push('```');
+      L.push('');
+      L.push('Raw `explain (analyze, buffers, format json)` output:');
+      L.push('');
+      L.push('```json');
+      L.push(v.raw);
+      L.push('```');
+      L.push('');
+    }
+  });
+
+  return L.join('\n');
+}
+
 // ----------------------------------------------------------------------- main
 
 async function main() {
@@ -595,10 +1085,33 @@ async function main() {
 
   if (SEED_ONLY) {
     note('--seed-only: skipping the EXPLAIN phase, falling through to cleanup');
-    return { pgvectorVersion, counts };
+    return;
   }
 
-  return { pgvectorVersion, counts };
+  const drift = await assertNoBodyDrift();
+
+  // A REAL probe vector out of the seeded corpus — `pg` has no vector parser, so it
+  // travels as text and is cast back. Defence in depth on the literal below: a pgvector
+  // text representation is only digits, signs, exponents, commas and brackets.
+  const probeRows = await q(
+    'probe vector',
+    `select embedding::text as v from public.chunks
+      where tenant_id = '${TEST_TENANT}' and embedding is not null
+      order by chunk_index limit 1;`,
+  );
+  const probe = probeRows[0]?.v;
+  if (!probe || !/^\[-?[\d.eE+,\-\s]*\]$/.test(String(probe))) {
+    fail('probe vector', `no usable probe vector was seeded (got ${String(probe).slice(0, 60)}…)`);
+  }
+
+  const results = await explainCases(probe);
+
+  step('writing 06-PROBE.md');
+  const report = renderReport({ pgvectorVersion, counts, drift, results });
+  writeFileSync(resolve(REPORT_PATH), report, 'utf8');
+  pass('06-PROBE.md', `${results.length} cases x 2 variants written to ${REPORT_PATH}`);
+
+  return results;
 }
 
 // --------------------------------------------------------------------- runner
