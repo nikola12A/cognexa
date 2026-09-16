@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-09-16T18:42:28.003Z",
+  "phase": "06",
+  "phase_name": "per-client-document-scoping",
+  "phase_dir": ".planning/phases/06-per-client-document-scoping",
+  "plan": "06-06 / 06-07 / 06-08 (Wave 6, parallel)",
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "wave_6_worktrees": [
+    {
+      "plan": "06-06",
+      "objective": "The /clients page: create, inline rename, two-step archive confirm, restore, nav link",
+      "worktreePath": "C:\\Users\\User\\Desktop\\Cognexa\\.claude\\worktrees\\agent-ab9209722a2a438c7",
+      "worktreeBranch": "worktree-agent-ab9209722a2a438c7",
+      "completed_tasks": [],
+      "in_progress_task": {
+        "id": 1,
+        "name": "ClientList.tsx — rows, inline rename, two-step archive confirm",
+        "status": "in_progress",
+        "progress": "components/clients/ClientList.tsx created (298 lines), NOT yet integrated into a page. No commit existed when stopped; orchestrator committed it as wip 1f13212 to avoid losing it. Was mid-rewording a docblock that quoted a value its own acceptance-criteria grep forbids (the project's recurring 'prose defeats its own grep' pattern) when stopped."
+      },
+      "remaining_tasks": [
+        {"id": 1, "name": "ClientList.tsx — rows, inline rename, two-step archive confirm", "status": "in_progress, needs finishing + the docblock reword"},
+        {"id": 2, "name": "ClientCreateRow.tsx and the /clients page with its empty state", "status": "not_started"},
+        {"id": 3, "name": "The fourth nav link in AppHeader.tsx", "status": "not_started"}
+      ],
+      "wip_commit": "1f13212"
+    },
+    {
+      "plan": "06-07",
+      "objective": "Upload client selector, per-row reassignment, and the /documents client filter",
+      "worktreePath": "C:\\Users\\User\\Desktop\\Cognexa\\.claude\\worktrees\\agent-ac539b96799ef18a6",
+      "worktreeBranch": "worktree-agent-ac539b96799ef18a6",
+      "completed_tasks": [
+        {"id": 1, "name": "The upload client selector, before the file is picked", "status": "done", "commit": "636b85e"}
+      ],
+      "in_progress_task": {
+        "id": 2,
+        "name": "Per-row reassignment in DocumentList.tsx",
+        "status": "in_progress",
+        "progress": "lib/rag/store/documents.ts and lib/rag/types.ts modified — DocumentSummary being extended to carry its client, which the agent noted must happen before DocumentList.tsx itself can render reassignment UI. Not yet touched: DocumentList.tsx, the reassignment API call, Task 3 (the /documents client filter). Orchestrator committed the in-flight edit as wip 0f56364 to avoid losing it."
+      },
+      "remaining_tasks": [
+        {"id": 2, "name": "Per-row reassignment in DocumentList.tsx", "status": "in_progress, DocumentSummary type extended, UI not yet built"},
+        {"id": 3, "name": "The client filter on /documents, with a visible shared bucket", "status": "not_started"}
+      ],
+      "wip_commit": "0f56364"
+    },
+    {
+      "plan": "06-08",
+      "objective": "The chat client picker replaces the document dropdown, the per-turn scope badge, client names on citation chips",
+      "worktreePath": "C:\\Users\\User\\Desktop\\Cognexa\\.claude\\worktrees\\agent-a7688ed1f0032bd09",
+      "worktreeBranch": "worktree-agent-a7688ed1f0032bd09",
+      "completed_tasks": [],
+      "in_progress_task": {
+        "id": 1,
+        "name": "The client picker replaces the document dropdown, and it persists",
+        "status": "in_progress",
+        "progress": "components/chat/Composer.tsx and components/chat/ChatPanel.tsx modified (94 insertions/27 deletions). Agent had just finished Composer.tsx and moved to ChatPanel.tsx when stopped — likely wiring the picker's persisted selection through to the panel. No commit existed when stopped; orchestrator committed as wip 17225eb."
+      },
+      "remaining_tasks": [
+        {"id": 1, "name": "The client picker replaces the document dropdown, and it persists", "status": "in_progress"},
+        {"id": 2, "name": "ScopeBadge above every assistant turn, answered or refused", "status": "not_started"},
+        {"id": 3, "name": "The client name on every citation chip", "status": "not_started"}
+      ],
+      "wip_commit": "17225eb"
+    }
+  ],
+  "blockers": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {
+      "decision": "None of the three Wave 6 worktrees were merged to master; each was committed as wip on its OWN branch and left in place.",
+      "rationale": "All three were mid-task when stopped by the user (deliberate stop, not a crash or rate limit). Merging partial/unverified work to master would have put broken UI on the shared branch. Keeping each worktree alive preserves the exact in-progress state for a clean resume.",
+      "phase": "06"
+    },
+    {
+      "decision": "Wave 6 was launched twice before this pause: the first launch was killed by a transient connection error before any of the three agents did real work; a second launch was manually stopped by the user almost immediately, also before real work. This third launch got real work done in all three before being stopped.",
+      "rationale": "Recorded so a future session does not mistake the earlier empty attempts for lost work — nothing was lost either time.",
+      "phase": "06"
+    }
+  ],
+  "uncommitted_files": [],
+  "next_action": "Resume all three Wave 6 worktrees by spawning gsd-executor continuation agents pointed at their existing worktree paths/branches above (do NOT create fresh worktrees — that would restart from master and lose this progress). Each agent should read its wip commit's diff first to see exactly what's already there, then continue from its in_progress_task. After all three finish, merge each to master in turn (06-06, then 06-07, then 06-08), run the full test suite once after all three are merged, then proceed to Wave 7 (06-09, the cross-client isolation proof).",
+  "context_notes": "Plans 06-01 through 06-05 are complete and merged to master (5bd26b8 is the tip). Wave 6 is the first parallel wave in this phase — three UI plans with disjoint file sets (components/clients/, components/upload/ + DocumentList.tsx, components/chat/). The orchestrator pattern established across this phase: spawn gsd-executor with isolation='worktree', instruct it to write STATE.md/ROADMAP.md edits directly rather than via gsd-tools (which has repeatedly written to the main checkout's master branch instead of the worktree branch when invoked from inside a worktree — a real, observed tooling bug, not a one-off), then merge --no-ff into master and remove the worktree+branch afterward. That pattern should continue for these three once they finish. STATE.md's frontmatter still says 'Completed 06-05-PLAN.md... next is wave 6' — this HANDOFF.json is the more current source of truth for exactly where wave 6 stands."
+}
