@@ -73,16 +73,20 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 The buyer is an accounting firm serving many client companies. A chunk from client B surfacing in an answer about client A is tax information leaking between clients.
 
 - [ ] **SCOPE-01**: A user can create and rename a client
+  > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter.** The write path is complete and enforced — `lib/rag/store/clients.ts` has create/rename/archive/restore, `GET`/`POST /api/clients` and `PATCH /api/clients/{id}` exist, and every Bulgarian string the screen needs is already a `MESSAGES` key. But there is no `/clients` page, so no *user* can do either verb. **06-06 owns the page and is where this closes.**
 - [ ] **SCOPE-02**: A document is assigned to a client at upload, and can be reassigned afterwards
+  > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter.** Both writes exist and are enforced: `upload-url` now REQUIRES `clientId` and defaults nothing server-side, and `PATCH /api/documents/{id}` reassigns through `assignDocumentClient`, which validates the target client's tenant before it writes. No UI reaches either — the dropzone still sends the firm-wide client unconditionally, because there is no selector yet. **06-07 owns the selector, the per-row reassignment control and the `/documents` filter, and is where this closes.**
 - [ ] **SCOPE-03**: Firm-wide documents are presented everywhere as a **named** scope ("Общи документи на кантората"), including as its own row in the picker — never as an empty field or an unlabelled absence
 - [x] **SCOPE-04**: The client filter is enforced **inside the retrieval SQL function**, not at a call site
   > **Closed by 06-04, not by 06-03.** 06-03 put the predicate inside `search_chunks_scoped`'s one `allowed_docs` CTE, but its only caller filled `p_client_ids` with every client id the tenant had — so the filter existed and admitted everything. 06-04 deleted that provisional lookup; the ids now come from the caller's `ClientScope` through one pure resolver, and the filtering still happens only in SQL. **What is still unmeasured:** no tenant has a second client yet, so isolation between two clients is true by construction and not by observation — 06-09 owns that.
 - [x] **SCOPE-05**: The scope is a required argument in TypeScript, not an optional field — a call site that omits it must fail to compile rather than silently retrieve everything
+  > **Closed by 06-04 on the TypeScript half; the WIRE half closed in 06-05 and is worth recording separately.** 06-04 had to ship `clientScope` as `.optional()` in both route bodies with a `?? { kind: 'shared' }` fallback, because nothing sent the field and requiring it would have 400'd every chat request for a wave. 06-05 deleted both fallbacks and both `.optional()`s: an absent scope is now a 400 from zod, so "the caller chose the firm-wide tier" and "the caller forgot the field" are finally distinguishable. The schema lives in `lib/rag/retrieve/scope.ts` and is imported by both routes, so the two cannot drift.
 - [x] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
 - [ ] **SCOPE-07**: A cross-client isolation test proves a question scoped to client A cannot retrieve client B's chunk, run against the **deployed** URL, and proves the *filter* excluded it rather than the ranking
 - [ ] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
 - [ ] **SCOPE-09**: The documents list can be filtered by client and shows a visible shared bucket
 - [ ] **SCOPE-10**: A client with documents is archived rather than hard-deleted, and its documents are not cascade-deleted
+  > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter — but the GUARANTEE is now structural, which is stronger than the code that would satisfy the wording.** `archiveClient`/`restoreClient` stamp and clear `archived_at`; `lib/rag/store/clients.ts` contains no deletion call at all; no `DELETE` handler exists anywhere under `app/api/clients/`; and `0004`'s `on delete restrict` on `documents.client_id` backs it from the database side. `tests/clients.test.mjs` asserts the absence, because "X is never deleted" is a claim about code that does not exist. What is missing is a user: nothing renders an archive button. **06-06 owns the page and is where this closes.**
 - [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
 - [ ] **SCOPE-12**: Refusal copy names the scope that was searched
 - [ ] **SCOPE-13**: Citation chips carry the client name
@@ -188,15 +192,15 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | EVAL-06 | 5 | 5.5 gate | Complete (05-13) |
 | SCOPE-14 | 6 | **6.1 — `explain (analyze, buffers)` probe before the migration shape is committed** | Complete |
 | SCOPE-04 | 6 | 6.2 enforcement | Complete (06-04) |
-| SCOPE-05 | 6 | 6.2 enforcement | Complete (06-04) |
+| SCOPE-05 | 6 | 6.2 enforcement | Complete (06-04 TypeScript, 06-05 wire) |
 | SCOPE-06 | 6 | 6.2 enforcement — the read outside the retrieval function | Complete (06-04) |
 | SCOPE-07 | 6 | 6.2 enforcement — against the deployed URL | Pending |
-| SCOPE-01 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-02 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-01 | 6 | 6.3 write path + UI | Pending — store + API land 06-05, page in 06-06 |
+| SCOPE-02 | 6 | 6.3 write path + UI | Pending — both writes land 06-05, UI in 06-07 |
 | SCOPE-03 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-08 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-09 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-10 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-10 | 6 | 6.3 write path + UI | Pending — guaranteed structurally in 06-05, page in 06-06 |
 | SCOPE-11 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-12 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-13 | 6 | 6.3 write path + UI | Pending — data lands 06-04, chip renders it in 06-08 |

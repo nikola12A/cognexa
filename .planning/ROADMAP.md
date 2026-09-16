@@ -104,7 +104,7 @@ Plans:
 - [x] 06-02-PLAN.md — migration 0004: clients table, sentinel per tenant, documents.client_id NOT NULL, backfill, and the migration-safety identity check
 - [x] 06-03-PLAN.md — migration 0005: search_chunks_scoped with one allowed_docs CTE, the superseded signature dropped, all four proofs updated
 - [x] 06-04-PLAN.md — ClientScope required in TypeScript, a runtime throw for the .mjs call sites, and the second read scoped + carrying the client name
-- [ ] 06-05-PLAN.md — clients store module, /api/clients, reassignment, server-side scope validation, and the whole Phase 6 copy set
+- [x] 06-05-PLAN.md — clients store module, /api/clients, reassignment, server-side scope validation, and the whole Phase 6 copy set
 - [ ] 06-06-PLAN.md — the /clients page: create, inline rename, two-step archive confirm, restore, nav link
 - [ ] 06-07-PLAN.md — upload client selector, per-row reassignment, and the /documents client filter
 - [ ] 06-08-PLAN.md — the chat client picker replaces the document dropdown, the per-turn scope badge, client names on citation chips
@@ -132,7 +132,7 @@ Plans:
 | 3. Embeddings, Vector Storage & the Bulgarian Retrieval Gate | v1.0 | 6/6 | Complete — gate failed, accepted | 2026-08-20 |
 | 4. RAG Chat, Citations & the Refusal Gate | v1.0 | 11/11 | Complete — gate passed | 2026-08-24 |
 | 5. Hybrid Lexical + Vector Retrieval, on a Deterministic Instrument | v1.1 | 15/15 | Complete — gate failed, accepted | 2026-09-14 |
-| 6. Per-Client Document Scoping | v1.1 | 4/11 | In Progress | - |
+| 6. Per-Client Document Scoping | v1.1 | 5/11 | In Progress | - |
 
 ---
 *Roadmap created: 2026-08-07 · v1.0 archived 2026-08-24 · v1.1 phases added 2026-08-26*
