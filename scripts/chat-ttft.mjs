@@ -210,7 +210,9 @@ async function askTimed(cookie, question) {
       headers: requestHeaders(cookie),
       body: JSON.stringify({
         messages: [{ id: '1', role: 'user', parts: [{ type: 'text', text: question }] }],
-        documentIds: null,
+        // SCOPE-05. Required by /api/chat as of 06-05 — an absent scope is a 400, so this
+        // is not a default being restated, it is the measurement declaring what it ran at.
+        clientScope: { kind: 'shared' },
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

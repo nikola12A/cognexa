@@ -72,4 +72,62 @@ export const MESSAGES = {
     'В момента има твърде много заявки към AI услугата. Изчакайте няколко секунди и опитайте пак.',
   generationKeyMissing:
     'Липсва ключ за AI услугата за отговори (OPENAI_API_KEY). Настройте го и опитайте пак.',
+  // ---- Phase 6: per-client scoping (06-UI-SPEC Copywriting Contract) ----
+  //
+  // ALL of it lands here in one commit, including the keys only the three wave-6 UI plans
+  // will ever read. Those three plans run in parallel; if each added its own keys they
+  // would contend over this one file for the whole wave. The cost is a handful of keys
+  // with no call site for a few hours; the alternative is three merge conflicts in the
+  // file whose whole value is that the product's copy is auditable in one place.
+  //
+  // `sharedClientName` is frozen verbatim by SCOPE-03 and is NOT open to rewording. Note
+  // that it is also the `name` of the sentinel row `0004_clients.sql` seeded, so nearly
+  // every surface reads it out of the data rather than from this key — the key exists for
+  // the surfaces that have no client row in hand.
+  sharedClientName: 'Общи документи на кантората',
+  chatClientFilterLabel: 'Клиент',
+  // `{clientName}` is interpolated at the call site, the same way chatComposerHintSuffix
+  // and chatSourcesLabelPrefix already are. The wording still lives only here.
+  chatScopeBadgeClient: 'Търсено в: {clientName} + общи документи',
+  chatScopeBadgeShared: 'Търсено в: Общи документи на кантората',
+  clientsNavLink: 'Клиенти',
+  clientsTitle: 'Клиенти',
+  clientsSubtitle:
+    'Организирайте документите по клиент, за да може един въпрос да достига само до неговите файлове.',
+  clientsAddCta: 'Добави клиент',
+  clientsNamePlaceholder: 'Име на клиента',
+  clientsSave: 'Запази',
+  clientsCancel: 'Отказ',
+  clientsRename: 'Преименувай',
+  clientsArchive: 'Архивирай',
+  // „Документите остават." is load-bearing: SCOPE-10 makes archiving non-destructive, and
+  // the confirm exists to prevent a surprise rather than to warn of loss.
+  clientsArchiveConfirm: 'Да архивирам ли „{clientName}“? Документите остават.',
+  clientsArchiveYes: 'Да, архивирай',
+  clientsArchiveNo: 'Отказ',
+  clientsArchivedBadge: 'Архивиран',
+  clientsRestore: 'Възстанови',
+  clientsDocumentCount: '{n} документа',
+  clientsNoDocuments: 'Няма документи',
+  clientsEmptyHeading: 'Все още няма клиенти',
+  clientsEmptyBody:
+    'Добавете първия клиент, за да разпределите документите по фирми. Дотогава всичко живее в „Общи документи на кантората“.',
+  clientsSavingBusy: 'Запазване…',
+  clientsArchivingBusy: 'Архивиране…',
+  clientsRestoringBusy: 'Възстановяване…',
+  clientNameRequired: 'Въведете име на клиента.',
+  clientNameDuplicate: 'Вече има клиент с това име. Изберете друго.',
+  clientSaveFailed: 'Клиентът не можа да бъде запазен. Опитайте пак след малко.',
+  clientArchiveFailed: 'Клиентът не можа да бъде архивиран. Опитайте пак след малко.',
+  clientListFailed: 'Списъкът с клиенти не можа да бъде зареден. Презаредете страницата.',
+  documentReassignFailed: 'Документът не можа да бъде преместен. Опитайте пак.',
+  documentsClientFilterLabel: 'Клиент',
+  // „Всички клиенти" exists on /documents ONLY. /documents is a management list that
+  // retrieves nothing; the chat picker IS the retrieval scope, and an all-clients option
+  // there is the accident this phase exists to prevent.
+  documentsClientFilterAll: 'Всички клиенти',
+  uploadClientLabel: 'Клиент',
+  uploadClientHelper: 'Изберете клиент преди да качите файла. Може да го смените и после.',
+  documentRowClientAriaLabel: 'Клиент на {documentTitle}',
+  documentRowClientSaving: 'Запазване…',
 } as const;

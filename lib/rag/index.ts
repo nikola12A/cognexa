@@ -5,6 +5,7 @@ export type {
   DocumentStatus,
   DocumentRecord,
   DocumentSummary,
+  ClientSummary,
   ChunkListItem,
   ChunkForEmbedding,
   ChunkEmbeddingStatus,
@@ -97,6 +98,18 @@ export {
   markFailed,
 } from './store/documents';
 export { sharedClientId } from './store/clients';
+// SCOPE-01 / SCOPE-02 / SCOPE-10. The client store. `assertClientInTenant` is exported
+// because the two retrieval route handlers call it directly on their own request body —
+// a client-supplied uuid is not a scope, and the check has to happen at the boundary the
+// uuid arrives through, not only inside the write that uses it.
+export {
+  listClients,
+  createClient,
+  renameClient,
+  archiveClient,
+  restoreClient,
+  assertClientInTenant,
+} from './store/clients';
 export {
   replaceChunks,
   listChunks,
@@ -110,7 +123,9 @@ export {
 // SCOPE-06 / SCOPE-13. What the scoped second read returns per chunk.
 export type { ChunkHeadingInfo } from './store/chunks';
 export { listClientNames } from './store/clients';
-export { listDocumentIdsForClients } from './store/documents';
+export { listDocumentIdsForClients, countDocumentsByClient } from './store/documents';
+// SCOPE-02. The reassignment write.
+export { assignDocumentClient } from './store/documents';
 export { processDocument } from './process';
 export type { ProcessResult } from './process';
 export { createSignedUpload, removeObject, downloadObject } from './store/storage';
@@ -128,7 +143,7 @@ export type { RetrievedChunk, SearchOptions, SearchResult } from './retrieve/typ
 // the type from there directly rather than through this barrel — the same rule that applies
 // to '@/lib/rag/config' and '@/lib/rag/citations'.
 export type { ClientScope } from './retrieve/scope';
-export { resolveScopeIds, deriveSharedClientId } from './retrieve/scope';
+export { resolveScopeIds, deriveSharedClientId, ClientScopeSchema } from './retrieve/scope';
 // REFUSE-02 (Phase 5). The refusal decision, pure and unit-tested. Re-exported here for
 // the chat route's convenience only — `./retrieve/relevance` has no runtime import at
 // all and stays importable directly by anything that must not pull this barrel's

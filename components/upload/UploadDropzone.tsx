@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ALLOWED_MIME_TYPES, MAX_UPLOAD_BYTES } from '@/lib/rag/config';
+// Direct, not through the `@/lib/rag` barrel: the barrel re-exports `server-only` modules
+// and pulling it into a client component is a build error. Same rule as the config import
+// above.
+import { MESSAGES } from '@/lib/rag/messages';
 import { hashFile } from '@/lib/upload/hashFile';
 import { putWithProgress } from '@/lib/upload/putWithProgress';
 
@@ -64,6 +68,43 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
 
   const busy = phase === 'hashing' || phase === 'uploading';
 
+  /**
+   * SCOPE-02, INTERIM. `POST /api/documents/upload-url` requires a `clientId` as of 06-05
+   * and defaults nothing server-side — a default there would file a client's document
+   * under the firm-wide tier whenever a caller forgot the field, silently.
+   *
+   * So the choice has to be made on this side, and until plan 06-07 puts a real selector
+   * above the drop target this component makes the same choice the selector will DEFAULT
+   * to: the firm-wide shared client. It is found by the `isShared` flag the API computes,
+   * never by matching the tier's Bulgarian name — the name is frozen by SCOPE-03 but it is
+   * still a display string, and recognising a security boundary by a display string is how
+   * a rename becomes an outage.
+   *
+   * 06-07 replaces this `useEffect` and this state with the selector. What it must NOT
+   * replace is the requirement on the wire.
+   */
+  const [sharedClientId, setSharedClientId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/clients');
+        const body = (await res.json().catch(() => null)) as {
+          clients?: { id: string; isShared: boolean }[];
+        } | null;
+        const shared = body?.clients?.find((c) => c.isShared);
+        if (!cancelled && shared) setSharedClientId(shared.id);
+      } catch {
+        // Left null. `upload` below surfaces the Bulgarian copy rather than posting a
+        // request the server will reject with an English schema message.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (phase !== 'done') return;
     const timer = setTimeout(() => {
@@ -80,6 +121,12 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
       setCurrent(file.name);
 
       try {
+        if (!sharedClientId) {
+          setPhase('idle');
+          setError(MESSAGES.clientListFailed);
+          return;
+        }
+
         const mimeType = resolveMimeType(file);
         const willBeRejected =
           !Object.prototype.hasOwnProperty.call(ALLOWED_MIME_TYPES, mimeType) ||
@@ -101,6 +148,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
             mimeType,
             byteSize: file.size,
             contentHash,
+            clientId: sharedClientId,
           }),
         });
 
@@ -155,7 +203,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
         setError(err instanceof Error ? err.message : 'Възникна грешка при качването.');
       }
     },
-    [onUploaded, router],
+    [onUploaded, router, sharedClientId],
   );
 
   const handleFiles = useCallback(

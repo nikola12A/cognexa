@@ -8,6 +8,8 @@ import {
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import {
+  assertClientInTenant,
+  ClientScopeSchema,
   CHAT_ABSTENTION_MARKER,
   CHAT_MAX_HISTORY_MESSAGES,
   CHAT_MAX_OUTPUT_TOKENS,
@@ -95,24 +97,30 @@ const MessageSchema = z.object({
   parts: z.array(PartSchema),
 });
 /**
- * SCOPE-05 on the wire, the same shape `app/api/search/route.ts` parses — a discriminated
- * union, so `{ kind: 'client' }` with no id is a 400 here rather than a throw deeper in.
+ * SCOPE-05 on the wire, REQUIRED as of 06-05 — the literal same schema object
+ * `app/api/search/route.ts` parses, imported rather than declared twice so the two routes
+ * cannot come to disagree about what a missing field means.
  *
- * `.optional()` for ONE plan only: the client picker lands in 06-08 and no caller sends
- * the field yet, while 06-02's backfill put every existing document on the firm-wide
- * shared tier — so an absent field and an explicit shared scope select the same rows
- * today. Plan 06-05 makes it required on the wire, adds the tenant-ownership check on
- * `clientId`, and deletes the fallback at the call site below.
+ * 06-04 shipped it `.optional()` with a `?? { kind: 'shared' }` fallback for exactly one
+ * plan, because nothing sent the field and 400-ing every chat request for a wave would
+ * have broken the live product. Both are deleted here. An absent scope is a 400.
+ *
+ * D-01: THE PER-DOCUMENT FILTER IS GONE FROM THIS ROUTE, superseded by the scope above
+ * rather than extended alongside it. The two answer the same question — "what may this
+ * question reach?" — and keeping both would mean two controls narrowing retrieval
+ * independently, with the badge above the turn able to name only one of them. SCOPE-11
+ * requires that badge to report the scope the request was actually sent with, and it
+ * cannot do that truthfully while a second, unnamed filter is also in force.
+ *
+ * `/api/search` keeps its per-document filter, and that is not an inconsistency: it is an
+ * operator drill-down on a debug page with no badge and no customer, not this control.
+ * (The field is described here rather than named, because the plan's own check for its
+ * removal is a grep over this file — the tenth time in this project that a prescribed
+ * docblock has broken the check it describes.)
  */
-const ClientScopeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('shared') }),
-  z.object({ kind: z.literal('client'), clientId: z.uuid() }),
-]);
-
 const BodySchema = z.object({
   messages: z.array(MessageSchema).min(1),
-  documentIds: z.array(z.uuid()).nullish(),
-  clientScope: ClientScopeSchema.optional(),
+  clientScope: ClientScopeSchema,
 });
 
 export async function POST(request: NextRequest) {
@@ -122,7 +130,15 @@ export async function POST(request: NextRequest) {
       // Never echo the received payload back — a zod issue tree would.
       return NextResponse.json({ error: 'Невалидна заявка към чата.' }, { status: 400 });
     }
-    const { messages, documentIds, clientScope } = parsed.data;
+    const { messages, clientScope } = parsed.data;
+
+    // SCOPE-02 / Pitfall 7(c). A client-supplied uuid is not a scope. This check runs
+    // before retrieval and therefore before generation, so a rejected id never reaches
+    // the query and never reaches a prompt. 404, never 403: a distinguishable response
+    // would confirm the id exists in some other tenant.
+    if (clientScope.kind === 'client') {
+      await assertClientInTenant(clientScope.clientId);
+    }
 
     // CHAT-05 / D-19: retrieval uses ONLY the raw latest user question. No rewriting,
     // no hypothetical-answer expansion, no concatenation of prior turns. The whole
@@ -145,11 +161,10 @@ export async function POST(request: NextRequest) {
     // chat and /search cannot drift apart.
     const { results } = await searchChunks({
       query: question,
-      // The REQUEST's scope when it sends one — never a constant this route chose. The
-      // `??` arm is the one-plan interim described above and is deleted by 06-05.
-      clientScope: clientScope ?? { kind: 'shared' },
+      // The REQUEST's scope, always — never a constant this route chose, and no longer a
+      // fallback either. The field is required above.
+      clientScope,
       topK: SEARCH_DEFAULT_TOP_K,
-      documentIds: documentIds ?? null,
     });
 
     // ---- GATE 1 (D-01 / CHAT-04 / REFUSE-02): can this context answer the question? ----

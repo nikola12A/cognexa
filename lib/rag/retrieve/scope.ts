@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 
 /**
  * The retrieval scope: its type, and the one place the union is turned into the id array
@@ -23,6 +24,50 @@ import { createHash } from 'node:crypto';
  *   - It reads as a CHOICE at the call site rather than an ABSENCE.
  */
 export type ClientScope = { kind: 'shared' } | { kind: 'client'; clientId: string };
+
+/**
+ * SCOPE-05 ON THE WIRE. The same union, as the thing an HTTP body is parsed with.
+ *
+ * REQUIRED, with no `.optional()` and no `.nullish()`. 06-04 shipped this schema optional
+ * in both route files for exactly one plan — nothing sent the field until now, and
+ * 400-ing every chat request for a wave would have broken the live product — with a
+ * `?? { kind: 'shared' }` at each call site and a comment naming 06-05 as the plan that
+ * deletes the fallback. This is that deletion. An absent scope is now a 400.
+ *
+ * WHY IT LIVES HERE RATHER THAN IN EACH ROUTE. Two route handlers parse it and both then
+ * hand the result to `resolveScopeIds` below. Written out twice, the two copies are free
+ * to disagree about what a missing field means — and the failure that produces is one
+ * route quietly searching a wider scope than the other, which is invisible until it
+ * appears in an answer. One declaration, one meaning, and `tests/scope.test.mjs` asserts
+ * the SHIPPED object rather than a copy of it.
+ *
+ * A DISCRIMINATED UNION RATHER THAN A NULLABLE ID, for the reason given on `ClientScope`
+ * above and one more that only applies at this boundary: `null` and "the client forgot to
+ * send it" are indistinguishable after `JSON.parse`, and `{ kind: 'shared' }` can only
+ * arrive because somebody wrote it.
+ */
+export const ClientScopeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('shared') }),
+  // `z.guid()`, NOT `z.uuid()`. This is not a stylistic preference and reversing it breaks
+  // the product for most tenants.
+  //
+  // Zod 4's `z.uuid()` enforces RFC 9562: the version nibble must be 1-8 and the variant
+  // nibble must be one of 8/9/a/b. The firm-wide shared client id is NOT an RFC uuid — it
+  // is an md5 digest laid out in 8-4-4-4-12, by `0004_clients.sql` and its TypeScript
+  // mirror below — so those two nibbles are effectively random and only ~12% of digests
+  // satisfy the RFC. Measured over 10,000 derived ids: 12.1% accepted.
+  //
+  // The picker can select the shared row AS a client (`resolveScopeIds` handles that
+  // degenerate case explicitly), so under `z.uuid()` roughly seven tenants in eight would
+  // get a 400 on the one client every tenant is guaranteed to have. The default tenant's
+  // id happens to fall in the 12% that validates, which is exactly why this survived
+  // review — it works on the only tenant anyone has looked at.
+  //
+  // `z.guid()` checks the SHAPE, which is all this field needs: the value is not trusted
+  // on the strength of being well-formed. `assertClientInTenant` is what trusts it, and it
+  // does so by finding the row.
+  z.object({ kind: z.literal('client'), clientId: z.guid() }),
+]);
 
 /**
  * SCOPE-03. The id of a tenant's firm-wide shared client row, derived rather than read.

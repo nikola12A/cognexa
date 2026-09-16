@@ -51,3 +51,60 @@ A bare `npx prettier --write` reformats the repository into double quotes at 80 
 06-04 did this by accident and repaired it by hand. **Either commit a `.prettierrc`
 (`{ "singleQuote": true, "printWidth": 100 }`) or remove the `prettier-ignore` comments
 that imply one exists.** A one-line config would have prevented the whole episode.
+
+---
+
+## 4. `z.uuid()` is a live trap anywhere else in this codebase
+
+**Found:** 06-05, Task 3
+**Status:** FIXED at the three known call sites; the RULE is unowned
+
+Zod 4's `z.uuid()` enforces RFC 9562 — version nibble 1-8, variant nibble 8/9/a/b.
+Any id this system **derives** rather than generates will fail it most of the time:
+`shared_client_id()` is an md5 digest laid out 8-4-4-4-12, and **only 12.1% of derived
+ids validate** (measured over 10,000 samples). The default tenant's id happens to be in
+that 12%, which is why the bug was invisible through all of 06-02, 06-03 and 06-04.
+
+Fixed to `z.guid()` in `ClientScopeSchema`, `PATCH /api/documents/{id}` and
+`POST /api/documents/upload-url`. **What is not covered:** nothing stops the next schema
+from reaching for `z.uuid()` again. `documentIds: z.array(z.uuid())` in
+`app/api/search/route.ts` is currently CORRECT — document ids come from
+`crypto.randomUUID()` — so a blanket ban would be wrong, which is exactly why this needs
+a boundary-test surface or a comment convention rather than a find-and-replace.
+
+**Cheapest fix:** a SURFACE 7 in `tests/rag-boundary.test.mjs` allow-listing the files
+where `z.uuid()` is legitimate, on the SURFACE 2 model. Unowned by any plan.
+
+---
+
+## 5. A worktree that runs `next build` needs its own `node_modules`
+
+**Found:** 06-05, Task 2
+**Status:** OPEN (tooling hygiene, costs a minute per worktree)
+
+The worktree had no `node_modules`. `tsc --noEmit` and `node --test` both pass anyway,
+because Node's resolver walks up and finds the main checkout's copy — so the gap is
+invisible until the first `next build`, which fails with `Could not find the Next.js
+package`. Turbopack will not compile files outside the workspace root, and a junction to
+the main checkout fails harder still: `Symlink [project]/node_modules is invalid, it
+points out of the filesystem root`.
+
+**`npm ci` in the worktree is the fix** — 16 seconds, and it is the form that cannot move
+`package-lock.json`. Worth doing as part of worktree creation rather than discovering it
+two tasks into a plan.
+
+---
+
+## 6. The chat composer's document dropdown is inert for one wave
+
+**Found:** 06-05, Task 3
+**Status:** OWNED BY 06-08 — recorded here so it is not mistaken for a defect
+
+D-01 removed the per-document filter from `/api/chat`, and `ChatPanel` now sends
+`clientScope` instead. `Composer.tsx` still renders the document `<select>` and it now
+changes nothing; `documentIdRef` in `ChatPanel` is written and never read.
+
+Both are 06-08's file and 06-08's replacement (the client picker). Editing that markup
+from 06-05 would have collided with the plan that owns it, in a wave where 06-06, 06-07
+and 06-08 run in parallel. **If 06-08 slips, this control should be hidden rather than
+left lying to the user.**

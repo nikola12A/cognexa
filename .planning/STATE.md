@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 06-04-PLAN.md — ClientScope required in TypeScript, thrown on at runtime, second read scoped and carrying clientName; next 06-05 (scope required on the wire + tenant-ownership validation)
-last_updated: "2026-09-15T16:56:47.168Z"
+stopped_at: Completed 06-05-PLAN.md — client store + /api/clients + reassignment, clientScope REQUIRED on the wire with a per-tenant ownership check, and the whole Phase 6 copy set; next is wave 6 (06-06/07/08 in parallel)
+last_updated: "2026-09-15T19:40:00.000Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 18
+  completed_plans: 19
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 
 ## Performance Metrics
 
@@ -82,6 +82,7 @@ Plan: 5 of 11
 | Phase 06 P01 | 55min | 3 tasks tasks | 3 files files |
 | Phase 06 P02 | 95min | 3 tasks | 12 files |
 | Phase 06 P04 | 75min | 3 tasks tasks | 13 files files |
+| Phase 06 P05 | ~95min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -292,6 +293,13 @@ Recent decisions affecting current work:
 - [Phase 06]: deriveSharedClientId is a SYNCHRONOUS TypeScript mirror of 0004_clients.sql's md5(tenant||':shared') derivation, deliberately not the round trip 06-02 chose — the shared id is now needed on the hot path of every search, and the SQL function is immutable and reads no row. Both now exist with different jobs. The drift risk is retired by MEASUREMENT: the unit test derives the expected uuid from the migration's formula independently (and pins md5('') so it cannot be self-referential), and a live run against the hosted project had both sides return 5ff03914-cb3d-6107-a614-112f7247934c. Still unpinned: nothing would notice if a LATER migration changed the SQL side — one assertion in tests/schema.test.sql would close it, logged to deferred-items.md
 - [Phase 06]: SCOPE-06 and SCOPE-13 both closed inside listChunkHeadingPaths — the second, non-retrieval read now takes a REQUIRED clientScope, intersects its chunk ids with the document ids that scope admits, and returns headingPath + clientId + clientName, so RetrievedChunk gained two non-optional fields without widening the retrieval function's RETURNS TABLE (the D-10 precedent, which kept citations.ts, SourcesPanel and CitationChip off the blast radius). The honest cost, stated in the docblock: the client name a chip shows comes from a DIFFERENT query than the predicate that admitted the chunk — 06-09's assertion 5 is what keeps them agreeing. A retrieved row the scoped read cannot confirm ownership for is DROPPED and logged, never rendered
 - [Phase 06]: clientScope is optional ON THE WIRE for exactly one plan, and this is a deliberate interim rather than a missed requirement. Both routes parse a zod discriminated union and always prefer the request's own value; the nullish-coalescing fallback to the shared tier exists because nothing sends the field until 06-08's picker and making it required now would 400 every chat and search request for the rest of the phase. It is behaviour-identical today — 06-02 backfilled every document onto the shared sentinel and no tenant has a second client. 06-05 deletes the fallback and adds the tenant-ownership check on clientId; both routes name it in a comment. THIRTEENTH occurrence of prescribed-prose-defeats-its-own-grep also hit here: scope.ts's docblock named the retrieval function literally and tripped SURFACE 2. Reworded, allow-list NOT widened
+- [Phase 06]: 06-05 DELETED that interim: clientScope is now REQUIRED on the wire in both routes, both `?? { kind: 'shared' }` fallbacks are gone, and an absent scope is a 400 from zod rather than a silent firm-wide search — so "the caller chose the shared tier" and "the caller forgot the field" are finally different events. The schema moved OUT of the two route files into lib/rag/retrieve/scope.ts as ClientScopeSchema and is imported by both, because two hand-maintained copies of a security boundary is how one route comes to search wider than the other, invisibly. Both routes call assertClientInTenant before any retrieval (404, never 403 — a distinguishable response is a membership oracle over every firm on the platform)
+- [Phase 06]: REAL BUG FOUND BY A TEST, and it would have shipped: the plan prescribed `clientId: z.uuid()`, but Zod 4's z.uuid() enforces RFC 9562's version nibble (1-8) and variant nibble (8/9/a/b), while the firm-wide shared client id is md5(tenant||':shared') laid out 8-4-4-4-12 — so those bits are effectively random and only 12.1% of derived ids validate (measured over 10,000 samples). The picker can select the shared row AS a client and the upload selector DEFAULTS to it, so roughly seven tenants in eight would have got a 400 on the most common action in the feature. Invisible because the DEFAULT tenant's id (5ff03914-…934c) happens to fall in the passing 12%. Fixed to z.guid() in three schemas; the regression test parses deriveSharedClientId(TENANT) rather than a hand-written fixture so it cannot pass on a lucky constant. RULE: z.guid() for any id this system DERIVES, z.uuid() only for ids crypto.randomUUID() produced
+- [Phase 06]: SCOPE-10 is implemented as an ABSENCE rather than a guard — no deletion call in lib/rag/store/clients.ts, no DELETE handler anywhere under app/api/clients/, and 0004's ON DELETE RESTRICT backing it from the database side. tests/clients.test.mjs asserts the absence by reading the file, because "a client is never hard-deleted" is a claim about code that does not exist and a guard can be relaxed by someone who does not know why it is there
+- [Phase 06]: upload-url now REQUIRES clientId and defaults NOTHING server-side — the shared-tier fallback it carried since 06-02 is deleted. A server-side default means a request that forgot the field files a client's document under the tier every other client's questions can reach, silently, with no symptom until it surfaces in a stranger's answer. Making three fields required broke five existing callers (dropzone, ChatPanel, SearchPanel, two smoke scripts) and all five were fixed in the same commits. ClientSummary gained a DERIVED isShared flag so no browser surface identifies the firm-wide tier by its Bulgarian display name — SCOPE-03 freezes that string, but recognising a security-relevant row by a display string is how a rename becomes an outage
+- [Phase 06]: 06-05 ticked NO requirement despite four in its frontmatter. SCOPE-01/02/10 all have complete, enforced write paths and zero users — there is no /clients page and no upload selector, so nobody can create, rename, archive or reassign anything. TWELFTH instance of the project's primitives-then-observability precedent. SCOPE-05 was already Complete from 06-04 and is annotated rather than re-ticked: it closed on the TypeScript half, the wire half closed here
+- [Phase 06]: Occurrences NINE, TEN and ELEVEN of prescribed-prose-defeats-its-own-grep, all three in 06-05 — the star-projection ban written in code form matched its own "is banned" grep; assertClientInTenant's docblock named the retrieval function and tripped SURFACE 2; and the chat route's D-01 note plus the refusal script's replacement comment both contained the exact strings the plan required to be ABSENT. All reworded, meaning preserved, no grep weakened and no allow-list widened. This is no longer a surprise: when a plan prescribes BOTH a docblock and a grep forbidding a word, the docblock is what gets it wrong
+- [Phase 06]: A worktree that must run `next build` needs its OWN node_modules — Node's resolver walks up and finds the main checkout's (which is why tsc and node --test ran fine), but Turbopack refuses to compile files outside the workspace root, and a junction to the main checkout fails harder ("Symlink [project]/node_modules is invalid, it points out of the filesystem root"). `npm ci` is the form to use: it cannot move package-lock.json. Also: the worktree branch was 119 commits behind master again, for the second plan running
 
 ### Pending Todos
 

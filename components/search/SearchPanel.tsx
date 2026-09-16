@@ -109,6 +109,12 @@ export default function SearchPanel({
           topK,
           minSimilarity,
           documentIds: documentId ? [documentId] : null,
+          // SCOPE-05. Required by /api/search as of 06-05 — an absent scope is a 400.
+          // This is the operator debug page and it deliberately has no client picker: its
+          // job is to isolate retrieval behaviour, and the firm-wide tier is the scope
+          // every measurement in milestone v1.1 was taken at. The `documentIds` filter
+          // above is unaffected — it narrows WITHIN the scope, it does not replace it.
+          clientScope: { kind: 'shared' },
         }),
       });
       const body = await res.json().catch(() => null);

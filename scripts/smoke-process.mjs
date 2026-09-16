@@ -110,12 +110,21 @@ async function api(path, init = {}) {
   return { status: res.status, body };
 }
 
+/** SCOPE-02. Resolved once after login; see the call site. */
+let sharedClientId = null;
+
 /** Mints a signed upload URL and creates the `documents` row. Does NOT upload. */
 async function mintUpload(buffer, filename, mimeType) {
   const contentHash = createHash('sha256').update(buffer).digest('hex');
   const minted = await api('/api/documents/upload-url', {
     method: 'POST',
-    body: JSON.stringify({ filename, mimeType, byteSize: buffer.length, contentHash }),
+    body: JSON.stringify({
+      filename,
+      mimeType,
+      byteSize: buffer.length,
+      contentHash,
+      clientId: sharedClientId,
+    }),
   });
   if (minted.status !== 200) {
     fail('upload-url', `expected 200 for ${filename}, got ${minted.status}: ${JSON.stringify(minted.body)}`);
@@ -235,6 +244,19 @@ async function main() {
   const sessionCookie = setCookie.find((c) => c.startsWith('cognexa_session='));
   if (!sessionCookie) fail('1) upload', 'no cognexa_session cookie in the login response');
   cookie = sessionCookie.split(';')[0];
+
+  // SCOPE-02. `POST /api/documents/upload-url` requires a `clientId` as of 06-05 and
+  // defaults nothing server-side, so this script names one like any other caller. The
+  // firm-wide row is found by the `isShared` flag the API computes, never by matching
+  // the tier's Bulgarian display name.
+  const listedClients = await api('/api/clients');
+  if (listedClients.status !== 200) {
+    fail('1) upload', `GET /api/clients expected 200, got ${listedClients.status}`);
+  }
+  sharedClientId = (listedClients.body.clients ?? []).find((c) => c.isShared)?.id;
+  if (!sharedClientId) {
+    fail('1) upload', 'no shared client in GET /api/clients — 0004 seeds one per tenant');
+  }
 
   const marker = randomUUID();
   // Randomise the tail so re-running the script is not itself a DOC-05 duplicate.

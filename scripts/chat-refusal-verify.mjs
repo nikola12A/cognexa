@@ -88,6 +88,13 @@ const SELF_TEST = argv.includes('--self-test');
 const REQUEST_TIMEOUT_MS = 120_000;
 
 /**
+ * SCOPE-05. ONE constant feeding every request this script makes, so the scope the summary
+ * line prints and the scope the requests actually ran at cannot differ. The same shape
+ * `scripts/eval-refusal-signals.mjs` adopted in 06-04, for the same reason.
+ */
+const CLIENT_SCOPE = { kind: 'shared' };
+
+/**
  * A syntactically valid document id that is deliberately in no corpus, used by the gate-1
  * control probe below. Scoping a search to it guarantees zero rows, which is the only
  * condition under which gate 1 can fire.
@@ -222,7 +229,16 @@ function requestHeaders(cookie) {
   };
 }
 
-async function ask(cookie, question, documentIds = null) {
+/**
+ * SCOPE-05. `clientScope` is required by /api/chat as of 06-05 — an absent scope is a 400,
+ * so it is passed explicitly rather than defaulted by the route. Both arms run at the
+ * firm-wide tier, which is where 06-02's backfill put every document in this corpus.
+ *
+ * `documentIds` is gone from the signature, not merely unused: D-01 removed it from this
+ * route, and a parameter this script could still set while the server ignored it is how a
+ * later run gets recorded as scoped when it was not.
+ */
+async function ask(cookie, question, clientScope = CLIENT_SCOPE) {
   const started = Date.now();
   let res;
   try {
@@ -231,7 +247,7 @@ async function ask(cookie, question, documentIds = null) {
       headers: requestHeaders(cookie),
       body: JSON.stringify({
         messages: [{ id: '1', role: 'user', parts: [{ type: 'text', text: question }] }],
-        documentIds,
+        clientScope,
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -536,7 +552,15 @@ async function main() {
   console.log(
     `  ANSWERABLE arm:   ${answerableQuestions.length} questions the corpus CAN answer (a refusal is the FAILURE)`,
   );
-  console.log('  documentIds: null on both arms — unscoped, exactly as the product searches\n');
+  // The line this replaced announced a null per-document filter on both arms and called
+  // the run unscoped, "exactly as the product searches". As of 06-05 that is wrong twice
+  // over: the route no longer accepts a per-document filter at all, and no search in this
+  // product is unscoped any more. It is described rather than quoted, because a verbatim
+  // copy would still be found by anyone grepping for the old claim and read back as
+  // evidence about how these numbers were measured.
+  console.log(
+    `  scope: ${JSON.stringify(CLIENT_SCOPE)} on both arms — the firm-wide tier, which is where every document in this corpus lives\n`,
+  );
 
   const cookie = sessionToken(password);
   const records = [];
