@@ -38,13 +38,14 @@ const DOCUMENT_COLUMNS = 'id, tenant_id, client_id, title, filename, mime_type, 
 // `updated_at` is here for D-05: the list compares it against
 // PROCESSING_STALE_AFTER_MS to decide whether a `processing` row is dead.
 // prettier-ignore
-const SUMMARY_COLUMNS = 'id, title, filename, mime_type, byte_size, status, error_message, chunk_count, created_at, updated_at';
+const SUMMARY_COLUMNS = 'id, client_id, title, filename, mime_type, byte_size, status, error_message, chunk_count, created_at, updated_at';
 
 const UNIQUE_VIOLATION = '23505';
 
 type SummaryRow = Pick<
   DocumentRow,
   | 'id'
+  | 'client_id'
   | 'title'
   | 'filename'
   | 'mime_type'
@@ -59,6 +60,7 @@ type SummaryRow = Pick<
 function toSummary(row: SummaryRow): DocumentSummary {
   return {
     id: row.id,
+    client_id: row.client_id,
     title: row.title,
     filename: row.filename,
     mimeType: row.mime_type,
