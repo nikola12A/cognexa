@@ -21,22 +21,57 @@ import { MESSAGES } from '@/lib/rag/messages';
  *
  * The accent colour appears here on exactly two things: the send control (the
  * single primary action on the screen) and focus rings. „Нов разговор" and the
- * document filter are deliberately neutral — the accent list is closed at three
+ * client picker are deliberately neutral — the accent list is closed at three
  * uses phase-wide.
+ *
+ * SCOPE-08 / D-01, since 06-08: the control on the right of the top row is the
+ * CLIENT PICKER, and it REPLACED the per-file dropdown that used to stand there
+ * rather than joining it. Two controls narrowing retrieval independently would
+ * leave the badge above each turn able to name only one of them, and a badge that
+ * names half the scope is worse than no badge. The real workflow is "ask about
+ * this client", not "ask about this file"; per-client retrieval tuning knobs are
+ * out of scope by requirement.
+ *
+ * THE PICKER'S WIDEST SCOPE IS ONE CLIENT PLUS THE FIRM-WIDE TIER. There is no
+ * every-client option here and none is ever added — an escape hatch that searches
+ * across clients is the single accident the phase exists to prevent, and one
+ * accidental click of it is the leak. The management list on /documents does
+ * carry such an option; that screen retrieves nothing, so the two controls look
+ * alike and must not be harmonised.
+ *
+ * The firm-wide tier is its OWN labelled row, never a blank option and never an
+ * unlabelled absence (SCOPE-03), and it is the default. Its label comes from the
+ * sentinel client row's own `name` when the list has loaded, because that row is
+ * real data; `MESSAGES.sharedClientName` is the fallback for the moment before it
+ * arrives.
  */
 
-type DocumentOption = { id: string; title: string; status: string };
+/** A row of `GET /api/clients`, narrowed to what the picker needs. */
+type ClientOption = {
+  id: string;
+  name: string;
+  /** Derived server-side by id, never by matching the tier's display name. */
+  isShared: boolean;
+  archivedAt: string | null;
+};
 
 type ComposerProps = {
-  documents: DocumentOption[];
+  clients: ClientOption[];
   hasDocuments: boolean;
   /** status === 'submitted' || 'streaming' */
   busy: boolean;
   /** The transcript is non-empty, so „Нов разговор" has something to clear. */
   canReset: boolean;
-  /** '' means the whole corpus. */
-  documentId: string;
-  onDocumentIdChange: (id: string) => void;
+  /**
+   * '' means the firm-wide shared tier.
+   *
+   * Required, with no optional form: 06-04's boundary SURFACE 6 fails the build on
+   * an optional scope declaration anywhere under `components/`, because "the caller
+   * chose the firm-wide tier" and "the caller forgot to choose" must never be the
+   * same value.
+   */
+  clientId: string;
+  onClientChange: (id: string) => void;
   onSubmit: (text: string) => void;
   onReset: () => void;
   /** Set by the parent to push an example question into the box. */
@@ -45,12 +80,12 @@ type ComposerProps = {
 };
 
 export default function Composer({
-  documents,
+  clients,
   hasDocuments,
   busy,
   canReset,
-  documentId,
-  onDocumentIdChange,
+  clientId,
+  onClientChange,
   onSubmit,
   onReset,
   value,
@@ -59,6 +94,13 @@ export default function Composer({
   const [confirming, setConfirming] = useState(false);
 
   const canSend = hasDocuments && !busy && value.trim().length > 0;
+
+  const shared = clients.find((c) => c.isShared);
+  const sharedName = shared?.name ?? MESSAGES.sharedClientName;
+  // Archived clients are not offered. Their documents stay listed and reachable on
+  // /documents — archiving is not deletion — but a scope nobody can pick any more
+  // has no business being pickable here (SCOPE-10).
+  const selectable = clients.filter((c) => !c.isShared && c.archivedAt === null);
 
   function send() {
     if (!canSend) return;
@@ -114,24 +156,23 @@ export default function Composer({
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="chat-document" className="text-xs text-neutral-600">
-              {MESSAGES.chatDocumentFilterLabel}
+            <label htmlFor="chat-client" className="text-xs text-neutral-600">
+              {MESSAGES.chatClientFilterLabel}
             </label>
             <select
-              id="chat-document"
-              value={documentId}
+              id="chat-client"
+              value={clientId}
               disabled={busy}
-              onChange={(e) => onDocumentIdChange(e.target.value)}
+              onChange={(e) => onClientChange(e.target.value)}
               className="rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <option value="">{MESSAGES.chatDocumentFilterAll}</option>
-              {documents.map((doc) => (
-                // A document that is not `ready` has no searchable chunks at all —
-                // the retrieval function filters on `d.status = 'ready'` on BOTH
-                // arms — so offering it
-                // returns nothing and reads as a retrieval failure.
-                <option key={doc.id} value={doc.id} disabled={doc.status !== 'ready'}>
-                  {doc.status === 'ready' ? doc.title : `${doc.title} (не е готов)`}
+              {/* The firm-wide tier, first and named. SCOPE-03 freezes the wording,
+                  and the row carries its own name out of the data because the
+                  sentinel is a real client row rather than an absence. */}
+              <option value="">{sharedName}</option>
+              {selectable.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.name}
                 </option>
               ))}
             </select>

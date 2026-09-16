@@ -12,16 +12,16 @@ import StageIndicator, { type ChatStage } from './StageIndicator';
 import type { ChatMessage } from '@/lib/rag/chat/types';
 
 /**
- * The /chat screen's client half: it owns the conversation, the document filter,
+ * The /chat screen's client half: it owns the conversation, the retrieval scope,
  * the composer's text, the stage row and the transcript's scroll behaviour.
  *
  * Four things here are decisions rather than plumbing:
  *
  * 1. THE TRANSPORT'S REQUEST BODY IS A FUNCTION, not an object. An object literal
- *    captures the filter's value at construction time and goes stale the moment
- *    the reader picks a different document, so the second turn would silently
- *    search the corpus the first turn was scoped to. The function reads a ref that
- *    an effect keeps current, which means a filter change lands on the NEXT
+ *    captures the scope's value at construction time and goes stale the moment
+ *    the reader picks a different client, so the second turn would silently
+ *    search the scope the first turn was sent with. The function reads a ref that
+ *    an effect keeps current, which means a scope change lands on the NEXT
  *    request without the chat being torn down and rebuilt.
  * 2. THROTTLING, NOT BUFFERING. The markdown renderer re-parses the whole
  *    accumulated answer on every delta — correct, and quadratic. `throttle` limits
@@ -50,6 +50,32 @@ import type { ChatMessage } from '@/lib/rag/chat/types';
  */
 
 type DocumentOption = { id: string; title: string; status: string };
+
+/** A row of `GET /api/clients`, narrowed to what this screen reads. */
+type ClientOption = {
+  id: string;
+  name: string;
+  isShared: boolean;
+  archivedAt: string | null;
+};
+
+/**
+ * SCOPE-08. The picker's selection must survive the next question, a „Нов разговор"
+ * reset, a stream error AND a page reload, so it lives outside React's lifetime.
+ *
+ * One key, named once. It holds a client id or nothing; '' (the firm-wide tier) is
+ * stored as the ABSENCE of the key rather than as an empty string, so "never chose"
+ * and "chose the firm-wide tier" read identically on rehydration — which they should,
+ * because the firm-wide tier is the default either way.
+ *
+ * The stored id is NOT trusted on the way back in: see `useEffect` below. It is a
+ * browser-held preference, and the client it names may since have been archived,
+ * renamed away from this user, or deleted from another tab. The server re-validates
+ * it too (`assertClientInTenant`), and both layers are deliberate — this one keeps a
+ * stale pick from silently widening what the user sees on screen, that one keeps a
+ * forged id from reaching a query.
+ */
+const CLIENT_SCOPE_STORAGE_KEY = 'cognexa.chat.clientId';
 
 /** Every text part of a message, concatenated. Used for the user's question. */
 function textOf(message: ChatMessage | undefined): string {
