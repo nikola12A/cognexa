@@ -7,6 +7,9 @@ import { ALLOWED_MIME_TYPES, MAX_UPLOAD_BYTES } from '@/lib/rag/config';
 // and pulling it into a client component is a build error. Same rule as the config import
 // above.
 import { MESSAGES } from '@/lib/rag/messages';
+// Type-only, so it is erased at compile time and drags no `server-only` module into
+// the client bundle — the same exemption `DocumentList` relies on.
+import type { ClientSummary } from '@/lib/rag';
 import { hashFile } from '@/lib/upload/hashFile';
 import { putWithProgress } from '@/lib/upload/putWithProgress';
 
@@ -69,41 +72,65 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
   const busy = phase === 'hashing' || phase === 'uploading';
 
   /**
-   * SCOPE-02, INTERIM. `POST /api/documents/upload-url` requires a `clientId` as of 06-05
-   * and defaults nothing server-side — a default there would file a client's document
-   * under the firm-wide tier whenever a caller forgot the field, silently.
+   * SCOPE-02 + SCOPE-03. The client is chosen HERE, above the drop target, BEFORE a file is
+   * picked (D-03) — never deferred to an "assign it later" step. A document that lands in
+   * the wrong tier is readable by every other client's questions from the moment it is
+   * indexed, so the choice belongs in front of the upload rather than behind it.
    *
-   * So the choice has to be made on this side, and until plan 06-07 puts a real selector
-   * above the drop target this component makes the same choice the selector will DEFAULT
-   * to: the firm-wide shared client. It is found by the `isShared` flag the API computes,
-   * never by matching the tier's Bulgarian name — the name is frozen by SCOPE-03 but it is
-   * still a display string, and recognising a security boundary by a display string is how
-   * a rename becomes an outage.
+   * `POST /api/documents/upload-url` requires a `clientId` as of 06-05 and defaults nothing
+   * server-side — a default there would file a client's document under the firm-wide tier
+   * whenever a caller forgot the field, silently. The default therefore lives in this
+   * selector, where the user can see it: the firm-wide shared client, found by the
+   * `isShared` flag the API computes and never by matching the tier's Bulgarian name. The
+   * name is frozen by SCOPE-03 but it is still a display string, and recognising a security
+   * boundary by a display string is how a rename becomes an outage.
    *
-   * 06-07 replaces this `useEffect` and this state with the selector. What it must NOT
-   * replace is the requirement on the wire.
+   * The shared tier is rendered as its own named option, labelled from its own row's `name`.
+   * There is never a blank option and never an unlabelled absence — SCOPE-03.
+   *
+   * ARCHIVED CLIENTS ARE ABSENT from this selector (the UI spec's Interaction Contract):
+   * archiving is how a firm says "we no longer work with these people", and offering them a
+   * fresh upload contradicts that. Their existing documents stay listed and reassignable on
+   * `/documents`.
    */
-  const [sharedClientId, setSharedClientId] = useState<string | null>(null);
+  const [clients, setClients] = useState<ClientSummary[] | null>(null);
+  const [clientsFailed, setClientsFailed] = useState(false);
+  const [clientId, setClientId] = useState<string>('');
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch('/api/clients');
-        const body = (await res.json().catch(() => null)) as {
-          clients?: { id: string; isShared: boolean }[];
-        } | null;
-        const shared = body?.clients?.find((c) => c.isShared);
-        if (!cancelled && shared) setSharedClientId(shared.id);
+        const body = (await res.json().catch(() => null)) as { clients?: ClientSummary[] } | null;
+        if (!res.ok || !body?.clients) throw new Error('client list unavailable');
+        if (cancelled) return;
+
+        // Shared first, then every other non-archived client by name. `localeCompare('bg')`
+        // because Cyrillic does not sort correctly under the default collation.
+        const shared = body.clients.find((c) => c.isShared) ?? null;
+        const selectable = body.clients
+          .filter((c) => !c.isShared && c.archivedAt === null)
+          .sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+
+        setClients(shared ? [shared, ...selectable] : selectable);
+        setClientId(shared?.id ?? selectable[0]?.id ?? '');
+        setClientsFailed(!shared && selectable.length === 0);
       } catch {
-        // Left null. `upload` below surfaces the Bulgarian copy rather than posting a
-        // request the server will reject with an English schema message.
+        if (cancelled) return;
+        // An upload that cannot name a client cannot be created at all now that
+        // `documents.client_id` is NOT NULL. Saying so is better than letting a file be
+        // dropped into a state the server will reject with an English schema message.
+        setClientsFailed(true);
       }
     })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  /** No client can be named -> no upload can be created. The drop target goes dead. */
+  const dropDisabled = busy || clientsFailed || clientId === '';
 
   useEffect(() => {
     if (phase !== 'done') return;
@@ -121,7 +148,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
       setCurrent(file.name);
 
       try {
-        if (!sharedClientId) {
+        if (!clientId) {
           setPhase('idle');
           setError(MESSAGES.clientListFailed);
           return;
@@ -148,7 +175,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
             mimeType,
             byteSize: file.size,
             contentHash,
-            clientId: sharedClientId,
+            clientId,
           }),
         });
 
@@ -203,15 +230,15 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
         setError(err instanceof Error ? err.message : 'Възникна грешка при качването.');
       }
     },
-    [onUploaded, router, sharedClientId],
+    [clientId, onUploaded, router],
   );
 
   const handleFiles = useCallback(
     (files: FileList | null) => {
       const file = files?.[0];
-      if (file && !busy) void upload(file);
+      if (file && !dropDisabled) void upload(file);
     },
-    [busy, upload],
+    [dropDisabled, upload],
   );
 
   function onDrop(e: DragEvent<HTMLDivElement>) {
@@ -223,18 +250,44 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      inputRef.current?.click();
+      if (!dropDisabled) inputRef.current?.click();
     }
   }
 
   return (
     <section>
+      {/* D-03. The selector sits ABOVE the drop target and is rendered before a file is
+          picked. Neutral geometry, identical to the composer's filter — the accent list is
+          closed and this control is not on it. */}
+      <div className="mb-3">
+        <label htmlFor="upload-client" className="text-xs text-neutral-600">
+          {MESSAGES.uploadClientLabel}
+        </label>
+        <select
+          id="upload-client"
+          value={clientId}
+          disabled={busy || clientsFailed || clients === null}
+          onChange={(e) => setClientId(e.target.value)}
+          className="mt-1 block rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {/* No blank option, ever — SCOPE-03. Until the list arrives the only entry is the
+              one currently selected, which is nothing, so the control is disabled above
+              rather than offered with an empty row. */}
+          {clients?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-neutral-600">{MESSAGES.uploadClientHelper}</p>
+      </div>
+
       <div
         role="button"
         tabIndex={0}
         aria-busy={busy}
-        aria-disabled={busy}
-        onClick={() => !busy && inputRef.current?.click()}
+        aria-disabled={dropDisabled}
+        onClick={() => !dropDisabled && inputRef.current?.click()}
         onKeyDown={onKeyDown}
         onDragOver={(e) => e.preventDefault()}
         onDragEnter={(e) => {
@@ -247,7 +300,9 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
           dragging
             ? 'border-neutral-900 bg-neutral-100'
             : 'border-neutral-300 bg-white hover:border-neutral-400'
-        } ${busy ? 'cursor-wait opacity-70' : 'cursor-pointer'}`}
+        } ${busy ? 'cursor-wait opacity-70' : ''} ${
+          dropDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+        }`}
       >
         <input
           ref={inputRef}
@@ -286,7 +341,13 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
         ) : null}
       </div>
 
-      {error ? (
+      {/* The client list failing is not a transient poll — nothing can be uploaded until it
+          loads — so it is stated in place of, not beneath, whatever the last upload said. */}
+      {clientsFailed ? (
+        <p role="alert" className="mt-3 text-sm text-red-600">
+          {MESSAGES.clientListFailed}
+        </p>
+      ) : error ? (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {error}
         </p>

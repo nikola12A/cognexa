@@ -38,13 +38,14 @@ const DOCUMENT_COLUMNS = 'id, tenant_id, client_id, title, filename, mime_type, 
 // `updated_at` is here for D-05: the list compares it against
 // PROCESSING_STALE_AFTER_MS to decide whether a `processing` row is dead.
 // prettier-ignore
-const SUMMARY_COLUMNS = 'id, title, filename, mime_type, byte_size, status, error_message, chunk_count, created_at, updated_at';
+const SUMMARY_COLUMNS = 'id, client_id, title, filename, mime_type, byte_size, status, error_message, chunk_count, created_at, updated_at';
 
 const UNIQUE_VIOLATION = '23505';
 
 type SummaryRow = Pick<
   DocumentRow,
   | 'id'
+  | 'client_id'
   | 'title'
   | 'filename'
   | 'mime_type'
@@ -59,6 +60,11 @@ type SummaryRow = Pick<
 function toSummary(row: SummaryRow): DocumentSummary {
   return {
     id: row.id,
+    // `client_id` is NOT NULL since 0004's backfill, but typegen cannot express that,
+    // so the column reads as nullable here. The empty-string fallback is unreachable
+    // in practice and exists only so the camelCase projection stays non-optional —
+    // "this document has no client" is not a state this product has.
+    clientId: row.client_id ?? '',
     title: row.title,
     filename: row.filename,
     mimeType: row.mime_type,
@@ -149,16 +155,39 @@ export async function createDocument(input: {
   return { id, storagePath };
 }
 
+/**
+ * SCOPE-09. The `clientId` filter is applied HERE, on the same query the tenant filter
+ * already sits on, and never by filtering an already-fetched array in the browser: the
+ * browser form would ship every client's document titles to a page that asked for one
+ * client's, which is the disclosure this phase exists to prevent, and it would also grow
+ * without bound as a firm's corpus does.
+ *
+ * It is an options object rather than a second positional parameter because
+ * `explicitTenantId` is already positional and passed that way by five eval scripts —
+ * widening it positionally would make a forgotten argument a silently wrong tenant.
+ *
+ * THE FIELD INSIDE THAT OBJECT IS REQUIRED AND EXPLICITLY NULLABLE, never optional.
+ * `tests/rag-boundary.test.mjs` surface 6 forbids the optional form anywhere under `lib/`,
+ * `app/` and `components/` with no allow-list, and it is right to: a caller that wants
+ * every client must SAY so by passing `null`, so "show everything" can never be the
+ * result of a field that quietly went missing. The whole `filter` argument stays optional
+ * because omitting it is a different, visible statement — the eval scripts that pass only
+ * a tenant are not filtering at all.
+ */
 export async function listDocuments(
   /** D-03 evaluation seam. Omitted in the product; supplied by an evaluation run. */
   explicitTenantId?: string,
+  filter?: { clientId: string | null },
 ): Promise<DocumentSummary[]> {
   const tenantId = await resolveTenantId(explicitTenantId);
-  const { data, error } = await ragClient()
-    .from('documents')
-    .select(SUMMARY_COLUMNS)
-    .eq('tenant_id', tenantId)
-    .order('created_at', { ascending: false });
+  let query = ragClient().from('documents').select(SUMMARY_COLUMNS).eq('tenant_id', tenantId);
+
+  // A null client is "every client OF THIS TENANT" — the tenant filter above is already on
+  // the query and is never the thing being relaxed here. This is a management convenience,
+  // not a retrieval scope, and it grants nothing.
+  if (filter?.clientId) query = query.eq('client_id', filter.clientId);
+
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
     console.error('[DATABASE] listDocuments', error);

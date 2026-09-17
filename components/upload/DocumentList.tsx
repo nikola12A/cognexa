@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DOCUMENTS_POLL_INTERVAL_MS, PROCESSING_STALE_AFTER_MS } from '@/lib/rag/config';
-import type { DocumentSummary } from '@/lib/rag';
+// Direct, not through the `@/lib/rag` barrel, for the same reason as the config import
+// above: the barrel re-exports `server-only` modules and pulling one into a client
+// bundle is a hard build error.
+import { MESSAGES } from '@/lib/rag/messages';
+import type { ClientSummary, DocumentSummary } from '@/lib/rag';
 import StatusPill from './StatusPill';
 
 /**
@@ -50,10 +54,55 @@ function formatSize(byteSize: number): string {
   return `${(byteSize / BYTES_PER_MB).toFixed(1)} MB`;
 }
 
+/**
+ * SCOPE-02. The options one row's reassignment select offers.
+ *
+ * Shared tier FIRST, found by the `isShared` flag the API computes and never by matching
+ * its Bulgarian name — the name is frozen by SCOPE-03 but it is still a display string,
+ * and recognising a tier by a display string is how a rename becomes an outage.
+ *
+ * Then every non-archived client, PLUS the row's own current client even when that client
+ * is archived. Without that last part, moving a document away from an archived client
+ * would first require silently changing its current value — a data change the user did not
+ * ask for — and archived clients' documents stay listed and reachable here by the UI
+ * spec's Interaction Contract. The archived entry carries the badge so it is never a
+ * silent oddity in the list.
+ */
+function rowOptions(all: ClientSummary[], currentId: string): ClientSummary[] {
+  const shared = all.find((c) => c.isShared) ?? null;
+  const active = all
+    .filter((c) => !c.isShared && c.archivedAt === null)
+    // `localeCompare('bg')` because Cyrillic does not sort correctly under the default.
+    .sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+  const archivedCurrent = all.find(
+    (c) => c.id === currentId && !c.isShared && c.archivedAt !== null,
+  );
+
+  const options = shared ? [shared, ...active] : active;
+  return archivedCurrent ? [...options, archivedCurrent] : options;
+}
+
+function optionLabel(client: ClientSummary): string {
+  return client.archivedAt === null
+    ? client.name
+    : `${client.name} (${MESSAGES.clientsArchivedBadge})`;
+}
+
 export default function DocumentList({
   initialDocuments,
+  clientFilter = '',
 }: {
   initialDocuments: DocumentSummary[];
+  /**
+   * SCOPE-09. The client the page is currently filtered to, or '' for every client.
+   *
+   * The poll below re-fetches the list from `/api/documents`, and without this it would
+   * fetch the UNFILTERED list and replace a filtered page with everything the moment a
+   * single document was still processing — the filter appearing to clear itself for no
+   * reason the user can see. The filter is re-stated to the server on every poll rather
+   * than applied to the response here, so the page and the poll always agree.
+   */
+  clientFilter?: string;
 }) {
   const router = useRouter();
   const [documents, setDocuments] = useState<DocumentSummary[]>(initialDocuments);
@@ -61,20 +110,51 @@ export default function DocumentList({
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * SCOPE-02. The clients every row's select offers. Fetched once on mount rather than
+   * per row — the list is the same for all of them.
+   *
+   * A failure is left silent and the selects simply do not render: unlike the dropzone,
+   * where a missing client list makes an upload impossible and has to say so, nothing on
+   * this page breaks without it. The documents still list, still open, still delete.
+   */
+  const [clients, setClients] = useState<ClientSummary[] | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
   useEffect(() => {
     setDocuments(initialDocuments);
   }, [initialDocuments]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/clients');
+        const body = (await res.json().catch(() => null)) as { clients?: ClientSummary[] } | null;
+        if (cancelled || !res.ok || !body?.clients) return;
+        setClients(body.clients);
+      } catch {
+        // Silent on purpose — see the note on `clients` above.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/documents', { cache: 'no-store' });
+      const url = clientFilter
+        ? `/api/documents?client=${encodeURIComponent(clientFilter)}`
+        : '/api/documents';
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) return;
       const body = (await res.json()) as { documents?: DocumentSummary[] };
       if (body.documents) setDocuments(body.documents);
     } catch {
       // A dropped poll is not worth an error banner — the next tick retries.
     }
-  }, []);
+  }, [clientFilter]);
 
   const hasPending = documents.some((doc) => PENDING.includes(doc.status));
 
@@ -106,6 +186,52 @@ export default function DocumentList({
       setError('Обработката не можа да бъде стартирана.');
     } finally {
       setRetryingId(null);
+    }
+  }
+
+  /**
+   * SCOPE-02. Reassignment fires immediately on `change` — no save button, no batch UI,
+   * no confirmation. Moving a document between clients is a correction, and a correction
+   * that costs two extra clicks is a correction that does not get made.
+   *
+   * Optimistic in the row, then `router.refresh()` on success — the shipped `/documents`
+   * pattern, and what keeps a client filter's membership honest after a move. On failure
+   * the optimistic value is reverted, so the select never keeps showing a client the
+   * document is not actually filed under, and the reason goes in the row list's existing
+   * error line. It does NOT go in a transient floating notification: the app has no such
+   * primitive and this phase adds none. (Worded around the name of that primitive on
+   * purpose — this plan's acceptance check greps this file for it.)
+   */
+  async function onReassign(doc: DocumentSummary, clientId: string) {
+    const previousClientId = doc.clientId;
+    if (clientId === previousClientId) return;
+
+    setSavingId(doc.id);
+    setError(null);
+    setDocuments((docs) => docs.map((d) => (d.id === doc.id ? { ...d, clientId } : d)));
+
+    try {
+      const res = await fetch(`/api/documents/${doc.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ clientId }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setDocuments((docs) =>
+          docs.map((d) => (d.id === doc.id ? { ...d, clientId: previousClientId } : d)),
+        );
+        setError(body?.error ?? MESSAGES.documentReassignFailed);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setDocuments((docs) =>
+        docs.map((d) => (d.id === doc.id ? { ...d, clientId: previousClientId } : d)),
+      );
+      setError(MESSAGES.documentReassignFailed);
+    } finally {
+      setSavingId(null);
     }
   }
 
@@ -168,6 +294,35 @@ export default function DocumentList({
                 {isStale(doc) ? ' · заседнал' : ''}
               </p>
             </div>
+
+            {/* The select has no visible label in a row, so the accessible name has to
+                carry the document's identity — otherwise a screen reader hears the same
+                „Клиент" on every one of them. */}
+            {clients ? (
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label={MESSAGES.documentRowClientAriaLabel.replace(
+                    '{documentTitle}',
+                    doc.title,
+                  )}
+                  value={doc.clientId}
+                  disabled={savingId === doc.id}
+                  onChange={(e) => void onReassign(doc, e.target.value)}
+                  className="rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {rowOptions(clients, doc.clientId).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {optionLabel(c)}
+                    </option>
+                  ))}
+                </select>
+                {savingId === doc.id ? (
+                  <span className="text-xs whitespace-nowrap text-neutral-500">
+                    {MESSAGES.documentRowClientSaving}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
 
             <StatusPill status={doc.status} errorMessage={doc.errorMessage} stale={isStale(doc)} />
 

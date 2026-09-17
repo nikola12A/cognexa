@@ -34,6 +34,14 @@ export type DocumentRecord = {
  */
 export type DocumentSummary = {
   id: string;
+  /**
+   * SCOPE-02. The client that owns this document, REQUIRED and never nullable — `0004`
+   * made `documents.client_id` NOT NULL, and the per-row reassignment select on
+   * `/documents` has to render a current value rather than an absence. An optional
+   * declaration here would also trip `rag-boundary`'s surface 6, which is the point:
+   * "this document has no client" is not a state this product has.
+   */
+  clientId: string;
   title: string;
   filename: string;
   mimeType: string;

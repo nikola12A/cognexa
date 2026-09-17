@@ -113,18 +113,20 @@ left lying to the user.**
 
 ## 7. `npm run lint` is broken repository-wide
 
-**Found:** 06-06, Task 1 verification
+**Found:** independently by 06-06 (Task 1 verification) and 06-07 (Task 2 verification)
 **Status:** OPEN (tooling, pre-existing, affects every plan equally)
 
 The script is `next lint`, which **Next 16 removed**. It now parses `lint` as a project
 directory and exits with `Invalid project directory provided, no such directory: …/lint`.
 Nothing in this repository has been linted since the Next 16 upgrade.
 
-Several Phase 6 plans name `npm run lint` in a `verify` block, so every one of them will
-hit this. 06-06 ran `npm run build` and `npm run test` in its place — both pass — and did
-not fix the script, because rewiring the project's lint tooling from inside a UI plan is
-exactly the out-of-scope change the scope boundary exists to prevent.
+Every Phase 6 plan's `<verify>` block prescribes `rtk npm run lint`, so every executor from
+here on will hit this. Both 06-06 and 06-07 substituted `npm run build` / `tsc --noEmit`
+plus `npm run test` as their gate and recorded the substitution rather than silently
+skipping a verification step — neither rewired the project's lint tooling from inside a UI
+plan, since that is exactly the out-of-scope change the scope boundary exists to prevent.
 
-**The fix is one decision plus one line:** either adopt ESLint's flat config with
-`eslint .` (Next 16's documented replacement) or drop the script so nobody keeps writing
-verify blocks against a command that cannot run. Unowned by any plan.
+**The fix is the documented migration:** `npx @next/codemod@canary next-lint-to-eslint-cli`,
+then point the script at `eslint` (Next 16's documented replacement). Out of scope for a UI
+plan; unowned. Worth doing before 06-10's human-verification checkpoint so the phase does
+not close with a red tool nobody ran.
