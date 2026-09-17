@@ -119,18 +119,82 @@ function readableFailure(err: Error | undefined): string | null {
   return raw.length > 0 ? raw : MESSAGES.generationInterrupted;
 }
 
-export default function ChatPanel({ documents }: { documents: DocumentOption[] }) {
-  const [documentId, setDocumentId] = useState('');
+export default function ChatPanel({
+  documents,
+  clients,
+}: {
+  documents: DocumentOption[];
+  clients: ClientOption[];
+}) {
+  // '' is the firm-wide shared tier, and it is the default. It is a real, named,
+  // selectable row in the picker rather than an absence (SCOPE-03) — the empty
+  // string is only how THIS component spells "the tier that is not a client".
+  const [clientId, setClientId] = useState('');
+  // Rehydration from localStorage happens in an effect, which means the first
+  // render is always the server-rendered default. Persisting before that effect
+  // has run would write the default over a stored pick on every mount.
+  const [hydrated, setHydrated] = useState(false);
   const [input, setInput] = useState('');
   const [stage, setStage] = useState<ChatStage>('idle');
 
-  // The transport is constructed ONCE. The filter reaches it through this ref, so
-  // changing the dropdown between turns cannot recreate the chat and lose the
+  // The transport is constructed ONCE. The scope reaches it through this ref, so
+  // changing the picker between turns cannot recreate the chat and lose the
   // transcript.
-  const documentIdRef = useRef('');
+  const clientIdRef = useRef('');
   useEffect(() => {
-    documentIdRef.current = documentId;
-  }, [documentId]);
+    clientIdRef.current = clientId;
+  }, [clientId]);
+
+  // SCOPE-08, half one: read the stored pick back exactly once, on mount.
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(CLIENT_SCOPE_STORAGE_KEY);
+    } catch {
+      // Private mode, a disabled storage partition, a quota error — every one of
+      // them means "no stored preference", which is a legitimate state and not a
+      // failure worth showing anyone. The default tier is the fallback.
+      stored = null;
+    }
+    if (stored) setClientId(stored);
+    setHydrated(true);
+  }, []);
+
+  /**
+   * SCOPE-08, half two: VALIDATE, then persist. In that order, and never the reverse.
+   *
+   * The stored id is a browser-held preference and the client it names may since have
+   * been archived or deleted — from /documents in another tab, or on another machine.
+   * An id that no longer resolves to a selectable client falls back to the shared tier
+   * HERE, so the picker cannot display a blank selection and the ref cannot hand a dead
+   * id to the next request. The server re-validates the same id independently
+   * (`assertClientInTenant`), and both layers are deliberate: this one keeps a stale
+   * pick from quietly changing what the reader believes was searched, that one keeps a
+   * forged id from reaching a query.
+   *
+   * It runs on `clients` as well as on `clientId`, so an archive performed elsewhere is
+   * caught on this screen's next server render rather than only at mount.
+   */
+  useEffect(() => {
+    if (!hydrated) return;
+    const selectable =
+      clientId === '' ||
+      clients.some((c) => c.id === clientId && !c.isShared && c.archivedAt === null);
+    if (!selectable) {
+      setClientId('');
+      return;
+    }
+    try {
+      // The shared tier is stored as the ABSENCE of the key, so "never chose" and
+      // "chose the firm-wide tier" rehydrate identically — which is correct, because
+      // the firm-wide tier is the default either way.
+      if (clientId) window.localStorage.setItem(CLIENT_SCOPE_STORAGE_KEY, clientId);
+      else window.localStorage.removeItem(CLIENT_SCOPE_STORAGE_KEY);
+    } catch {
+      // A preference that could not be saved is not worth interrupting a conversation
+      // over. The selection still holds for this session.
+    }
+  }, [clientId, clients, hydrated]);
 
   const transport = useMemo(
     () =>
@@ -138,18 +202,22 @@ export default function ChatPanel({ documents }: { documents: DocumentOption[] }
         api: '/api/chat',
         body: () => ({
           /**
-           * SCOPE-05, INTERIM. `/api/chat` requires `clientScope` as of 06-05 and no
-           * longer accepts `documentIds` at all (D-01: the document dropdown in the CHAT
-           * surface is superseded by the client picker, not joined by it). So the scope
-           * has to be sent from here, and until plan 06-08 replaces `Composer`'s document
-           * `<select>` with the client picker this sends what that picker will DEFAULT to:
-           * the firm-wide tier, which is where 06-02's backfill put every document.
+           * SCOPE-05. The scope the picker currently holds, read through the ref at the
+           * moment the request is built — which is what makes a scope change land on the
+           * NEXT request rather than retroactively on the open one.
            *
-           * CONSEQUENCE, STATED PLAINLY: the document dropdown in the composer selects
-           * nothing for one wave. It is 06-08's file and 06-08's replacement; editing its
-           * markup here would collide with the plan that owns it.
+           * `/api/chat` requires this field as of 06-05 and no longer accepts a
+           * per-document filter at all (D-01): the two answer the same question — "what
+           * may this question reach?" — and a badge that can name only one of two active
+           * filters is worse than no badge.
+           *
+           * The badge above each turn is NOT built from this value. It is read from the
+           * server's own `data-scope` part on that turn's stream, so switching the picker
+           * afterwards cannot retro-label an answer that was already given.
            */
-          clientScope: { kind: 'shared' },
+          clientScope: clientIdRef.current
+            ? { kind: 'client', clientId: clientIdRef.current }
+            : { kind: 'shared' },
         }),
       }),
     [],
@@ -191,6 +259,15 @@ export default function ChatPanel({ documents }: { documents: DocumentOption[] }
     sendMessage({ text });
   }
 
+  /**
+   * „Нов разговор" clears the MESSAGES, not the SCOPE (SCOPE-08).
+   *
+   * There is deliberately no `setClientId('')` here. Resetting the conversation is how
+   * a reader moves to the next question about the SAME client — re-picking the client
+   * every time is the friction that makes the picker feel like a filter to be defeated
+   * rather than a scope to be trusted, and a silent widening back to the firm-wide tier
+   * is exactly the accident this phase exists to prevent.
+   */
   function reset() {
     setMessages([]);
     clearError();
@@ -268,12 +345,12 @@ export default function ChatPanel({ documents }: { documents: DocumentOption[] }
       </div>
 
       <Composer
-        documents={documents}
+        clients={clients}
         hasDocuments={hasDocuments}
         busy={busy}
         canReset={messages.length > 0}
-        documentId={documentId}
-        onDocumentIdChange={setDocumentId}
+        clientId={clientId}
+        onClientChange={setClientId}
         onSubmit={ask}
         onReset={reset}
         value={input}
