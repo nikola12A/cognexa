@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 06-05-PLAN.md — client store + /api/clients + reassignment, clientScope REQUIRED on the wire with a per-tenant ownership check, and the whole Phase 6 copy set; next is wave 6 (06-06/07/08 in parallel)
-last_updated: "2026-09-15T19:40:00.000Z"
+stopped_at: Completed 06-08-PLAN.md — the chat client picker replaces the document dropdown and persists, a per-turn scope badge lands on answers and refusals alike, and every citation chip names its client; wave 6's siblings 06-06/06-07 were executing in parallel worktrees
+last_updated: "2026-09-17T00:00:00.000Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State
@@ -83,6 +83,7 @@ Plan: 6 of 11
 | Phase 06 P02 | 95min | 3 tasks | 12 files |
 | Phase 06 P04 | 75min | 3 tasks tasks | 13 files files |
 | Phase 06 P05 | ~95min | 3 tasks | 22 files |
+| Phase 06 P08 | ~50min (resumed) | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -300,6 +301,16 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-05 ticked NO requirement despite four in its frontmatter. SCOPE-01/02/10 all have complete, enforced write paths and zero users — there is no /clients page and no upload selector, so nobody can create, rename, archive or reassign anything. TWELFTH instance of the project's primitives-then-observability precedent. SCOPE-05 was already Complete from 06-04 and is annotated rather than re-ticked: it closed on the TypeScript half, the wire half closed here
 - [Phase 06]: Occurrences NINE, TEN and ELEVEN of prescribed-prose-defeats-its-own-grep, all three in 06-05 — the star-projection ban written in code form matched its own "is banned" grep; assertClientInTenant's docblock named the retrieval function and tripped SURFACE 2; and the chat route's D-01 note plus the refusal script's replacement comment both contained the exact strings the plan required to be ABSENT. All reworded, meaning preserved, no grep weakened and no allow-list widened. This is no longer a surprise: when a plan prescribes BOTH a docblock and a grep forbidding a word, the docblock is what gets it wrong
 - [Phase 06]: A worktree that must run `next build` needs its OWN node_modules — Node's resolver walks up and finds the main checkout's (which is why tsc and node --test ran fine), but Turbopack refuses to compile files outside the workspace root, and a junction to the main checkout fails harder ("Symlink [project]/node_modules is invalid, it points out of the filesystem root"). `npm ci` is the form to use: it cannot move package-lock.json. Also: the worktree branch was 119 commits behind master again, for the second plan running
+
+- [Phase 06]: The per-turn scope badge reads a SERVER-written `data-scope` stream part, not the value ChatPanel captured at send time. The plan allowed either and preferred the stream part; the reason is that "what the picker held when I built the body" and "what the server actually searched" are separated by a round trip AND by server-side re-validation (`assertClientInTenant` can reject an id the client happily sent) — so a client-built badge would state the right scope over a search that used a different one in exactly the failure case the badge exists for, manufacturing confidence instead of exposing the leak. Being a PER-TURN part is the second half: switching the picker afterwards cannot retro-label turns already on screen
+- [Phase 06]: `MessageTurn` routes every assistant branch — answered, refused, and died-before-a-token — through ONE `AssistantTurn` wrapper that renders the badge. That is what satisfies SCOPE-12 with `RefusalCard.tsx` unmodified and the refusal copy byte-identical: the badge sits ABOVE the card, an added surface rather than a change to what a refusal says. `scope === null` renders no badge at all rather than a shared-tier one, because a turn whose stream never opened has no scope to report and guessing „Общи документи на кантората" would state a search that never happened
+- [Phase 06]: The chat client list is read SERVER-SIDE in `app/(dashboard)/chat/page.tsx` via `listClients()`, not fetched from `GET /api/clients` as the plan named. /chat is already a force-dynamic server component handing `documents` down as plain data, so a client fetch buys a loading state and a flash of a picker holding only its default row. SCOPE-03's actual requirement — the firm-wide row labelled from the sentinel client's own `name` in the data, never a hardcoded string — is unchanged; only the transport differs
+- [Phase 06]: SCOPE-08's persisted pick is VALIDATED THEN persisted, never the reverse, and re-validated on every change to the client list rather than only at mount — a stored id whose client has since been archived or deleted (from another tab, or another machine) falls back to the firm-wide tier client-side, while the server independently re-validates the same id. Both layers are deliberate: one stops a stale pick quietly changing what the reader believes was searched, the other stops a forged id reaching a query. The firm-wide tier is stored as the ABSENCE of the key, so "never chose" and "chose the firm-wide tier" rehydrate identically — which is correct, because it is the default either way
+- [Phase 06]: 06-08 ticked SCOPE-08/11/12/13 but deliberately did NOT tick SCOPE-03, whose wording is "presented **everywhere** as a named scope". The chat picker satisfies its chat clause completely; the upload selector and /documents filter are 06-07's and the /clients page is 06-06's. Ticking it here would claim three surfaces on the evidence of one — the same honesty precedent as 06-05 ticking none of its four frontmatter requirements
+- [Phase 06]: `Citation` gained clientId/clientName, and `tests/citations.test.mjs`'s exact-key pin (the assertion that stops a `{...chunk}` spread leaking retrieval scores into a citation) necessarily had to change with it. The fixture was made MIXED-TIER — two chunks under a client, one under the shared row, which is what a client-scoped search actually returns once `resolveScopeIds` folds in the shared tier — because a single-owner fixture would pass while the mapper dropped the field on all but the first chunk. A new test asserts the VALUES per chunk, not merely their presence: a key-set pin cannot catch a chip showing its neighbour's client name
+- [Phase 06]: The chip's client name comes from `listChunkHeadingPaths` — a DIFFERENT query than the predicate that admitted the chunk. Stated in the `buildCitations` docblock rather than hidden. 06-09's isolation test assertion 5 is what keeps the two agreeing; until it runs, a chip could name a client whose document was not the one retrieved, which is the exact failure the field exists to expose wearing the costume of the fix
+- [Phase 06]: OCCURRENCE ELEVEN of prescribed-prose-defeats-its-own-grep, in 06-08's ScopeBadge — the docblock explained why there is no icon by quoting 06-CONTEXT.md's rejected „🔎 …" sketch, and so contained the exact character the plan's own `grep -nE "…|🔎|svg"` forbids. Reworded to describe rather than reproduce it. The pattern is now reliable enough to predict: when a plan prescribes BOTH a docblock and a grep forbidding a string, the docblock is what gets it wrong
+- [Phase 06]: Deferred item 6 (the chat document dropdown inert for one wave) is RESOLVED — the `<select>` and `documentIdRef` are gone and the control never shipped inert to a user. New deferred item 7: `chatDocumentFilterLabel`/`chatDocumentFilterAll` are now dead keys in messages.ts, left in place because that file is outside 06-08's file set, inside 06-06's and 06-07's, and its empty diff is one of 06-08's own acceptance criteria. Warning attached: „Всички документи" is one word from the „Всички клиенти" escape hatch the phase bans — deleting those keys is right, retargeting them is the leak
 
 ### Pending Todos
 

@@ -107,7 +107,7 @@ Plans:
 - [x] 06-05-PLAN.md — clients store module, /api/clients, reassignment, server-side scope validation, and the whole Phase 6 copy set
 - [ ] 06-06-PLAN.md — the /clients page: create, inline rename, two-step archive confirm, restore, nav link
 - [ ] 06-07-PLAN.md — upload client selector, per-row reassignment, and the /documents client filter
-- [ ] 06-08-PLAN.md — the chat client picker replaces the document dropdown, the per-turn scope badge, client names on citation chips
+- [x] 06-08-PLAN.md — the chat client picker replaces the document dropdown, the per-turn scope badge, client names on citation chips
 - [ ] 06-09-PLAN.md — the cross-client isolation test, nine assertions, byte-identical control, against the deployed URL
 - [ ] 06-10-PLAN.md — human verification of the whole scoping surface on the deployed preview (CHECKPOINT)
 - [ ] 06-11-PLAN.md — SCOPE-15: the scoping delta, then the frozen 40 AND the held-out 20 re-run, reported in full (CHECKPOINT)

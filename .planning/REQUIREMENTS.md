@@ -83,13 +83,13 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
   > **Closed by 06-04 on the TypeScript half; the WIRE half closed in 06-05 and is worth recording separately.** 06-04 had to ship `clientScope` as `.optional()` in both route bodies with a `?? { kind: 'shared' }` fallback, because nothing sent the field and requiring it would have 400'd every chat request for a wave. 06-05 deleted both fallbacks and both `.optional()`s: an absent scope is now a 400 from zod, so "the caller chose the firm-wide tier" and "the caller forgot the field" are finally distinguishable. The schema lives in `lib/rag/retrieve/scope.ts` and is imported by both routes, so the two cannot drift.
 - [x] **SCOPE-06**: The second, currently unscoped read that renders document titles and quoted passages is scoped too — it is outside the retrieval function and is the most easily missed hole in the phase
 - [ ] **SCOPE-07**: A cross-client isolation test proves a question scoped to client A cannot retrieve client B's chunk, run against the **deployed** URL, and proves the *filter* excluded it rather than the ranking
-- [ ] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
+- [x] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
 - [ ] **SCOPE-09**: The documents list can be filtered by client and shows a visible shared bucket
 - [ ] **SCOPE-10**: A client with documents is archived rather than hard-deleted, and its documents are not cascade-deleted
   > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter — but the GUARANTEE is now structural, which is stronger than the code that would satisfy the wording.** `archiveClient`/`restoreClient` stamp and clear `archived_at`; `lib/rag/store/clients.ts` contains no deletion call at all; no `DELETE` handler exists anywhere under `app/api/clients/`; and `0004`'s `on delete restrict` on `documents.client_id` backs it from the database side. `tests/clients.test.mjs` asserts the absence, because "X is never deleted" is a claim about code that does not exist. What is missing is a user: nothing renders an archive button. **06-06 owns the page and is where this closes.**
-- [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
-- [ ] **SCOPE-12**: Refusal copy names the scope that was searched
-- [ ] **SCOPE-13**: Citation chips carry the client name
+- [x] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
+- [x] **SCOPE-12**: Refusal copy names the scope that was searched
+- [x] **SCOPE-13**: Citation chips carry the client name
   > **Left PENDING by 06-04 despite being in that plan's `requirements` frontmatter, deliberately.** The DATA now exists and travels: `listChunkHeadingPaths` reads the name in the same scoped query that admits the chunk, and `RetrievedChunk.clientName` is non-optional — verified live (`client=Общи документи на кантората` on all three results of a Bulgarian question). But no chip renders it; `CitationChip.tsx` is untouched. **06-08 owns the render and is where this closes.** Eleventh instance of this project's primitives-then-observability precedent (EXT-04/CHUNK-01, EMB-01/EMB-03, CHAT-02/CHAT-04, SCOPE-01/03/10/15 after 06-02).
 - [x] **SCOPE-14**: Whether `client_id` is filtered by join or denormalised onto chunks is decided by an `explain (analyze, buffers)` probe against a seeded multi-client fixture — **two research documents reach opposite conclusions, so this is settled by output, not by argument**
 - [ ] **SCOPE-15**: The Phase 5 fixtures — **the frozen 40 AND the held-out 20** — are re-run after scoping ships, because shared documents compete for the same top-k slots and can silently move either number. **Explicit carried risk from Phase 5's close (`gate: fail — accept`, 05-RESULTS.md §4/§8): the frozen 40 scored 32/40=0.800 but the held-out 20 scored only 8/20=0.400, non-overlapping Wilson intervals — a measured overfitting gap, not noise. The honest current retrieval-quality baseline is 0.400, not 0.800; re-measuring only the frozen 40 here would repeat the same mistake.**
@@ -197,13 +197,13 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | SCOPE-07 | 6 | 6.2 enforcement — against the deployed URL | Pending |
 | SCOPE-01 | 6 | 6.3 write path + UI | Pending — store + API land 06-05, page in 06-06 |
 | SCOPE-02 | 6 | 6.3 write path + UI | Pending — both writes land 06-05, UI in 06-07 |
-| SCOPE-03 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-08 | 6 | 6.3 write path + UI | Pending |
+| SCOPE-03 | 6 | 6.3 write path + UI | Pending — the CHAT picker satisfies it in 06-08 (own named first row, never blank); "everywhere" still needs 06-06's /clients page and 06-07's upload selector + /documents filter |
+| SCOPE-08 | 6 | 6.3 write path + UI | Complete (06-08) — localStorage-backed, re-validated against the client list, survives a turn, a reset, a stream error and a reload |
 | SCOPE-09 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-10 | 6 | 6.3 write path + UI | Pending — guaranteed structurally in 06-05, page in 06-06 |
-| SCOPE-11 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-12 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-13 | 6 | 6.3 write path + UI | Pending — data lands 06-04, chip renders it in 06-08 |
+| SCOPE-11 | 6 | 6.3 write path + UI | Complete (06-08) — ScopeBadge above every answered turn, fed by a per-turn `data-scope` stream part, never by current picker state |
+| SCOPE-12 | 6 | 6.3 write path + UI | Complete (06-08) — the same badge renders above RefusalCard; the refusal copy itself is byte-identical and RefusalCard is unmodified |
+| SCOPE-13 | 6 | 6.3 write path + UI | Complete (06-08) — data landed 06-04, `Citation` carries clientId/clientName, and the chip renders the name after the page range |
 | SCOPE-15 | 6 | **6.4 — necessarily the last thing in the milestone** | Pending |
 
 **Coverage:**
