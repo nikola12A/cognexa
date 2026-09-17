@@ -90,8 +90,19 @@ function optionLabel(client: ClientSummary): string {
 
 export default function DocumentList({
   initialDocuments,
+  clientFilter = '',
 }: {
   initialDocuments: DocumentSummary[];
+  /**
+   * SCOPE-09. The client the page is currently filtered to, or '' for every client.
+   *
+   * The poll below re-fetches the list from `/api/documents`, and without this it would
+   * fetch the UNFILTERED list and replace a filtered page with everything the moment a
+   * single document was still processing — the filter appearing to clear itself for no
+   * reason the user can see. The filter is re-stated to the server on every poll rather
+   * than applied to the response here, so the page and the poll always agree.
+   */
+  clientFilter?: string;
 }) {
   const router = useRouter();
   const [documents, setDocuments] = useState<DocumentSummary[]>(initialDocuments);
@@ -133,14 +144,17 @@ export default function DocumentList({
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/documents', { cache: 'no-store' });
+      const url = clientFilter
+        ? `/api/documents?client=${encodeURIComponent(clientFilter)}`
+        : '/api/documents';
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) return;
       const body = (await res.json()) as { documents?: DocumentSummary[] };
       if (body.documents) setDocuments(body.documents);
     } catch {
       // A dropped poll is not worth an error banner — the next tick retries.
     }
-  }, []);
+  }, [clientFilter]);
 
   const hasPending = documents.some((doc) => PENDING.includes(doc.status));
 
