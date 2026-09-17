@@ -72,8 +72,8 @@ Closes `CHAT-04`, carried unmet from v1.0: refusal works 6/6 but every refusal r
 
 The buyer is an accounting firm serving many client companies. A chunk from client B surfacing in an answer about client A is tax information leaking between clients.
 
-- [ ] **SCOPE-01**: A user can create and rename a client
-  > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter.** The write path is complete and enforced — `lib/rag/store/clients.ts` has create/rename/archive/restore, `GET`/`POST /api/clients` and `PATCH /api/clients/{id}` exist, and every Bulgarian string the screen needs is already a `MESSAGES` key. But there is no `/clients` page, so no *user* can do either verb. **06-06 owns the page and is where this closes.**
+- [x] **SCOPE-01**: A user can create and rename a client
+  > **Closed by 06-06, the page 06-05 left this waiting for.** `/clients` renders server-side with a create row (`POST /api/clients`) and inline rename on every row (`PATCH /api/clients/{id}`), reachable as the fourth header nav link, with a named empty state for a firm that has none yet. The shared tier is listed but offers neither verb — archiving or renaming it would make every legacy document unreachable, and it is recognised by the derived `isShared` flag rather than by its display name. **Verified by `npm run build` and the full test suite, NOT yet by a human in a browser** — 06-10 is the human verification checkpoint for the whole scoping surface.
 - [ ] **SCOPE-02**: A document is assigned to a client at upload, and can be reassigned afterwards
   > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter.** Both writes exist and are enforced: `upload-url` now REQUIRES `clientId` and defaults nothing server-side, and `PATCH /api/documents/{id}` reassigns through `assignDocumentClient`, which validates the target client's tenant before it writes. No UI reaches either — the dropzone still sends the firm-wide client unconditionally, because there is no selector yet. **06-07 owns the selector, the per-row reassignment control and the `/documents` filter, and is where this closes.**
 - [ ] **SCOPE-03**: Firm-wide documents are presented everywhere as a **named** scope ("Общи документи на кантората"), including as its own row in the picker — never as an empty field or an unlabelled absence
@@ -85,8 +85,8 @@ The buyer is an accounting firm serving many client companies. A chunk from clie
 - [ ] **SCOPE-07**: A cross-client isolation test proves a question scoped to client A cannot retrieve client B's chunk, run against the **deployed** URL, and proves the *filter* excluded it rather than the ranking
 - [ ] **SCOPE-08**: The chat carries a persistent client picker, visible on every turn, that does not reset between questions
 - [ ] **SCOPE-09**: The documents list can be filtered by client and shows a visible shared bucket
-- [ ] **SCOPE-10**: A client with documents is archived rather than hard-deleted, and its documents are not cascade-deleted
-  > **Left PENDING by 06-05 despite being in that plan's `requirements` frontmatter — but the GUARANTEE is now structural, which is stronger than the code that would satisfy the wording.** `archiveClient`/`restoreClient` stamp and clear `archived_at`; `lib/rag/store/clients.ts` contains no deletion call at all; no `DELETE` handler exists anywhere under `app/api/clients/`; and `0004`'s `on delete restrict` on `documents.client_id` backs it from the database side. `tests/clients.test.mjs` asserts the absence, because "X is never deleted" is a claim about code that does not exist. What is missing is a user: nothing renders an archive button. **06-06 owns the page and is where this closes.**
+- [x] **SCOPE-10**: A client with documents is archived rather than hard-deleted, and its documents are not cascade-deleted
+  > **Closed by 06-06. The guarantee was already structural after 06-05** — `archiveClient`/`restoreClient` stamp and clear `archived_at`, `lib/rag/store/clients.ts` contains no deletion call, no `DELETE` handler exists anywhere under `app/api/clients/`, `0004`'s `on delete restrict` backs it from the database side, and `tests/clients.test.mjs` asserts that absence. **What 06-06 adds is the user and the honesty of the copy:** an archive control behind a two-step inline confirm that says „Документите остават.", an „Архивиран" badge on the archived row, and „Възстанови" beside it. The control is deliberately NEUTRAL, not destructive red — painting it red would claim a data loss that does not happen, on a screen used under statutory retention obligations. **Not yet observed by a human in a browser; 06-10 owns that.**
 - [ ] **SCOPE-11**: Every answer carries a visible scope label naming what it was allowed to search, so a wrong-document answer is distinguishable from a correct one at a glance
 - [ ] **SCOPE-12**: Refusal copy names the scope that was searched
 - [ ] **SCOPE-13**: Citation chips carry the client name
@@ -195,12 +195,12 @@ The **Sequence** column names the hard-ordering step inside each phase (see ROAD
 | SCOPE-05 | 6 | 6.2 enforcement | Complete (06-04 TypeScript, 06-05 wire) |
 | SCOPE-06 | 6 | 6.2 enforcement — the read outside the retrieval function | Complete (06-04) |
 | SCOPE-07 | 6 | 6.2 enforcement — against the deployed URL | Pending |
-| SCOPE-01 | 6 | 6.3 write path + UI | Pending — store + API land 06-05, page in 06-06 |
+| SCOPE-01 | 6 | 6.3 write path + UI | Complete — store + API 06-05, /clients page 06-06 |
 | SCOPE-02 | 6 | 6.3 write path + UI | Pending — both writes land 06-05, UI in 06-07 |
 | SCOPE-03 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-08 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-09 | 6 | 6.3 write path + UI | Pending |
-| SCOPE-10 | 6 | 6.3 write path + UI | Pending — guaranteed structurally in 06-05, page in 06-06 |
+| SCOPE-10 | 6 | 6.3 write path + UI | Complete — structural in 06-05, archive/restore UI 06-06 |
 | SCOPE-11 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-12 | 6 | 6.3 write path + UI | Pending |
 | SCOPE-13 | 6 | 6.3 write path + UI | Pending — data lands 06-04, chip renders it in 06-08 |
