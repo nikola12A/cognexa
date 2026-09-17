@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 06-05-PLAN.md — client store + /api/clients + reassignment, clientScope REQUIRED on the wire with a per-tenant ownership check, and the whole Phase 6 copy set; next is wave 6 (06-06/07/08 in parallel)
-last_updated: "2026-09-15T19:40:00.000Z"
+stopped_at: Completed 06-07-PLAN.md — the upload client selector, per-row reassignment on /documents, and the server-side ?client= filter; SCOPE-02 and SCOPE-09 closed. Wave 6's siblings 06-06 and 06-08 were resuming in their own worktrees at the same time and must be merged before 06-09
+last_updated: "2026-09-17T18:10:00.000Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11 complete (06-07); 06-06 and 06-08 are the rest of wave 6 and resumed in parallel worktrees
 
 ## Performance Metrics
 
@@ -83,6 +83,7 @@ Plan: 6 of 11
 | Phase 06 P02 | 95min | 3 tasks | 12 files |
 | Phase 06 P04 | 75min | 3 tasks tasks | 13 files files |
 | Phase 06 P05 | ~95min | 3 tasks | 22 files |
+| Phase 06 P07 | ~35min (resumption) | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -299,6 +300,13 @@ Recent decisions affecting current work:
 - [Phase 06]: upload-url now REQUIRES clientId and defaults NOTHING server-side — the shared-tier fallback it carried since 06-02 is deleted. A server-side default means a request that forgot the field files a client's document under the tier every other client's questions can reach, silently, with no symptom until it surfaces in a stranger's answer. Making three fields required broke five existing callers (dropzone, ChatPanel, SearchPanel, two smoke scripts) and all five were fixed in the same commits. ClientSummary gained a DERIVED isShared flag so no browser surface identifies the firm-wide tier by its Bulgarian display name — SCOPE-03 freezes that string, but recognising a security-relevant row by a display string is how a rename becomes an outage
 - [Phase 06]: 06-05 ticked NO requirement despite four in its frontmatter. SCOPE-01/02/10 all have complete, enforced write paths and zero users — there is no /clients page and no upload selector, so nobody can create, rename, archive or reassign anything. TWELFTH instance of the project's primitives-then-observability precedent. SCOPE-05 was already Complete from 06-04 and is annotated rather than re-ticked: it closed on the TypeScript half, the wire half closed here
 - [Phase 06]: Occurrences NINE, TEN and ELEVEN of prescribed-prose-defeats-its-own-grep, all three in 06-05 — the star-projection ban written in code form matched its own "is banned" grep; assertClientInTenant's docblock named the retrieval function and tripped SURFACE 2; and the chat route's D-01 note plus the refusal script's replacement comment both contained the exact strings the plan required to be ABSENT. All reworded, meaning preserved, no grep weakened and no allow-list widened. This is no longer a surprise: when a plan prescribes BOTH a docblock and a grep forbidding a word, the docblock is what gets it wrong
+- [Phase 06]: `Всички клиенти` is written into `app/(dashboard)/documents/page.tsx` and deliberately nowhere under `components/chat/` — `/documents` is a MANAGEMENT list that retrieves nothing, while the chat picker is the retrieval scope, where an "all clients" option would make a cross-client answer the default. The two controls look alike and the difference is the whole point, so the reasoning is written above the option rather than left for a later reader to reconstruct as a harmonisation opportunity
+- [Phase 06]: 06-07's client filter first tripped `rag-boundary` SURFACE 6 (`clientId?:` declared optional), and the guard was OBEYED rather than allow-listed even though `listDocuments` is a management read and not retrieval. The prescribed fix is better regardless: the field is now `clientId: string | null` inside an OPTIONAL bag, so omitting the bag is a visible statement while "show every client" is something a call site must say rather than something a missing field produces
+- [Phase 06]: The `/documents` status poll had to learn the filter. `DocumentList` re-fetches `/api/documents` while anything is `uploaded`/`processing`, so an unfiltered route would have replaced a filtered page with every document in the tenant on the first tick — the filter appearing to clear itself precisely when a user is watching the page. The filter is RE-STATED to the server on every poll, never applied to the response, so the page and the poll cannot disagree
+- [Phase 06]: Archived clients are ABSENT from the upload selector and PRESENT in both the `/documents` filter and a row's own select. The asymmetry is deliberate: archiving means the firm no longer works with these people, so offering them a fresh upload contradicts it — but their existing documents are still listed, and a control that could not name them would make those documents unreachable or force a data change the user did not ask for
+- [Phase 06]: `npm run lint` is BROKEN repository-wide — the script is `next lint`, which Next 16 removed, and it now fails on an unmodified checkout by parsing "lint" as a directory. Every Phase 6 plan prescribes it in `<verify>`. 06-07 substituted `tsc --noEmit` + `npm run test` and recorded the substitution rather than skipping a step silently; deferred-items #7 owns the codemod
+- [Phase 06]: Occurrence TWELVE of prescribed-prose-defeats-its-own-grep — 06-07's plan told the executor to write "No toast" in a docblock AND grepped the same file for that word. Reworded to name the concept without the string, with a parenthetical explaining why the wording is contorted so the next editor does not "fix" it back
+- [Phase 06]: 06-07 inherited a wip commit whose two halves did not compile as a pair (`types.ts` declared `clientId`, `documents.ts` wrote `client_id`). Worth noting as a property of interrupted-session resumption: an orchestrator committing in-flight edits to avoid losing them can produce a tree that never built, so a resuming agent's first act should be a typecheck, not more code
 - [Phase 06]: A worktree that must run `next build` needs its OWN node_modules — Node's resolver walks up and finds the main checkout's (which is why tsc and node --test ran fine), but Turbopack refuses to compile files outside the workspace root, and a junction to the main checkout fails harder ("Symlink [project]/node_modules is invalid, it points out of the filesystem root"). `npm ci` is the form to use: it cannot move package-lock.json. Also: the worktree branch was 119 commits behind master again, for the second plan running
 
 ### Pending Todos
@@ -405,3 +413,18 @@ shipping:** the reranker needs a production Cohere key before D-12 can close as 
 deployed preview is still knowingly broken (`match_chunks` dropped in 05-10, never pushed since)
 and stays that way until the phase decides what ships; `origin/master` push requires asking
 first, per the 2026-09-01 decision, still in force.
+
+---
+
+**Last session (2026-09-17): wave 6 resumption.** 06-07 is complete on branch
+`worktree-agent-ac539b96799ef18a6` (commits `636b85e`, `aa9c561`, `6d8e960` plus the docs commit)
+and has NOT been merged to master. Its two siblings, 06-06 (`worktree-agent-ab9209722a2a438c7`)
+and 06-08 (`worktree-agent-a7688ed1f0032bd09`), resumed in parallel worktrees at the same time
+and their state is theirs to report. `.planning/HANDOFF.json` in the MAIN checkout describes the
+pause this resumed from and is now stale for 06-07.
+
+**Next:** merge the three wave-6 branches into master in order (06-06, 06-07, 06-08), run the
+full suite ONCE after all three are in — they touch disjoint files but share `lib/rag/messages.ts`
+and `lib/rag/types.ts` — then proceed to 06-09, the cross-client isolation proof. 06-08's
+acceptance criteria grep `components/chat/` for `Всички клиенти`; 06-07 deliberately keeps that
+string out of that directory, so the two do not collide.

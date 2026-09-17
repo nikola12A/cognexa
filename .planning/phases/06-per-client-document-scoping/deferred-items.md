@@ -108,3 +108,23 @@ Both are 06-08's file and 06-08's replacement (the client picker). Editing that 
 from 06-05 would have collided with the plan that owns it, in a wave where 06-06, 06-07
 and 06-08 run in parallel. **If 06-08 slips, this control should be hidden rather than
 left lying to the user.**
+
+---
+
+## 7. `npm run lint` is broken repository-wide
+
+**Found:** 06-07, Task 2 verification
+**Status:** OPEN (tooling, not a defect in any shipped code)
+
+The `lint` script is `next lint`, which **Next 16 removed**. It now fails on an unmodified
+checkout with `Invalid project directory provided, no such directory: <repo>\lint` — the
+argument is being parsed as a path because the subcommand no longer exists.
+
+Every Phase 6 plan's `<verify>` block prescribes `rtk npm run lint`, so every executor from
+here on will hit this and has to decide what to do about it. 06-07 used `tsc --noEmit` plus
+`npm run test` as its gate and recorded the substitution rather than silently skipping a
+verification step.
+
+**The fix is the documented migration:** `npx @next/codemod@canary next-lint-to-eslint-cli`,
+then point the script at `eslint`. Out of scope for a UI plan; unowned. Worth doing before
+06-10's human-verification checkpoint so the phase does not close with a red tool nobody ran.
