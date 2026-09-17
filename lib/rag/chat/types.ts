@@ -63,6 +63,28 @@ export type ChatMessage = UIMessage<
      * turns on. Optional because gate 2 has no relevance verdict to report.
      */
     refusal: { gate: 'no-match' | 'abstained'; reason?: RelevanceReason };
+    /**
+     * SCOPE-11 / SCOPE-12. What this turn was ALLOWED to search, written by the route
+     * before anything else and therefore present on an answered turn and a refused one
+     * alike.
+     *
+     * IT TRAVELS ON THE STREAM RATHER THAN BEING REMEMBERED BY THE CLIENT, and that is
+     * the whole design. The client could capture what it believes it sent, but "what the
+     * picker held when I built the body" is one round trip away from "what the server
+     * actually searched" — and the failure that gap produces is a badge that says the
+     * right thing about a search that did the wrong thing, which is worse than no badge.
+     * The server is the only party that knows.
+     *
+     * Being a PER-TURN part is the other half: changing the picker afterwards cannot
+     * retro-label turns already on screen, because each turn carries its own copy.
+     *
+     * `null` is the firm-wide tier — a distinct value, never an empty string, so an
+     * absent selection and a name that failed to load stay distinguishable.
+     *
+     * NOT `transient`, unlike `stage`: a badge that vanished once the turn finished
+     * would defeat the requirement, which is about reading the transcript later.
+     */
+    scope: { clientName: string | null };
     stage: { stage: 'retrieving' | 'generating' };
   }
 >;

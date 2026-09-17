@@ -1,10 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { MESSAGES } from '@/lib/rag/messages';
 import RefusalCard from './RefusalCard';
 import AnswerBody from './AnswerBody';
 import CitationChip from './CitationChip';
+import ScopeBadge from './ScopeBadge';
 import SourcesPanel from './SourcesPanel';
 import type { ChatMessage } from '@/lib/rag/chat/types';
 
@@ -12,7 +13,7 @@ import type { ChatMessage } from '@/lib/rag/chat/types';
  * One conversation turn (04-UI-SPEC §5, §10, §11, §13): the user's question, the
  * assistant's cited answer, a refusal, or an answer whose generation died partway.
  *
- * TWO RULES THIS FILE OWNS, and it owns them because it is the only place where
+ * THREE RULES THIS FILE OWNS, and it owns them because it is the only place where
  * both halves are in scope:
  *
  * 1. A REFUSAL TURN RENDERS THE REFUSAL CARD AND NOTHING ELSE. No chips, no
@@ -29,6 +30,20 @@ import type { ChatMessage } from '@/lib/rag/chat/types';
  *    this works by construction — provided the turn is LABELLED „незавършен
  *    отговор" and the retry re-sends the question as a NEW turn rather than
  *    mutating this one, so the record of what happened survives.
+ * 3. EVERY ASSISTANT TURN WEARS ITS OWN SCOPE BADGE — answered, refused, or
+ *    truncated (SCOPE-11 / SCOPE-12). It is rendered by `AssistantTurn` below, which
+ *    every one of those branches returns through, so "the badge is on the refusal
+ *    too" is structural rather than three separate remembered calls.
+ *
+ *    The badge reads the turn's OWN `data-scope` part, never current picker state.
+ *    Reading the picker would re-label every turn on screen the moment the reader
+ *    switches client — a lie that looks exactly like a correct answer, on the one
+ *    surface whose entire purpose is to make a wrong scope visible.
+ *
+ *    It sits ABOVE the answer card rather than inside it, which is what lets the
+ *    refusal branch carry it without `RefusalCard` being modified at all: the refusal
+ *    copy stays byte-identical and the badge is an added surface beside it, not a
+ *    change to what a refusal says.
  *
  * Chips already streamed stay visible through a failure. They describe what was
  * retrieved, and a dying generation does not make that untrue. The label is what
@@ -86,6 +101,31 @@ function FailureNotice({
   );
 }
 
+/**
+ * The single seam every assistant branch returns through, so the scope badge cannot be
+ * forgotten on one of them. Rule 3.
+ *
+ * `scope === null` renders NO badge rather than a shared-tier one, and the difference
+ * matters: a turn whose stream never opened (an HTTP failure before the first frame)
+ * has no scope to report, and guessing „Общи документи на кантората" there would state
+ * a search that never happened. An unlabelled failure is honest; a mislabelled one is
+ * not.
+ */
+function AssistantTurn({
+  scope,
+  children,
+}: {
+  scope: { clientName: string | null } | null;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      {scope ? <ScopeBadge clientName={scope.clientName} /> : null}
+      {children}
+    </div>
+  );
+}
+
 export default function MessageTurn({ message, question, failure, onRetry }: MessageTurnProps) {
   // The marker/chip pairing is per-turn state, so two answers on screen can each
   // have their own open passage without fighting over one shared value. A single
@@ -113,12 +153,22 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
   }
 
   const refusal = parts.find((p) => p.type === 'data-refusal');
+  // Written by the route before any other part, so it is present on an answered turn
+  // and a refused one alike. Absent only when the stream never opened at all.
+  const scope = parts.find((p) => p.type === 'data-scope')?.data ?? null;
 
   // RULE 1. This return sits above every line that could render a chip or the
   // sources disclosure, which is what makes the suppression structural instead of
   // a condition someone can forget to repeat.
+  //
+  // RULE 3 rides along: the badge is outside `RefusalCard`, so SCOPE-12 is satisfied
+  // with that component and its copy left untouched.
   if (refusal) {
-    return <RefusalCard question={question} />;
+    return (
+      <AssistantTurn scope={scope}>
+        <RefusalCard question={question} />
+      </AssistantTurn>
+    );
   }
 
   const citations = parts.find((p) => p.type === 'data-citations')?.data ?? [];
@@ -126,7 +176,11 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
   // Case B — the generation died before a single token arrived. Replace the turn
   // outright; an empty card is never left on screen.
   if (failure !== null && text.length === 0) {
-    return <FailureNotice message={failure} onRetry={onRetry} inCard={false} />;
+    return (
+      <AssistantTurn scope={scope}>
+        <FailureNotice message={failure} onRetry={onRetry} inCard={false} />
+      </AssistantTurn>
+    );
   }
 
   const partial = failure !== null;
@@ -140,52 +194,54 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
   }
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-4">
-      {/* Case A's label. Without it a truncated answer reads as a complete one,
-          which is the only thing that makes keeping the prose the wrong call. */}
-      {partial ? (
-        <p className="text-xs text-neutral-600">{MESSAGES.chatPartialAnswerLabel}</p>
-      ) : null}
+    <AssistantTurn scope={scope}>
+      <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-4">
+        {/* Case A's label. Without it a truncated answer reads as a complete one,
+            which is the only thing that makes keeping the prose the wrong call. */}
+        {partial ? (
+          <p className="text-xs text-neutral-600">{MESSAGES.chatPartialAnswerLabel}</p>
+        ) : null}
 
-      <AnswerBody
-        text={text}
-        citations={citations}
-        activeOrdinal={activeOrdinal}
-        onSelectOrdinal={selectFromMarker}
-      />
+        <AnswerBody
+          text={text}
+          citations={citations}
+          activeOrdinal={activeOrdinal}
+          onSelectOrdinal={selectFromMarker}
+        />
 
-      {citations.length > 0 ? (
-        <div className="flex flex-wrap gap-2 border-t border-neutral-200 pt-4">
-          {citations.map((citation) => (
-            // The wrapper carries the ref because the chip is a plain function
-            // component with no forwarded ref, and it mirrors the chip's own width
-            // rules so it adds no layout of its own.
-            <div
-              key={citation.chunkId}
-              ref={(el) => {
-                chipRefs.current[citation.ordinal] = el;
-              }}
-              className={expandedOrdinal === citation.ordinal ? 'w-full' : 'w-full sm:max-w-md'}
-            >
-              <CitationChip
-                citation={citation}
-                active={activeOrdinal === citation.ordinal}
-                expanded={expandedOrdinal === citation.ordinal}
-                onToggleActive={(ordinal) =>
-                  setActiveOrdinal((current) => (current === ordinal ? null : ordinal))
-                }
-                onToggleExpanded={(ordinal) =>
-                  setExpandedOrdinal((current) => (current === ordinal ? null : ordinal))
-                }
-              />
-            </div>
-          ))}
-        </div>
-      ) : null}
+        {citations.length > 0 ? (
+          <div className="flex flex-wrap gap-2 border-t border-neutral-200 pt-4">
+            {citations.map((citation) => (
+              // The wrapper carries the ref because the chip is a plain function
+              // component with no forwarded ref, and it mirrors the chip's own width
+              // rules so it adds no layout of its own.
+              <div
+                key={citation.chunkId}
+                ref={(el) => {
+                  chipRefs.current[citation.ordinal] = el;
+                }}
+                className={expandedOrdinal === citation.ordinal ? 'w-full' : 'w-full sm:max-w-md'}
+              >
+                <CitationChip
+                  citation={citation}
+                  active={activeOrdinal === citation.ordinal}
+                  expanded={expandedOrdinal === citation.ordinal}
+                  onToggleActive={(ordinal) =>
+                    setActiveOrdinal((current) => (current === ordinal ? null : ordinal))
+                  }
+                  onToggleExpanded={(ordinal) =>
+                    setExpandedOrdinal((current) => (current === ordinal ? null : ordinal))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
 
-      {citations.length > 0 ? <SourcesPanel citations={citations} answerText={text} /> : null}
+        {citations.length > 0 ? <SourcesPanel citations={citations} answerText={text} /> : null}
 
-      {failure !== null ? <FailureNotice message={failure} onRetry={onRetry} inCard /> : null}
-    </div>
+        {failure !== null ? <FailureNotice message={failure} onRetry={onRetry} inCard /> : null}
+      </div>
+    </AssistantTurn>
   );
 }
