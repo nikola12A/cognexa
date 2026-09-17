@@ -60,7 +60,11 @@ type SummaryRow = Pick<
 function toSummary(row: SummaryRow): DocumentSummary {
   return {
     id: row.id,
-    client_id: row.client_id,
+    // `client_id` is NOT NULL since 0004's backfill, but typegen cannot express that,
+    // so the column reads as nullable here. The empty-string fallback is unreachable
+    // in practice and exists only so the camelCase projection stays non-optional —
+    // "this document has no client" is not a state this product has.
+    clientId: row.client_id ?? '',
     title: row.title,
     filename: row.filename,
     mimeType: row.mime_type,
