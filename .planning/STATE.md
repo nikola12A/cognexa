@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 06-05-PLAN.md — client store + /api/clients + reassignment, clientScope REQUIRED on the wire with a per-tenant ownership check, and the whole Phase 6 copy set; next is wave 6 (06-06/07/08 in parallel)
-last_updated: "2026-09-15T19:40:00.000Z"
+stopped_at: Completed 06-06-PLAN.md — the /clients page (create, inline rename, two-step archive confirm, restore) and the fourth nav link; SCOPE-01 and SCOPE-10 closed. Wave 6 siblings 06-07 and 06-08 were executing in their own worktrees at the same time
+last_updated: "2026-09-17T00:00:00.000Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11
 
 ## Performance Metrics
 
@@ -83,6 +83,7 @@ Plan: 6 of 11
 | Phase 06 P02 | 95min | 3 tasks | 12 files |
 | Phase 06 P04 | 75min | 3 tasks tasks | 13 files files |
 | Phase 06 P05 | ~95min | 3 tasks | 22 files |
+| Phase 06 P06 | ~45min (resumed) | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -301,6 +302,12 @@ Recent decisions affecting current work:
 - [Phase 06]: Occurrences NINE, TEN and ELEVEN of prescribed-prose-defeats-its-own-grep, all three in 06-05 — the star-projection ban written in code form matched its own "is banned" grep; assertClientInTenant's docblock named the retrieval function and tripped SURFACE 2; and the chat route's D-01 note plus the refusal script's replacement comment both contained the exact strings the plan required to be ABSENT. All reworded, meaning preserved, no grep weakened and no allow-list widened. This is no longer a surprise: when a plan prescribes BOTH a docblock and a grep forbidding a word, the docblock is what gets it wrong
 - [Phase 06]: A worktree that must run `next build` needs its OWN node_modules — Node's resolver walks up and finds the main checkout's (which is why tsc and node --test ran fine), but Turbopack refuses to compile files outside the workspace root, and a junction to the main checkout fails harder ("Symlink [project]/node_modules is invalid, it points out of the filesystem root"). `npm ci` is the form to use: it cannot move package-lock.json. Also: the worktree branch was 119 commits behind master again, for the second plan running
 
+- [Phase 06]: SCOPE-01 and SCOPE-10 are CLOSED by 06-06 — the twelfth primitives-then-observability instance ending, one plan after 06-05 recorded it. Nothing in the write path changed; what landed is the user. Worth keeping straight: both are closed on `npm run build` plus the full test suite, NOT on a human in a browser — 06-10 is still the checkpoint that observes the scoping surface for real
+- [Phase 06]: Archive is painted NEUTRAL, deliberately, and the phase ships no destructive colour anywhere. SCOPE-10 makes archiving non-destructive (documents keep their client_id, their chunks and their retrievability), so a red button would claim a loss that does not happen — on a screen an accountant uses under statutory retention obligations. The confirm exists to prevent a surprise, not to warn of a loss, and its copy („Документите остават.") says exactly that
+- [Phase 06]: /clients renders the named empty state AND the list together when a firm has only the sentinel row, rather than the empty state replacing the list. A swap would hide the shared tier at the very moment the empty-state copy names it, and SCOPE-03 requires that tier visible as a named thing everywhere. This is a stronger reading of the plan's "never a blank list" than the plan's own wording
+- [Phase 06]: `npm run lint` is BROKEN REPOSITORY-WIDE and has been since the Next 16 upgrade — the script is `next lint`, which Next 16 removed, so it reads `lint` as a project directory and exits `Invalid project directory provided`. Several Phase 6 plans name it in a verify block; every one of them will hit this. 06-06 ran build + the full test suite in its place and did NOT fix the tooling from inside a UI plan (deferred item 7). Nothing in this repository has been linted since the upgrade
+- [Phase 06]: 06-06's Task 1 was carried in from an interrupted session as a `wip` commit and was AMENDED into its task commit rather than re-done — the interrupted agent had already finished rewording the docblock that quoted the grandfathered `.5` paddings in code form (occurrence twelve of prescribed-prose-defeats-its-own-grep, caught before it shipped this time). Verified clean by grep before anything was touched; the file's content did not change in the resumed session
+
 ### Pending Todos
 
 [From .planning/todos/pending/ — ideas captured during sessions]
@@ -368,8 +375,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-15T16:56:47.163Z
-Stopped at: Completed 06-04-PLAN.md — ClientScope required in TypeScript, thrown on at runtime, second read scoped and carrying clientName; next 06-05 (scope required on the wire + tenant-ownership validation)
+Last session: 2026-09-17
+Stopped at: Completed 06-06-PLAN.md — /clients (create row, inline rename, two-step archive confirm, archived badge, restore) plus the fourth nav link; SCOPE-01 and SCOPE-10 closed. Executed in worktree `agent-ab9209722a2a438c7` on branch `worktree-agent-ab9209722a2a438c7`, commits `702baf8` / `b8d770a` / `f9a3a45` plus this documentation commit — the branch needs merging into master, and 06-07 and 06-08 were resuming their own worktrees concurrently, so all three will want ROADMAP/STATE reconciliation at merge time
 (`767ab0d`), `05-RESULTS.md` written and verified, REQUIREMENTS/ROADMAP/STATE updated to reflect
 the measured outcome. Next: Phase 6 (Per-Client Document Scoping) — **no plans exist yet**; the
 next step for this milestone is `/gsd:plan-phase 6`, not `/gsd:execute-phase`.

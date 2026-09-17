@@ -108,3 +108,23 @@ Both are 06-08's file and 06-08's replacement (the client picker). Editing that 
 from 06-05 would have collided with the plan that owns it, in a wave where 06-06, 06-07
 and 06-08 run in parallel. **If 06-08 slips, this control should be hidden rather than
 left lying to the user.**
+
+---
+
+## 7. `npm run lint` is broken repository-wide
+
+**Found:** 06-06, Task 1 verification
+**Status:** OPEN (tooling, pre-existing, affects every plan equally)
+
+The script is `next lint`, which **Next 16 removed**. It now parses `lint` as a project
+directory and exits with `Invalid project directory provided, no such directory: …/lint`.
+Nothing in this repository has been linted since the Next 16 upgrade.
+
+Several Phase 6 plans name `npm run lint` in a `verify` block, so every one of them will
+hit this. 06-06 ran `npm run build` and `npm run test` in its place — both pass — and did
+not fix the script, because rewiring the project's lint tooling from inside a UI plan is
+exactly the out-of-scope change the scope boundary exists to prevent.
+
+**The fix is one decision plus one line:** either adopt ESLint's flat config with
+`eslint .` (Next 16's documented replacement) or drop the script so nobody keeps writing
+verify blocks against a command that cannot run. Unowned by any plan.
