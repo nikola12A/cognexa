@@ -21,6 +21,12 @@ import { buildCitations, extractCitedOrdinals } from '../lib/rag/citations.ts';
 // Realistic values: a Bulgarian PDF chunk with pages and a heading path, a second
 // PDF chunk, and a Markdown chunk — which has neither pages nor a heading path,
 // the DOCX/TXT/MD case.
+//
+// SINCE 06-08 the fixture is deliberately MIXED-TIER: the first two chunks belong to
+// a client and the third to the firm-wide shared row. That is what a client-scoped
+// search actually returns — `resolveScopeIds` resolves a client selection to the
+// client AND the shared tier — so a fixture where every chunk shared one owner would
+// pass while the mapper dropped the field on all but the first.
 
 /** @returns {import('../lib/rag/retrieve/types.ts').RetrievedChunk[]} */
 function chunks() {
@@ -29,6 +35,8 @@ function chunks() {
       chunkId: '9c81f0e2-1f4a-4d1e-9a2b-7f0c5d3e8a11',
       documentId: '11111111-2222-3333-4444-555555555555',
       documentTitle: 'Приложение 6',
+      clientId: 'aaaa1111-bbbb-2222-cccc-333333333333',
+      clientName: 'ЕТ Иванов',
       chunkIndex: 37,
       content:
         'Срокът на настоящия договор е 12 (дванадесет) месеца, считано от датата на подписването му.',
@@ -45,6 +53,8 @@ function chunks() {
       chunkId: '2b7d9a44-8c1e-4b60-9f33-a0d21e6b7c02',
       documentId: '11111111-2222-3333-4444-555555555555',
       documentTitle: 'Приложение 6',
+      clientId: 'aaaa1111-bbbb-2222-cccc-333333333333',
+      clientName: 'ЕТ Иванов',
       chunkIndex: 41,
       content: 'Плащането се извършва месечно, до 10-о число на следващия месец.',
       headingPath: null,
@@ -63,6 +73,10 @@ function chunks() {
       chunkId: 'f4a0c611-3e55-49aa-8d7c-6b2e10f9d4c3',
       documentId: '66666666-7777-8888-9999-000000000000',
       documentTitle: 'service-agreement.md',
+      // The firm-wide tier, which is a real client row and carries a real name — not
+      // a null and not an empty string, which is why no component special-cases it.
+      clientId: 'ffff9999-eeee-8888-dddd-777777777777',
+      clientName: 'Общи документи на кантората',
       chunkIndex: 2,
       content: 'The Provider shall deliver the Services in accordance with Schedule 1.',
       headingPath: null,
@@ -148,6 +162,11 @@ test('a Citation carries no retrieval score, at runtime as well as in the type',
     assert.deepEqual(Object.keys(c).sort(), [
       'chunkId',
       'chunkIndex',
+      // SCOPE-13, added in 06-08. Pinned here deliberately: this exact-key assertion
+      // is what stops a `{...chunk}` spread ever being "simplified" into this mapper,
+      // and a new field must be added on purpose rather than by arriving.
+      'clientId',
+      'clientName',
       'documentId',
       'documentTitle',
       'headingPath',
@@ -156,6 +175,30 @@ test('a Citation carries no retrieval score, at runtime as well as in the type',
       'pageTo',
       'snippet',
     ]);
+  }
+});
+
+test('buildCitations carries the owning client onto every citation (SCOPE-13)', () => {
+  // The key-set assertion above proves the fields EXIST. This one proves they carry
+  // the right VALUES, per chunk — the two are different bugs, and swapping the chip's
+  // client name for its neighbour's is the one that ships silently.
+  const input = chunks();
+  const citations = buildCitations(input);
+  for (let i = 0; i < input.length; i += 1) {
+    assert.equal(citations[i].clientId, input[i].clientId);
+    assert.equal(citations[i].clientName, input[i].clientName);
+  }
+  // The mixed-tier shape stated explicitly: two clients across three chunks, which is
+  // what a client-scoped search returns once the shared tier is folded in.
+  assert.equal(citations[0].clientName, 'ЕТ Иванов');
+  assert.equal(citations[1].clientName, 'ЕТ Иванов');
+  assert.equal(citations[2].clientName, 'Общи документи на кантората');
+  assert.equal(new Set(citations.map((c) => c.clientId)).size, 2);
+  // The firm-wide tier is a real named row, never an absence — a chip must never have
+  // to render "no client" for a document that has one.
+  for (const c of citations) {
+    assert.equal(typeof c.clientName, 'string');
+    assert.ok(c.clientName.length > 0, 'a citation must always name an owning client');
   }
 });
 

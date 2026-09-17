@@ -88,6 +88,21 @@ export default function CitationChip({
           <span className="whitespace-nowrap text-xs text-neutral-600">
             {formatPages(citation.pageFrom, citation.pageTo)}
           </span>
+          {/* SCOPE-13 — WHOSE document this is, on the same row, after the pages.
+              Two clients both have a „Договор за услуги": without this the chip is
+              equally reassuring whether retrieval reached the right client or the
+              wrong one, which is the whole failure the phase is about.
+
+              Deliberately NOT accent-coloured when the chip is active. Only the [n]
+              ordinal and the border change on activation; the accent list is closed
+              and colouring an ownership label would read as a warning rather than a
+              fact. The title above keeps its `truncate` and yields the space here.
+
+              No special case for the firm-wide tier: the sentinel is a real client
+              row, so its own name arrives in the data like any other. */}
+          <span className="whitespace-nowrap text-xs text-neutral-600">
+            · {citation.clientName}
+          </span>
         </span>
 
         <span

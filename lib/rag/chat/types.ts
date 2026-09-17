@@ -30,6 +30,22 @@ export type Citation = {
   chunkId: string;
   documentId: string;
   documentTitle: string;
+  /**
+   * SCOPE-13. WHOSE document this excerpt came from.
+   *
+   * A title alone cannot answer the question the phase exists to make answerable. Two
+   * clients both have a „Договор за услуги" and both chips read identically, so a chip
+   * naming only the file is exactly as reassuring when retrieval reached the wrong
+   * client as when it reached the right one. The client name is what makes a
+   * cross-client leak legible at the point of evidence rather than only in the badge
+   * above the turn.
+   *
+   * A firm-wide document carries the sentinel client's own name here rather than a null
+   * or an empty string, because that row is REAL data — which is why no component needs
+   * a special case for the shared tier.
+   */
+  clientId: string;
+  clientName: string;
   chunkIndex: number;
   headingPath: string | null;
   pageFrom: number | null;
