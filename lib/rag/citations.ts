@@ -9,13 +9,25 @@ import type { Citation } from './chat/types';
 
 /** Ordinals are assigned by RETRIEVAL RANK, 1-based. The array order out matches
  *  the array order in, so citations[n-1] is always the chunk the model was shown
- *  as excerpt n. */
+ *  as excerpt n.
+ *
+ *  SCOPE-13, AND ITS ONE HONEST CAVEAT. `clientName` is carried through from the
+ *  `RetrievedChunk`, where it arrives from `listChunkHeadingPaths` — the same SCOPED
+ *  second read that supplies the heading path (06-04). So the name a chip DISPLAYS
+ *  comes from a different query than the predicate that ADMITTED the chunk, and
+ *  nothing in this pure function can reconcile the two. That is stated rather than
+ *  hidden: assertion 5 of 06-09's isolation test is what keeps them agreeing, and if
+ *  they ever stop, a chip would name a client whose document was not the one
+ *  retrieved — which is the failure this field exists to expose, wearing the costume
+ *  of the fix. */
 export function buildCitations(chunks: RetrievedChunk[]): Citation[] {
   return chunks.map((c, i) => ({
     ordinal: i + 1,
     chunkId: c.chunkId,
     documentId: c.documentId,
     documentTitle: c.documentTitle,
+    clientId: c.clientId,
+    clientName: c.clientName,
     chunkIndex: c.chunkIndex,
     headingPath: c.headingPath,
     pageFrom: c.pageFrom,

@@ -30,6 +30,22 @@ export type Citation = {
   chunkId: string;
   documentId: string;
   documentTitle: string;
+  /**
+   * SCOPE-13. WHOSE document this excerpt came from.
+   *
+   * A title alone cannot answer the question the phase exists to make answerable. Two
+   * clients both have a „Договор за услуги" and both chips read identically, so a chip
+   * naming only the file is exactly as reassuring when retrieval reached the wrong
+   * client as when it reached the right one. The client name is what makes a
+   * cross-client leak legible at the point of evidence rather than only in the badge
+   * above the turn.
+   *
+   * A firm-wide document carries the sentinel client's own name here rather than a null
+   * or an empty string, because that row is REAL data — which is why no component needs
+   * a special case for the shared tier.
+   */
+  clientId: string;
+  clientName: string;
   chunkIndex: number;
   headingPath: string | null;
   pageFrom: number | null;
@@ -63,6 +79,28 @@ export type ChatMessage = UIMessage<
      * turns on. Optional because gate 2 has no relevance verdict to report.
      */
     refusal: { gate: 'no-match' | 'abstained'; reason?: RelevanceReason };
+    /**
+     * SCOPE-11 / SCOPE-12. What this turn was ALLOWED to search, written by the route
+     * before anything else and therefore present on an answered turn and a refused one
+     * alike.
+     *
+     * IT TRAVELS ON THE STREAM RATHER THAN BEING REMEMBERED BY THE CLIENT, and that is
+     * the whole design. The client could capture what it believes it sent, but "what the
+     * picker held when I built the body" is one round trip away from "what the server
+     * actually searched" — and the failure that gap produces is a badge that says the
+     * right thing about a search that did the wrong thing, which is worse than no badge.
+     * The server is the only party that knows.
+     *
+     * Being a PER-TURN part is the other half: changing the picker afterwards cannot
+     * retro-label turns already on screen, because each turn carries its own copy.
+     *
+     * `null` is the firm-wide tier — a distinct value, never an empty string, so an
+     * absent selection and a name that failed to load stay distinguishable.
+     *
+     * NOT `transient`, unlike `stage`: a badge that vanished once the turn finished
+     * would defeat the requirement, which is about reading the transcript later.
+     */
+    scope: { clientName: string | null };
     stage: { stage: 'retrieving' | 'generating' };
   }
 >;

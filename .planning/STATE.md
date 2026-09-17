@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Retrieval Quality & Client Scoping
 status: Ready to execute
-stopped_at: Completed 06-06-PLAN.md (the /clients page — create, inline rename, two-step archive confirm, restore, fourth nav link; SCOPE-01/SCOPE-10 closed) AND 06-07-PLAN.md (upload client selector, per-row reassignment on /documents, server-side ?client= filter; SCOPE-02/SCOPE-09 closed), both merged to master. Wave 6's third sibling, 06-08, was resuming in its own worktree at the same time and is not yet merged
+stopped_at: Wave 6 complete — 06-06 (the /clients page; SCOPE-01/SCOPE-10), 06-07 (upload selector, per-row reassignment, /documents filter; SCOPE-02/SCOPE-09) and 06-08 (chat client picker, per-turn scope badge, citation chip client names; SCOPE-08/SCOPE-11/SCOPE-12/SCOPE-13) all merged to master. Next is 06-09, the cross-client isolation proof
 last_updated: "2026-09-17T18:10:00.000Z"
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 26
-  completed_plans: 21
+  completed_plans: 22
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-08-25 at the v1.1 milestone start)
 ## Current Position
 
 Phase: 06 (per-client-document-scoping) — EXECUTING
-Plan: 8 of 11 (06-06 and 06-07 complete and merged; 06-08 is the remaining wave 6 sibling, resuming in its own worktree)
+Plan: 9 of 11 (Wave 6 complete — 06-06, 06-07, 06-08 all merged; next is 06-09, the cross-client isolation proof)
 
 ## Performance Metrics
 
@@ -85,6 +85,7 @@ Plan: 8 of 11 (06-06 and 06-07 complete and merged; 06-08 is the remaining wave 
 | Phase 06 P05 | ~95min | 3 tasks | 22 files |
 | Phase 06 P06 | ~45min (resumed) | 3 tasks | 4 files |
 | Phase 06 P07 | ~35min (resumption) | 3 tasks | 7 files |
+| Phase 06 P08 | ~50min (resumed) | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -315,6 +316,15 @@ Recent decisions affecting current work:
 - [Phase 06]: /clients renders the named empty state AND the list together when a firm has only the sentinel row, rather than the empty state replacing the list. A swap would hide the shared tier at the very moment the empty-state copy names it, and SCOPE-03 requires that tier visible as a named thing everywhere. This is a stronger reading of the plan's "never a blank list" than the plan's own wording
 - [Phase 06]: `npm run lint` is BROKEN REPOSITORY-WIDE and has been since the Next 16 upgrade — the script is `next lint`, which Next 16 removed, so it reads `lint` as a project directory and exits `Invalid project directory provided`. Several Phase 6 plans name it in a verify block; every one of them will hit this. 06-06 ran build + the full test suite in its place and did NOT fix the tooling from inside a UI plan (deferred item 7). Nothing in this repository has been linted since the upgrade
 - [Phase 06]: 06-06's Task 1 was carried in from an interrupted session as a `wip` commit and was AMENDED into its task commit rather than re-done — the interrupted agent had already finished rewording the docblock that quoted the grandfathered `.5` paddings in code form (occurrence twelve of prescribed-prose-defeats-its-own-grep, caught before it shipped this time). Verified clean by grep before anything was touched; the file's content did not change in the resumed session
+- [Phase 06]: The per-turn scope badge reads a SERVER-written `data-scope` stream part, not the value ChatPanel captured at send time. The plan allowed either and preferred the stream part; the reason is that "what the picker held when I built the body" and "what the server actually searched" are separated by a round trip AND by server-side re-validation (`assertClientInTenant` can reject an id the client happily sent) — so a client-built badge would state the right scope over a search that used a different one in exactly the failure case the badge exists for, manufacturing confidence instead of exposing the leak. Being a PER-TURN part is the second half: switching the picker afterwards cannot retro-label turns already on screen
+- [Phase 06]: `MessageTurn` routes every assistant branch — answered, refused, and died-before-a-token — through ONE `AssistantTurn` wrapper that renders the badge. That is what satisfies SCOPE-12 with `RefusalCard.tsx` unmodified and the refusal copy byte-identical: the badge sits ABOVE the card, an added surface rather than a change to what a refusal says. `scope === null` renders no badge at all rather than a shared-tier one, because a turn whose stream never opened has no scope to report and guessing „Общи документи на кантората" would state a search that never happened
+- [Phase 06]: The chat client list is read SERVER-SIDE in `app/(dashboard)/chat/page.tsx` via `listClients()`, not fetched from `GET /api/clients` as the plan named. /chat is already a force-dynamic server component handing `documents` down as plain data, so a client fetch buys a loading state and a flash of a picker holding only its default row. SCOPE-03's actual requirement — the firm-wide row labelled from the sentinel client's own `name` in the data, never a hardcoded string — is unchanged; only the transport differs
+- [Phase 06]: SCOPE-08's persisted pick is VALIDATED THEN persisted, never the reverse, and re-validated on every change to the client list rather than only at mount — a stored id whose client has since been archived or deleted (from another tab, or another machine) falls back to the firm-wide tier client-side, while the server independently re-validates the same id. Both layers are deliberate: one stops a stale pick quietly changing what the reader believes was searched, the other stops a forged id reaching a query. The firm-wide tier is stored as the ABSENCE of the key, so "never chose" and "chose the firm-wide tier" rehydrate identically — which is correct, because it is the default either way
+- [Phase 06]: 06-08 ticked SCOPE-08/11/12/13 but deliberately did NOT tick SCOPE-03, whose wording is "presented **everywhere** as a named scope". The chat picker satisfies its chat clause completely; the upload selector and /documents filter are 06-07's and the /clients page is 06-06's. Ticking it here would claim three surfaces on the evidence of one — the same honesty precedent as 06-05 ticking none of its four frontmatter requirements
+- [Phase 06]: `Citation` gained clientId/clientName, and `tests/citations.test.mjs`'s exact-key pin (the assertion that stops a `{...chunk}` spread leaking retrieval scores into a citation) necessarily had to change with it. The fixture was made MIXED-TIER — two chunks under a client, one under the shared row, which is what a client-scoped search actually returns once `resolveScopeIds` folds in the shared tier — because a single-owner fixture would pass while the mapper dropped the field on all but the first chunk. A new test asserts the VALUES per chunk, not merely their presence: a key-set pin cannot catch a chip showing its neighbour's client name
+- [Phase 06]: The chip's client name comes from `listChunkHeadingPaths` — a DIFFERENT query than the predicate that admitted the chunk. Stated in the `buildCitations` docblock rather than hidden. 06-09's isolation test assertion 5 is what keeps the two agreeing; until it runs, a chip could name a client whose document was not the one retrieved, which is the exact failure the field exists to expose wearing the costume of the fix
+- [Phase 06]: OCCURRENCE ELEVEN of prescribed-prose-defeats-its-own-grep, in 06-08's ScopeBadge — the docblock explained why there is no icon by quoting 06-CONTEXT.md's rejected „🔎 …" sketch, and so contained the exact character the plan's own `grep -nE "…|🔎|svg"` forbids. Reworded to describe rather than reproduce it. The pattern is now reliable enough to predict: when a plan prescribes BOTH a docblock and a grep forbidding a string, the docblock is what gets it wrong
+- [Phase 06]: Deferred item 6 (the chat document dropdown inert for one wave) is RESOLVED — the `<select>` and `documentIdRef` are gone and the control never shipped inert to a user. New deferred item 8 (renumbered after 06-06/06-07's merged lint finding took slot 7): `chatDocumentFilterLabel`/`chatDocumentFilterAll` are now dead keys in messages.ts, left in place because that file is outside 06-08's file set, inside 06-06's and 06-07's, and its empty diff is one of 06-08's own acceptance criteria. Warning attached: „Всички документи" is one word from the „Всички клиенти" escape hatch the phase bans — deleting those keys is right, retargeting them is the leak
 
 ### Pending Todos
 

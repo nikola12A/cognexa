@@ -22,6 +22,7 @@ import {
   detectLanguage,
   judgeRelevance,
   lexicalTerms,
+  listClientNames,
   pumpWithAbstentionGate,
   searchChunks,
   toHttpStatus,
@@ -136,8 +137,25 @@ export async function POST(request: NextRequest) {
     // before retrieval and therefore before generation, so a rejected id never reaches
     // the query and never reaches a prompt. 404, never 403: a distinguishable response
     // would confirm the id exists in some other tenant.
+    //
+    // SCOPE-11 / SCOPE-12. The NAME is resolved in the same breath as the ownership
+    // check, because the badge above the turn must say what THIS request searched and
+    // the server is the only party that knows it. `null` is the firm-wide tier.
+    //
+    // Resolved here rather than taken from the retrieved chunks: a refusal retrieves
+    // nothing and still has to carry a badge, and gate 1 returns above any chunk.
+    //
+    // A client scope naming the sentinel shared row itself is not special-cased. The
+    // picker cannot produce it — it sends `{ kind: 'shared' }` for that tier — and
+    // `resolveScopeIds` already dedupes the id, so retrieval is correct either way;
+    // only a hand-built API call can reach it, and then the label merely reads
+    // redundantly rather than wrongly. Detecting it would cost an extra round trip on
+    // the hot path of every scoped request to fix a sentence nobody can trigger.
+    let scopeClientName: string | null = null;
     if (clientScope.kind === 'client') {
       await assertClientInTenant(clientScope.clientId);
+      const names = await listClientNames([clientScope.clientId]);
+      scopeClientName = names.get(clientScope.clientId) ?? null;
     }
 
     // CHAT-05 / D-19: retrieval uses ONLY the raw latest user question. No rewriting,
@@ -203,6 +221,13 @@ export async function POST(request: NextRequest) {
       const stream = createUIMessageStream<ChatMessage>({
         execute: ({ writer }) => {
           writer.write({ type: 'start', messageMetadata: { generation: 'skipped' } });
+          // SCOPE-12. A REFUSAL CARRIES THE BADGE TOO, and this line is why. The refusal
+          // copy itself is untouched and identical for both gates by rule; the scope is
+          // an added surface beside it. „Не открих това в документите" with no scope
+          // stated is the answer to a question nobody asked — the reader needs to know
+          // whether it looked in the right client before concluding the document is
+          // missing.
+          writer.write({ type: 'data-scope', data: { clientName: scopeClientName } });
           // `gate` is unchanged and remains the field every existing consumer reads —
           // `chat-refusal-verify.mjs` classifies on it and `RefusalCard` renders the
           // same card for both gates by rule. `reason` is additive and machine-readable
@@ -258,6 +283,11 @@ export async function POST(request: NextRequest) {
       },
       execute: async ({ writer }) => {
         writer.write({ type: 'start', messageMetadata: { generation: 'ran' } });
+        // SCOPE-11, written FIRST — before the stage, the sources and any token. The
+        // badge is then on screen for the entire life of the turn rather than appearing
+        // once the answer lands, which is exactly when the reader most wants to know
+        // what is being searched.
+        writer.write({ type: 'data-scope', data: { clientName: scopeClientName } });
         writer.write({ type: 'data-stage', data: { stage: 'retrieving' }, transient: true });
 
         // D-21: SOURCES BEFORE TOKENS. This ordering is the feature.

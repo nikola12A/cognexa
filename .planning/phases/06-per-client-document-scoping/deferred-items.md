@@ -109,6 +109,10 @@ from 06-05 would have collided with the plan that owns it, in a wave where 06-06
 and 06-08 run in parallel. **If 06-08 slips, this control should be hidden rather than
 left lying to the user.**
 
+**RESOLVED by 06-08.** The `<select>` is gone, `documentIdRef` is gone, and
+`grep -rn "documentId" components/chat/` returns nothing. The control never shipped inert
+to a user.
+
 ---
 
 ## 7. `npm run lint` is broken repository-wide
@@ -130,3 +134,25 @@ plan, since that is exactly the out-of-scope change the scope boundary exists to
 then point the script at `eslint` (Next 16's documented replacement). Out of scope for a UI
 plan; unowned. Worth doing before 06-10's human-verification checkpoint so the phase does
 not close with a red tool nobody ran.
+
+---
+
+## 8. Two dead copy keys left in `lib/rag/messages.ts`
+
+**Found:** 06-08, Task 1
+**Status:** OPEN (dead constant, zero behaviour)
+
+`chatDocumentFilterLabel` („Документ") and `chatDocumentFilterAll` („Всички документи") are
+now referenced by nothing — `grep -rn "chatDocumentFilter" --include=*.ts --include=*.tsx`
+matches only their own declarations. They belonged to the chat document dropdown that D-01
+removed.
+
+**Not deleted here on purpose.** `lib/rag/messages.ts` is not in 06-08's `files_modified`,
+and it IS in the file set of 06-06 and 06-07, which were running in parallel worktrees —
+editing it would have been a merge conflict over two dead lines. It is also the file whose
+diff 06-08's own acceptance criteria require to be empty.
+
+**The trap for whoever deletes them:** `chatDocumentFilterAll` holds the string
+„Всички документи", which is one word away from „Всички клиенти" — the escape hatch this
+phase bans outright. Deleting it is right; retargeting it at clients is the leak. Cheapest
+fix, unowned by any plan.
