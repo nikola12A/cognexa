@@ -2,7 +2,7 @@
  * The Cognexa mark: a gradient tile holding a stylised spark, beside the wordmark.
  * Inline SVG on purpose — no icon library, no network request, crisp at any DPR.
  */
-export default function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
+export default function Logo({ size = 'md', compact = false }: { size?: 'md' | 'lg'; compact?: boolean }) {
   const tile = size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-8 w-8 rounded-xl';
   const icon = size === 'lg' ? 'h-6 w-6' : 'h-4 w-4';
   const word = size === 'lg' ? 'text-2xl' : 'text-[15px]';
@@ -20,7 +20,7 @@ export default function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
           <path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" fill="currentColor" opacity=".75" />
         </svg>
       </span>
-      <span className={`${word} font-display font-semibold tracking-tight text-neutral-900`}>cognexa</span>
+      <span className={`${word} ${compact ? 'hidden sm:inline' : ''} font-display font-semibold tracking-tight text-neutral-900`}>cognexa</span>
     </span>
   );
 }

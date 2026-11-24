@@ -1,0 +1,246 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
+import { INPUT, Label, PageHeader, Section, SourceIcon } from '@/components/warehouse/ui';
+import { formatMoney, invoiceTotals, type InvoiceLine, type InvoiceSource } from '@/lib/warehouse/types';
+
+const MODES: { source: InvoiceSource; title: string; hint: string }[] = [
+  { source: 'Снимка', title: 'Снимай фактурата', hint: 'Отваря камерата на телефона' },
+  { source: 'Качен файл', title: 'Качи файл', hint: 'PDF или снимка от устройството' },
+  { source: 'Ръчно въвеждане', title: 'Въведи ръчно', hint: 'Попълваш полетата сам' },
+];
+
+const MAX_BYTES = 20 * 1024 * 1024;
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (iso: string, days: number) => {
+  const d = new Date(iso);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+type LineDraft = { description: string; quantity: string; unit: string; unitPrice: string };
+const EMPTY_LINE: LineDraft = { description: '', quantity: '1', unit: 'бр.', unitPrice: '' };
+
+export default function NewInvoicePage() {
+  const router = useRouter();
+  const { counterparties, warehouses, addInvoice } = useWarehouseStore();
+  const suppliers = counterparties.filter((c) => c.active);
+
+  const [mode, setMode] = useState<InvoiceSource | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [number, setNumber] = useState('');
+  const [date, setDate] = useState(today());
+  const [supplierId, setSupplierId] = useState(suppliers[0]?.id ?? '');
+  const [dueDate, setDueDate] = useState(addDays(today(), suppliers[0]?.paymentTermDays ?? 30));
+  const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? '');
+  const [vatRate, setVatRate] = useState('20');
+  const [lines, setLines] = useState<LineDraft[]>([{ ...EMPTY_LINE }]);
+  const [notes, setNotes] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+
+  // The due date follows the supplier's payment term until the user edits it.
+  const [dueTouched, setDueTouched] = useState(false);
+  useEffect(() => {
+    if (dueTouched) return;
+    const term = counterparties.find((c) => c.id === supplierId)?.paymentTermDays ?? 30;
+    setDueDate(addDays(date, term));
+  }, [supplierId, date, dueTouched, counterparties]);
+
+  // The preview's object URL is revoked when it is replaced or the page is left
+  // without saving. On save, ownership moves to the stored invoice, so it is kept.
+  const ownedUrl = useRef<string | null>(null);
+  useEffect(() => () => { if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current); }, []);
+
+  function pick(f: File | undefined) {
+    setFileError(null);
+    if (!f) return;
+    if (f.size > MAX_BYTES) return setFileError('Файлът е над 20 MB.');
+    if (!f.type.startsWith('image/') && f.type !== 'application/pdf') return setFileError('Позволени са снимки и PDF.');
+    if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+    const url = f.type.startsWith('image/') ? URL.createObjectURL(f) : null;
+    ownedUrl.current = url;
+    setFile(f);
+    setPreview(url);
+  }
+
+  function choose(source: InvoiceSource) {
+    setMode(source);
+    if (source === 'Снимка') cameraRef.current?.click();
+    if (source === 'Качен файл') fileRef.current?.click();
+  }
+
+  const parsedLines: InvoiceLine[] = lines.map((l) => ({
+    description: l.description.trim(),
+    quantity: Number(l.quantity),
+    unit: l.unit.trim() || 'бр.',
+    unitPrice: Number(l.unitPrice),
+  }));
+  const totals = invoiceTotals({ lines: parsedLines.filter((l) => Number.isFinite(l.quantity * l.unitPrice)), vatRate: Number(vatRate) || 0 });
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const errs: string[] = [];
+    if (!number.trim()) errs.push('Въведете номер на фактурата.');
+    if (!supplierId) errs.push('Изберете доставчик.');
+    if (mode !== 'Ръчно въвеждане' && !file) errs.push('Прикачете снимка или файл на фактурата.');
+    parsedLines.forEach((l, n) => {
+      if (!l.description) errs.push(`Ред ${n + 1}: липсва артикул.`);
+      if (!(l.quantity > 0)) errs.push(`Ред ${n + 1}: количеството трябва да е по-голямо от 0.`);
+      if (!(l.unitPrice >= 0) || lines[n].unitPrice === '') errs.push(`Ред ${n + 1}: въведете единична цена.`);
+    });
+    setErrors(errs);
+    if (errs.length) return;
+    const id = addInvoice({
+      number: number.trim(), date, dueDate, supplierId, warehouseId,
+      vatRate: Number(vatRate) || 0, lines: parsedLines, source: mode ?? 'Ръчно въвеждане',
+      fileName: file?.name, previewUrl: preview ?? undefined, status: 'Чернова', notes: notes.trim(),
+    });
+    ownedUrl.current = null; // ownership of the object URL moves to the stored invoice
+    router.push(`/sklad/fakturi/${id}`);
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader back={{ href: '/sklad/fakturi', label: 'Фактури' }} eyebrow="Нова фактура" title="Добави фактура" description="Изберете как да въведете фактурата." />
+
+      {/* Hidden pickers. `capture` opens the rear camera on phones; on a desktop it falls back to a file dialog. */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {MODES.map((m, i) => {
+          const on = mode === m.source;
+          return (
+            <button
+              key={m.source}
+              type="button"
+              onClick={() => choose(m.source)}
+              aria-pressed={on}
+              className={`group relative flex items-center gap-4 overflow-hidden rounded-2xl border p-4 text-left transition-all sm:flex-col sm:items-start ${
+                on ? 'border-accent bg-indigo-50 shadow-[0_0_0_4px_rgb(124_92_255/0.15)]' : 'border-white/[0.07] bg-surface/70 hover:border-white/15'
+              }`}
+            >
+              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-0.5 ${['bg-[#7c5cff]', 'bg-[#f59e0b]', 'bg-[#22c55e]'][i]}`} />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-neutral-900 ring-1 ring-white/10">
+                <SourceIcon source={m.source} className="h-6 w-6" />
+              </span>
+              <span>
+                <span className="block font-semibold text-neutral-900">{m.title}</span>
+                <span className="block text-xs text-neutral-500">{m.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {fileError ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{fileError}</p> : null}
+
+      {mode ? (
+        <form onSubmit={submit} className="space-y-5" noValidate>
+          {mode !== 'Ръчно въвеждане' ? (
+            <Section title="Прикачен документ">
+              {file ? (
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  {preview ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- object URL of a local upload
+                    <img src={preview} alt="Преглед на фактурата" className="max-h-80 rounded-xl object-contain ring-1 ring-white/10" />
+                  ) : (
+                    <span className="grid h-24 w-20 place-items-center rounded-xl bg-white/5 font-mono text-xs text-neutral-500 ring-1 ring-white/10">PDF</span>
+                  )}
+                  <div className="space-y-2 text-sm">
+                    <p className="font-medium break-all text-neutral-900">{file.name}</p>
+                    <p className="text-neutral-500">{(file.size / 1024).toFixed(0)} KB</p>
+                    <button type="button" onClick={() => choose(mode)} className="text-accent hover:underline">Смени</button>
+                    <p className="rounded-xl bg-indigo-50 px-3 py-2 text-xs text-neutral-700 ring-1 ring-indigo-100">
+                      След одобрение: AI ще чете фактурата и ще попълва полетата по-долу автоматично. В прототипа ги попълвате ръчно.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" onClick={() => choose(mode)} className="w-full rounded-2xl border-2 border-dashed border-indigo-200 px-6 py-10 text-sm text-neutral-600 hover:border-indigo-300">
+                  {mode === 'Снимка' ? 'Натиснете, за да снимате фактурата' : 'Натиснете, за да изберете файл'}
+                </button>
+              )}
+            </Section>
+          ) : null}
+
+          {errors.length ? (
+            <ul role="alert" className="space-y-1 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+              {errors.map((x) => <li key={x}>• {x}</li>)}
+            </ul>
+          ) : null}
+
+          <Section title="01 / Данни за фактурата">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><Label htmlFor="i-num" required>Номер на фактура</Label><input id="i-num" inputMode="numeric" className={`${INPUT} font-mono`} value={number} onChange={(e) => setNumber(e.target.value)} placeholder="0000000000" /></div>
+              <div><Label htmlFor="i-date">Дата</Label><input id="i-date" type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+              <div>
+                <Label htmlFor="i-sup" required>Доставчик</Label>
+                <select id="i-sup" className={INPUT} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                  {suppliers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.eik})</option>)}
+                </select>
+              </div>
+              <div><Label htmlFor="i-due">Падеж</Label><input id="i-due" type="date" className={INPUT} value={dueDate} onChange={(e) => { setDueTouched(true); setDueDate(e.target.value); }} /></div>
+              <div>
+                <Label htmlFor="i-wh">Склад получател</Label>
+                <select id="i-wh" className={INPUT} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
+                  {warehouses.filter((w) => w.active).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="i-vat">ДДС ставка</Label>
+                <select id="i-vat" className={INPUT} value={vatRate} onChange={(e) => setVatRate(e.target.value)}>
+                  <option value="20">20%</option><option value="9">9%</option><option value="0">0%</option>
+                </select>
+              </div>
+            </div>
+          </Section>
+
+          <Section title="02 / Артикули">
+            <div className="space-y-3">
+              {lines.map((l, n) => {
+                const upd = (k: keyof LineDraft) => (v: string) => setLines((p) => p.map((x, j) => (j === n ? { ...x, [k]: v } : x)));
+                return (
+                  <div key={n} className="grid grid-cols-6 gap-2 rounded-xl bg-white/[0.02] p-3 ring-1 ring-white/[0.06] sm:grid-cols-12">
+                    <input aria-label={`Артикул, ред ${n + 1}`} placeholder="Артикул" className={`${INPUT} col-span-6 sm:col-span-5`} value={l.description} onChange={(e) => upd('description')(e.target.value)} />
+                    <input aria-label={`Количество, ред ${n + 1}`} placeholder="К-во" type="number" min="0" step="any" className={`${INPUT} col-span-2 sm:col-span-2`} value={l.quantity} onChange={(e) => upd('quantity')(e.target.value)} />
+                    <input aria-label={`Мярка, ред ${n + 1}`} placeholder="бр." className={`${INPUT} col-span-2 sm:col-span-1`} value={l.unit} onChange={(e) => upd('unit')(e.target.value)} />
+                    <input aria-label={`Цена без ДДС, ред ${n + 1}`} placeholder="Цена" type="number" min="0" step="0.01" className={`${INPUT} col-span-2 sm:col-span-2`} value={l.unitPrice} onChange={(e) => upd('unitPrice')(e.target.value)} />
+                    <div className="col-span-6 flex items-center justify-between gap-2 sm:col-span-2 sm:justify-end">
+                      <span className="text-sm font-medium text-neutral-900">{formatMoney((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0))}</span>
+                      {lines.length > 1 ? (
+                        <button type="button" aria-label={`Премахни ред ${n + 1}`} onClick={() => setLines((p) => p.filter((_, j) => j !== n))} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-red-50 hover:text-red-700">×</button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+              <button type="button" onClick={() => setLines((p) => [...p, { ...EMPTY_LINE }])} className="text-sm font-medium text-accent hover:underline">+ Добави ред</button>
+            </div>
+            <dl className="mt-5 ml-auto w-full max-w-xs space-y-1.5 border-t border-white/[0.06] pt-4 text-sm">
+              <div className="flex justify-between"><dt className="text-neutral-500">Данъчна основа</dt><dd>{formatMoney(totals.net)}</dd></div>
+              <div className="flex justify-between"><dt className="text-neutral-500">ДДС {vatRate}%</dt><dd>{formatMoney(totals.vat)}</dd></div>
+              <div className="flex justify-between font-display text-base font-bold text-neutral-900"><dt>Общо</dt><dd>{formatMoney(totals.gross)}</dd></div>
+            </dl>
+          </Section>
+
+          <Section title="03 / Забележка">
+            <textarea aria-label="Забележка" rows={2} className={INPUT} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Партида, срок на годност, друго…" />
+          </Section>
+
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" className="btn-primary px-6 py-3 text-sm">Запази фактурата</button>
+            <button type="button" onClick={() => router.push('/sklad/fakturi')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}
