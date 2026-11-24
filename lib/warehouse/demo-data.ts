@@ -1,8 +1,9 @@
-import type { Company, Counterparty, Invoice, Warehouse } from './types';
+import type { Article, Company, Counterparty, Invoice, StockIssue, Warehouse } from './types';
 
 /**
  * DEMO DATA — every company, person, number and account below is invented for the
- * prototype. Not real entities; not stored anywhere.
+ * prototype. Not real entities; not stored anywhere. Barcodes use the 200–299
+ * in-store prefix range, so none of them can collide with a real product.
  */
 
 export const DEMO_COMPANIES: Company[] = [
@@ -93,86 +94,74 @@ export const DEMO_COUNTERPARTIES: Counterparty[] = [
   },
 ];
 
+export const DEMO_ARTICLES: Article[] = [
+  { id: 'art-1', code: 'МЛК-001', barcode: '2000000000015', name: 'Мляко прясно 3%, 1 л', category: 'Млечни продукти', unit: 'бр.', vatRate: 20, minStock: 200, storage: 'Хладилно 2–6 °C', active: true },
+  { id: 'art-2', code: 'МЛК-002', barcode: '2000000000022', name: 'Сирене краве, 1 кг', category: 'Млечни продукти', unit: 'кг', vatRate: 20, minStock: 20, storage: 'Хладилно 2–6 °C', active: true },
+  { id: 'art-3', code: 'МЛК-003', barcode: '2000000000039', name: 'Кашкавал от краве мляко, 1 кг', category: 'Млечни продукти', unit: 'кг', vatRate: 20, minStock: 5, storage: 'Хладилно 2–6 °C', active: true },
+  { id: 'art-4', code: 'МЛК-004', barcode: '2000000000046', name: 'Кисело мляко 2%, 400 г', category: 'Млечни продукти', unit: 'бр.', vatRate: 20, minStock: 100, storage: 'Хладилно 2–6 °C', active: true },
+  { id: 'art-5', code: 'БРШ-001', barcode: '2000000000053', name: 'Брашно тип 500, 25 кг', category: 'Брашно и тестени', unit: 'чувал', vatRate: 20, minStock: 30, storage: 'Сухо, стайна температура', active: true },
+  { id: 'art-6', code: 'ЗХР-001', barcode: '2000000000060', name: 'Захар кристална, 50 кг', category: 'Захар и подсладители', unit: 'чувал', vatRate: 20, minStock: 5, storage: 'Сухо, стайна температура', active: true },
+  { id: 'art-7', code: 'ОЛО-001', barcode: '2000000000077', name: 'Олио слънчогледово, 10 л', category: 'Масла и мазнини', unit: 'туба', vatRate: 20, minStock: 10, storage: 'Сухо, стайна температура', active: true },
+];
+
+/**
+ * Dates are chosen around late November 2026 so the expiry alerts have something
+ * to show: one milk batch already expired, one expiring within a week.
+ */
 export const DEMO_INVOICES: Invoice[] = [
   {
-    id: 'inv-1',
-    number: '0000004512',
-    date: '2026-11-03',
-    dueDate: '2026-12-03',
-    supplierId: 'cp-1',
-    warehouseId: 'wh-1',
-    vatRate: 20,
+    id: 'inv-4', number: '0000004401', date: '2026-10-14', dueDate: '2026-11-13',
+    supplierId: 'cp-1', warehouseId: 'wh-1', vatRate: 20,
     lines: [
-      { description: 'Мляко прясно 3%, 1 л', quantity: 400, unit: 'бр.', unitPrice: 1.15 },
-      { description: 'Сирене краве, 1 кг', quantity: 36, unit: 'кг', unitPrice: 6.8 },
+      { articleId: 'art-1', quantity: 300, unitPrice: 1.1, batch: 'М-1014', expiryDate: '2026-10-24' },
+      { articleId: 'art-4', quantity: 144, unitPrice: 0.95, batch: 'К-1014', expiryDate: '2026-11-04' },
     ],
-    source: 'Качен файл',
-    fileName: 'balkan-fresh-4512.pdf',
-    status: 'Осчетоводена',
-    notes: 'Партида М-1103, годност до 13.11.2026 (мляко), 03.02.2027 (сирене)',
+    source: 'Качен файл', fileName: 'balkan-fresh-4401.pdf', status: 'Платена', notes: '',
   },
   {
-    id: 'inv-2',
-    number: '0000001207',
-    date: '2026-11-12',
-    dueDate: '2026-11-26',
-    supplierId: 'cp-2',
-    warehouseId: 'wh-1',
-    vatRate: 20,
+    id: 'inv-5', number: '0000001150', date: '2026-10-21', dueDate: '2026-11-04',
+    supplierId: 'cp-2', warehouseId: 'wh-1', vatRate: 20,
     lines: [
-      { description: 'Брашно тип 500, 25 кг', quantity: 80, unit: 'чувал', unitPrice: 14.2 },
-      { description: 'Захар кристална, 50 кг', quantity: 20, unit: 'чувал', unitPrice: 41.5 },
+      { articleId: 'art-5', quantity: 60, unitPrice: 13.9, batch: 'Б-2610', expiryDate: '2027-04-21' },
+      { articleId: 'art-7', quantity: 24, unitPrice: 19.4, batch: 'О-2610', expiryDate: '2027-10-01' },
     ],
-    source: 'Снимка',
-    fileName: 'IMG_20261112_0931.jpg',
-    status: 'Чернова',
-    notes: 'Партида Б-2611, годност до 05.2027',
+    source: 'Снимка', fileName: 'IMG_20261021_1102.jpg', status: 'Платена', notes: '',
   },
   {
-    id: 'inv-3',
-    number: '0000004588',
-    date: '2026-11-20',
-    dueDate: '2026-12-20',
-    supplierId: 'cp-1',
-    warehouseId: 'wh-1',
-    vatRate: 20,
-    lines: [{ description: 'Кашкавал от краве мляко, 1 кг', quantity: 10, unit: 'кг', unitPrice: 18.9 }],
-    source: 'Ръчно въвеждане',
-    status: 'Платена',
-    notes: '',
+    id: 'inv-2', number: '0000001207', date: '2026-11-12', dueDate: '2026-11-26',
+    supplierId: 'cp-2', warehouseId: 'wh-1', vatRate: 20,
+    lines: [
+      { articleId: 'art-5', quantity: 80, unitPrice: 14.2, batch: 'Б-1112', expiryDate: '2027-05-12' },
+      { articleId: 'art-6', quantity: 20, unitPrice: 41.5, batch: 'З-1112', expiryDate: '2028-11-01' },
+    ],
+    source: 'Снимка', fileName: 'IMG_20261112_0931.jpg', status: 'Чернова', notes: '',
   },
   {
-    id: 'inv-4',
-    number: '0000004401',
-    date: '2026-10-14',
-    dueDate: '2026-11-13',
-    supplierId: 'cp-1',
-    warehouseId: 'wh-1',
-    vatRate: 20,
+    id: 'inv-1', number: '0000004512', date: '2026-11-20', dueDate: '2026-12-20',
+    supplierId: 'cp-1', warehouseId: 'wh-1', vatRate: 20,
     lines: [
-      { description: 'Мляко прясно 3%, 1 л', quantity: 300, unit: 'бр.', unitPrice: 1.1 },
-      { description: 'Кисело мляко 2%, 400 г', quantity: 144, unit: 'бр.', unitPrice: 0.95 },
+      { articleId: 'art-1', quantity: 400, unitPrice: 1.15, batch: 'М-1120', expiryDate: '2026-11-30' },
+      { articleId: 'art-2', quantity: 36, unitPrice: 6.8, batch: 'С-1120', expiryDate: '2027-02-20' },
     ],
-    source: 'Качен файл',
-    fileName: 'balkan-fresh-4401.pdf',
-    status: 'Платена',
-    notes: '',
+    source: 'Качен файл', fileName: 'balkan-fresh-4512.pdf', status: 'Осчетоводена', notes: 'Хладилен транспорт, 4 °C при приемане',
   },
   {
-    id: 'inv-5',
-    number: '0000001150',
-    date: '2026-10-21',
-    dueDate: '2026-11-04',
-    supplierId: 'cp-2',
-    warehouseId: 'wh-1',
-    vatRate: 20,
-    lines: [
-      { description: 'Брашно тип 500, 25 кг', quantity: 60, unit: 'чувал', unitPrice: 13.9 },
-      { description: 'Олио слънчогледово, 10 л', quantity: 24, unit: 'туба', unitPrice: 19.4 },
-    ],
-    source: 'Снимка',
-    fileName: 'IMG_20261021_1102.jpg',
-    status: 'Платена',
-    notes: 'Партида Б-2610, годност до 04.2027',
+    id: 'inv-3', number: '0000004588', date: '2026-11-22', dueDate: '2026-12-22',
+    supplierId: 'cp-1', warehouseId: 'wh-1', vatRate: 20,
+    lines: [{ articleId: 'art-3', quantity: 10, unitPrice: 18.9, batch: 'КШ-1122', expiryDate: '2027-01-15' }],
+    source: 'Ръчно въвеждане', status: 'Платена', notes: '',
   },
+];
+
+/** Goods that have left the warehouse, per batch. */
+export const DEMO_ISSUES: StockIssue[] = [
+  { id: 'iss-1', date: '2026-10-22', warehouseId: 'wh-1', articleId: 'art-1', batch: 'М-1014', quantity: 288, reason: 'Продажба', note: '' },
+  { id: 'iss-2', date: '2026-11-02', warehouseId: 'wh-1', articleId: 'art-4', batch: 'К-1014', quantity: 144, reason: 'Продажба', note: '' },
+  { id: 'iss-3', date: '2026-11-10', warehouseId: 'wh-1', articleId: 'art-5', batch: 'Б-2610', quantity: 60, reason: 'Продажба', note: '' },
+  { id: 'iss-4', date: '2026-11-18', warehouseId: 'wh-1', articleId: 'art-5', batch: 'Б-1112', quantity: 25, reason: 'Продажба', note: '' },
+  { id: 'iss-5', date: '2026-11-19', warehouseId: 'wh-1', articleId: 'art-6', batch: 'З-1112', quantity: 16, reason: 'Продажба', note: '' },
+  { id: 'iss-6', date: '2026-11-20', warehouseId: 'wh-1', articleId: 'art-7', batch: 'О-2610', quantity: 6, reason: 'Вътрешна употреба', note: '' },
+  { id: 'iss-7', date: '2026-11-22', warehouseId: 'wh-1', articleId: 'art-1', batch: 'М-1120', quantity: 150, reason: 'Продажба', note: '' },
+  { id: 'iss-8', date: '2026-11-23', warehouseId: 'wh-1', articleId: 'art-2', batch: 'С-1120', quantity: 10, reason: 'Продажба', note: '' },
+  { id: 'iss-9', date: '2026-11-24', warehouseId: 'wh-1', articleId: 'art-3', batch: 'КШ-1122', quantity: 7, reason: 'Продажба', note: '' },
 ];

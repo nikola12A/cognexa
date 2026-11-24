@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { allocateFefo, computeBatches, daysUntil, expiryState, stockByArticle, stockLevel } from '../lib/warehouse/stock.ts';
+import { suppliedItems } from '../lib/warehouse/supplies.ts';
+import { DEMO_ARTICLES, DEMO_INVOICES, DEMO_ISSUES } from '../lib/warehouse/demo-data.ts';
+
+const TODAY = new Date(2026, 10, 25); // 25 Nov 2026, local
+
+test('stock = delivered − issued, per batch', () => {
+  const b = computeBatches(DEMO_INVOICES, DEMO_ISSUES);
+  const milkOld = b.find((x) => x.batch === 'М-1014');
+  const milkNew = b.find((x) => x.batch === 'М-1120');
+  assert.deepEqual([milkOld.received, milkOld.issued, milkOld.available], [300, 288, 12]);
+  assert.deepEqual([milkNew.received, milkNew.issued, milkNew.available], [400, 150, 250]);
+});
+
+test('every article in stock was delivered by a supplier, and every delivered article is in the catalogue', () => {
+  const delivered = new Set(DEMO_INVOICES.flatMap((i) => i.lines.map((l) => l.articleId)));
+  const catalogue = new Set(DEMO_ARTICLES.map((a) => a.id));
+  for (const id of delivered) assert.ok(catalogue.has(id), `${id} delivered but not in catalogue`);
+  const stocked = new Set(computeBatches(DEMO_INVOICES, DEMO_ISSUES).map((b) => b.articleId));
+  for (const id of stocked) assert.ok(delivered.has(id));
+});
+
+test('no batch is ever issued below zero in the demo data', () => {
+  for (const b of computeBatches(DEMO_INVOICES, DEMO_ISSUES)) assert.ok(b.available >= 0, `${b.batch} = ${b.available}`);
+});
+
+test('stock per article separates expired quantity and finds the nearest sellable expiry', () => {
+  const s = stockByArticle(computeBatches(DEMO_INVOICES, DEMO_ISSUES), TODAY).get('art-1');
+  assert.equal(s.available, 262);
+  assert.equal(s.expired, 12);
+  assert.equal(s.nearestExpiry, '2026-11-30');
+});
+
+test('expiry states and day counts', () => {
+  assert.equal(daysUntil('2026-11-25', TODAY), 0);
+  assert.equal(expiryState('2026-11-25', TODAY), 'week'); // usable through its expiry day
+  assert.equal(expiryState('2026-11-24', TODAY), 'expired');
+  assert.equal(expiryState('2026-12-02', TODAY), 'week');
+  assert.equal(expiryState('2026-12-03', TODAY), 'month');
+  assert.equal(expiryState('2027-02-01', TODAY), 'ok');
+});
+
+test('stock levels against the minimum', () => {
+  assert.equal(stockLevel(0, 5), 'out');
+  assert.equal(stockLevel(3, 5), 'low');
+  assert.equal(stockLevel(5, 5), 'ok');
+});
+
+test('FEFO takes the earliest-expiring sellable batch first and skips expired ones', () => {
+  const batches = [
+    { batch: 'A', expiryDate: '2026-11-20', available: 50 }, // expired
+    { batch: 'B', expiryDate: '2026-12-10', available: 30 },
+    { batch: 'C', expiryDate: '2026-11-28', available: 10 },
+  ];
+  const r = allocateFefo(batches, 25, { today: TODAY });
+  assert.deepEqual(r.allocations.map((a) => [a.batch, a.quantity]), [['C', 10], ['B', 15]]);
+  assert.equal(r.shortfall, 0);
+});
+
+test('FEFO reports a shortfall instead of over-issuing', () => {
+  const r = allocateFefo([{ batch: 'B', expiryDate: '2026-12-10', available: 30 }], 40, { today: TODAY });
+  assert.equal(r.allocations[0].quantity, 30);
+  assert.equal(r.shortfall, 10);
+});
+
+test('write-offs may take expired batches, oldest first', () => {
+  const r = allocateFefo(
+    [{ batch: 'A', expiryDate: '2026-11-20', available: 12 }, { batch: 'B', expiryDate: '2026-12-10', available: 30 }],
+    12,
+    { includeExpired: true, today: TODAY },
+  );
+  assert.deepEqual(r.allocations.map((a) => a.batch), ['A']);
+});
+
+test('supplier deliveries group by catalogue article', () => {
+  const milk = suppliedItems(DEMO_INVOICES, 'cp-1').find((x) => x.articleId === 'art-1');
+  assert.equal(milk.quantity, 700);
+  assert.equal(milk.deliveries, 2);
+});

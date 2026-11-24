@@ -5,10 +5,11 @@ import { useParams } from 'next/navigation';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
 import { Badge, Field, FieldGrid, PageHeader, Section } from '@/components/warehouse/ui';
 import { formatMoney, invoiceTotals } from '@/lib/warehouse/types';
+import { formatQty } from '@/lib/warehouse/supplies';
 
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { invoices, counterparties, warehouses } = useWarehouseStore();
+  const { invoices, counterparties, warehouses, articleById } = useWarehouseStore();
   const inv = invoices.find((x) => x.id === id);
   if (!inv) {
     return (
@@ -53,12 +54,13 @@ export default function InvoiceDetailPage() {
 
       <Section title="02 / Артикули">
         <div className="-mx-2 overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-sm">
+          <table className="w-full min-w-[40rem] text-sm">
             <thead className="text-left text-xs text-neutral-500">
               <tr>
                 <th className="px-2 py-2 font-medium">Артикул</th>
+                <th className="px-2 py-2 font-medium">Партида</th>
+                <th className="px-2 py-2 font-medium">Годен до</th>
                 <th className="px-2 py-2 text-right font-medium">К-во</th>
-                <th className="px-2 py-2 font-medium">Мярка</th>
                 <th className="px-2 py-2 text-right font-medium">Ед. цена без ДДС</th>
                 <th className="px-2 py-2 text-right font-medium">Стойност</th>
               </tr>
@@ -66,9 +68,12 @@ export default function InvoiceDetailPage() {
             <tbody className="divide-y divide-white/[0.06]">
               {inv.lines.map((l, n) => (
                 <tr key={n}>
-                  <td className="px-2 py-2.5 text-neutral-900">{l.description}</td>
-                  <td className="px-2 py-2.5 text-right">{l.quantity}</td>
-                  <td className="px-2 py-2.5 text-neutral-500">{l.unit}</td>
+                  <td className="px-2 py-2.5 text-neutral-900">
+                    <Link href={`/sklad/artikuli#${l.articleId}`} className="hover:text-accent">{articleById(l.articleId)?.name ?? '—'}</Link>
+                  </td>
+                  <td className="px-2 py-2.5 font-mono text-xs">{l.batch}</td>
+                  <td className="px-2 py-2.5 text-neutral-500">{new Date(l.expiryDate).toLocaleDateString('bg-BG')}</td>
+                  <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatQty(l.quantity)} <span className="text-neutral-500">{articleById(l.articleId)?.unit}</span></td>
                   <td className="px-2 py-2.5 text-right">{formatMoney(l.unitPrice)}</td>
                   <td className="px-2 py-2.5 text-right font-medium text-neutral-900">{formatMoney(l.quantity * l.unitPrice)}</td>
                 </tr>

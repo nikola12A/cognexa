@@ -11,7 +11,7 @@ import { formatMoney, invoiceTotals } from '@/lib/warehouse/types';
 /** One supplier: everything it has delivered to our warehouses, and each delivery. */
 export default function SupplierDeliveriesPage() {
   const { id } = useParams<{ id: string }>();
-  const { counterparties, invoices, warehouses } = useWarehouseStore();
+  const { counterparties, invoices, warehouses, articleById } = useWarehouseStore();
   const c = counterparties.find((x) => x.id === id);
   if (!c) {
     return (
@@ -76,8 +76,11 @@ export default function SupplierDeliveriesPage() {
               <ul className="mt-2 space-y-1 text-sm text-neutral-700">
                 {inv.lines.map((l, n) => (
                   <li key={n} className="flex justify-between gap-3">
-                    <span>{l.description}</span>
-                    <span className="whitespace-nowrap text-neutral-500">{formatQty(l.quantity)} {l.unit} × {formatMoney(l.unitPrice)}</span>
+                    <span>
+                      {articleById(l.articleId)?.name ?? '—'}
+                      <span className="ml-2 font-mono text-xs text-neutral-500">партида {l.batch} · до {new Date(l.expiryDate).toLocaleDateString('bg-BG')}</span>
+                    </span>
+                    <span className="whitespace-nowrap text-neutral-500">{formatQty(l.quantity)} {articleById(l.articleId)?.unit} × {formatMoney(l.unitPrice)}</span>
                   </li>
                 ))}
               </ul>

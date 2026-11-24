@@ -119,3 +119,19 @@ export function SourceIcon({ source, className = 'h-5 w-5' }: { source: string; 
     </svg>
   );
 }
+
+/* ---------- stock & expiry ---------- */
+
+export function ExpiryBadge({ expiryDate, days, state }: { expiryDate: string; days: number; state: 'expired' | 'week' | 'month' | 'ok' }) {
+  const date = new Date(expiryDate).toLocaleDateString('bg-BG');
+  if (state === 'expired') return <Badge tone="red">Изтекъл · {date}</Badge>;
+  if (state === 'week') return <Badge tone="amber">{days === 0 ? 'Изтича днес' : `Изтича след ${days} ${days === 1 ? 'ден' : 'дни'}`}</Badge>;
+  if (state === 'month') return <Badge tone="violet">{date} · {days} дни</Badge>;
+  return <Badge>{date}</Badge>;
+}
+
+export function StockLevelBadge({ level }: { level: 'out' | 'low' | 'ok' }) {
+  if (level === 'out') return <Badge tone="red">Изчерпан</Badge>;
+  if (level === 'low') return <Badge tone="amber">Под минимума</Badge>;
+  return <Badge tone="green">Наличен</Badge>;
+}

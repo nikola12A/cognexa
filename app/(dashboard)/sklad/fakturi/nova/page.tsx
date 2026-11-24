@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
 import { INPUT, Label, PageHeader, Section, SourceIcon } from '@/components/warehouse/ui';
+import Link from 'next/link';
 import { formatMoney, invoiceTotals, type InvoiceLine, type InvoiceSource } from '@/lib/warehouse/types';
 
 const MODES: { source: InvoiceSource; title: string; hint: string }[] = [
@@ -20,12 +21,13 @@ const addDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-type LineDraft = { description: string; quantity: string; unit: string; unitPrice: string };
-const EMPTY_LINE: LineDraft = { description: '', quantity: '1', unit: 'бр.', unitPrice: '' };
+type LineDraft = { articleId: string; quantity: string; unitPrice: string; batch: string; expiryDate: string };
+const EMPTY_LINE: LineDraft = { articleId: '', quantity: '1', unitPrice: '', batch: '', expiryDate: '' };
 
 export default function NewInvoicePage() {
   const router = useRouter();
-  const { counterparties, warehouses, addInvoice } = useWarehouseStore();
+  const { counterparties, warehouses, articles, articleById, addInvoice } = useWarehouseStore();
+  const activeArticles = articles.filter((a) => a.active);
   const suppliers = counterparties.filter((c) => c.active);
 
   const [mode, setMode] = useState<InvoiceSource | null>(null);
@@ -77,10 +79,11 @@ export default function NewInvoicePage() {
   }
 
   const parsedLines: InvoiceLine[] = lines.map((l) => ({
-    description: l.description.trim(),
+    articleId: l.articleId,
     quantity: Number(l.quantity),
-    unit: l.unit.trim() || 'бр.',
     unitPrice: Number(l.unitPrice),
+    batch: l.batch.trim(),
+    expiryDate: l.expiryDate,
   }));
   const totals = invoiceTotals({ lines: parsedLines.filter((l) => Number.isFinite(l.quantity * l.unitPrice)), vatRate: Number(vatRate) || 0 });
 
@@ -91,7 +94,10 @@ export default function NewInvoicePage() {
     if (!supplierId) errs.push('Изберете доставчик.');
     if (mode !== 'Ръчно въвеждане' && !file) errs.push('Прикачете снимка или файл на фактурата.');
     parsedLines.forEach((l, n) => {
-      if (!l.description) errs.push(`Ред ${n + 1}: липсва артикул.`);
+      if (!l.articleId) errs.push(`Ред ${n + 1}: изберете артикул.`);
+      if (!l.batch) errs.push(`Ред ${n + 1}: въведете партида.`);
+      if (!l.expiryDate) errs.push(`Ред ${n + 1}: въведете срок на годност.`);
+      else if (l.expiryDate < date) errs.push(`Ред ${n + 1}: срокът на годност е преди датата на доставката.`);
       if (!(l.quantity > 0)) errs.push(`Ред ${n + 1}: количеството трябва да е по-голямо от 0.`);
       if (!(l.unitPrice >= 0) || lines[n].unitPrice === '') errs.push(`Ред ${n + 1}: въведете единична цена.`);
     });
@@ -209,20 +215,34 @@ export default function NewInvoicePage() {
                 const upd = (k: keyof LineDraft) => (v: string) => setLines((p) => p.map((x, j) => (j === n ? { ...x, [k]: v } : x)));
                 return (
                   <div key={n} className="grid grid-cols-6 gap-2 rounded-xl bg-white/[0.02] p-3 ring-1 ring-white/[0.06] sm:grid-cols-12">
-                    <input aria-label={`Артикул, ред ${n + 1}`} placeholder="Артикул" className={`${INPUT} col-span-6 sm:col-span-5`} value={l.description} onChange={(e) => upd('description')(e.target.value)} />
-                    <input aria-label={`Количество, ред ${n + 1}`} placeholder="К-во" type="number" min="0" step="any" className={`${INPUT} col-span-2 sm:col-span-2`} value={l.quantity} onChange={(e) => upd('quantity')(e.target.value)} />
-                    <input aria-label={`Мярка, ред ${n + 1}`} placeholder="бр." className={`${INPUT} col-span-2 sm:col-span-1`} value={l.unit} onChange={(e) => upd('unit')(e.target.value)} />
-                    <input aria-label={`Цена без ДДС, ред ${n + 1}`} placeholder="Цена" type="number" min="0" step="0.01" className={`${INPUT} col-span-2 sm:col-span-2`} value={l.unitPrice} onChange={(e) => upd('unitPrice')(e.target.value)} />
-                    <div className="col-span-6 flex items-center justify-between gap-2 sm:col-span-2 sm:justify-end">
+                    <select aria-label={`Артикул, ред ${n + 1}`} className={`${INPUT} col-span-6 sm:col-span-5`} value={l.articleId} onChange={(e) => upd('articleId')(e.target.value)}>
+                      <option value="">— изберете артикул —</option>
+                      {activeArticles.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
+                    </select>
+                    <div className="relative col-span-3 sm:col-span-2">
+                      <input aria-label={`Количество, ред ${n + 1}`} placeholder="К-во" type="number" min="0" step="any" className={`${INPUT} pr-12`} value={l.quantity} onChange={(e) => upd('quantity')(e.target.value)} />
+                      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-neutral-500">{articleById(l.articleId)?.unit ?? ''}</span>
+                    </div>
+                    <input aria-label={`Цена без ДДС, ред ${n + 1}`} placeholder="Цена без ДДС" type="number" min="0" step="0.01" className={`${INPUT} col-span-3 sm:col-span-2`} value={l.unitPrice} onChange={(e) => upd('unitPrice')(e.target.value)} />
+                    <div className="col-span-6 flex items-center justify-between gap-2 sm:col-span-3 sm:justify-end">
                       <span className="text-sm font-medium text-neutral-900">{formatMoney((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0))}</span>
                       {lines.length > 1 ? (
                         <button type="button" aria-label={`Премахни ред ${n + 1}`} onClick={() => setLines((p) => p.filter((_, j) => j !== n))} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-red-50 hover:text-red-700">×</button>
                       ) : null}
                     </div>
+                    <input aria-label={`Партида, ред ${n + 1}`} placeholder="Партида" className={`${INPUT} col-span-3 font-mono sm:col-span-5`} value={l.batch} onChange={(e) => upd('batch')(e.target.value)} />
+                    <label className="col-span-3 sm:col-span-4">
+                      <span className="sr-only">Годен до, ред {n + 1}</span>
+                      <input aria-label={`Годен до, ред ${n + 1}`} type="date" className={INPUT} value={l.expiryDate} onChange={(e) => upd('expiryDate')(e.target.value)} />
+                    </label>
+                    <span className="col-span-6 self-center text-xs text-neutral-500 sm:col-span-3">Партида и срок на годност — задължителни</span>
                   </div>
                 );
               })}
-              <button type="button" onClick={() => setLines((p) => [...p, { ...EMPTY_LINE }])} className="text-sm font-medium text-accent hover:underline">+ Добави ред</button>
+              <div className="flex flex-wrap gap-4">
+                <button type="button" onClick={() => setLines((p) => [...p, { ...EMPTY_LINE }])} className="text-sm font-medium text-accent hover:underline">+ Добави ред</button>
+                <Link href="/sklad/artikuli?nov=1" className="text-sm text-neutral-500 hover:text-neutral-900">Няма го в списъка? Нов артикул →</Link>
+              </div>
             </div>
             <dl className="mt-5 ml-auto w-full max-w-xs space-y-1.5 border-t border-white/[0.06] pt-4 text-sm">
               <div className="flex justify-between"><dt className="text-neutral-500">Данъчна основа</dt><dd>{formatMoney(totals.net)}</dd></div>

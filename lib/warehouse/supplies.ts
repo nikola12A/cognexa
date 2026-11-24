@@ -5,8 +5,7 @@ import type { Invoice } from './types';
  * truth, so the delivery figures can never disagree with the invoices.
  */
 export type SuppliedItem = {
-  description: string;
-  unit: string;
+  articleId: string;
   quantity: number;
   /** Net value (without VAT) across all deliveries. */
   netValue: number;
@@ -26,9 +25,9 @@ export function suppliedItems(invoices: Invoice[], supplierId: string): Supplied
     .sort((a, b) => a.date.localeCompare(b.date));
   for (const inv of own) {
     for (const l of inv.lines) {
-      const key = `${l.description}\u0000${l.unit}`;
+      const key = l.articleId;
       const cur = byKey.get(key) ?? {
-        description: l.description, unit: l.unit, quantity: 0, netValue: 0,
+        articleId: l.articleId, quantity: 0, netValue: 0,
         avgUnitPrice: 0, lastUnitPrice: 0, lastDate: '', deliveries: 0, warehouseIds: [],
       };
       cur.quantity += l.quantity;

@@ -106,11 +106,62 @@ export type InvoiceSource = (typeof INVOICE_SOURCES)[number];
 
 export type InvoiceStatus = 'Чернова' | 'Осчетоводена' | 'Платена';
 
+/** A received line: one article, one batch. Batch and expiry are required — food. */
 export type InvoiceLine = {
-  description: string;
+  articleId: string;
   quantity: number;
-  unit: string;
   unitPrice: number; // without VAT
+  batch: string;
+  expiryDate: string; // ISO yyyy-mm-dd
+};
+
+/* ---------- Articles (номенклатура) ---------- */
+
+export const ARTICLE_CATEGORIES = [
+  'Млечни продукти',
+  'Брашно и тестени',
+  'Захар и подсладители',
+  'Масла и мазнини',
+  'Консерви',
+  'Напитки',
+  'Други храни',
+] as const;
+export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
+
+export const STORAGE_CLASSES = ['Хладилно 2–6 °C', 'Замразено −18 °C', 'Сухо, стайна температура'] as const;
+export type StorageClass = (typeof STORAGE_CLASSES)[number];
+
+export const UNITS = ['бр.', 'кг', 'л', 'чувал', 'туба', 'кашон', 'палет'] as const;
+
+export type Article = {
+  id: string;
+  code: string;
+  barcode: string;
+  name: string;
+  category: ArticleCategory;
+  unit: string;
+  vatRate: number;
+  /** Below this, the article is flagged for re-order. */
+  minStock: number;
+  storage: StorageClass;
+  active: boolean;
+};
+
+/* ---------- Stock issues (изписване) ---------- */
+
+export const ISSUE_REASONS = ['Продажба', 'Вътрешна употреба', 'Брак', 'Трансфер'] as const;
+export type IssueReason = (typeof ISSUE_REASONS)[number];
+
+/** Goods leaving a warehouse, always from a specific batch. */
+export type StockIssue = {
+  id: string;
+  date: string;
+  warehouseId: string;
+  articleId: string;
+  batch: string;
+  quantity: number;
+  reason: IssueReason;
+  note: string;
 };
 
 export type Invoice = {
