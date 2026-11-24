@@ -29,20 +29,21 @@ type CitationMarkerProps = {
   children: ReactNode;
 };
 
-export default function CitationMarker({ ordinal, active, onSelect, children }: CitationMarkerProps) {
+export default function CitationMarker({ ordinal, active, onSelect }: CitationMarkerProps) {
   return (
     <button
       type="button"
       onClick={() => onSelect(ordinal)}
       aria-label={`Източник ${ordinal}`}
       className={[
-        'align-baseline text-xs font-semibold underline decoration-dotted underline-offset-4',
-        'transition-colors hover:text-accent',
+        'mx-0.5 inline-flex -translate-y-px items-center rounded-md px-1.5 py-px align-baseline text-[11px] leading-4 font-semibold',
+        'transition-colors hover:bg-accent hover:text-white',
         'focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
-        active ? 'text-accent' : 'text-neutral-600',
+        active ? 'bg-accent text-white' : 'bg-indigo-50 text-accent ring-1 ring-indigo-100',
       ].join(' ')}
     >
-      {children}
+      {/* The bare number: the pill itself reads as the bracket. */}
+      {ordinal}
     </button>
   );
 }

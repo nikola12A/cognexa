@@ -258,7 +258,7 @@ export default function DocumentList({
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+      <div className="surface p-8 text-center text-sm text-neutral-500">
         Още няма качени документи.
       </div>
     );
@@ -272,13 +272,19 @@ export default function DocumentList({
         </p>
       ) : null}
 
-      <ul className="divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      <ul className="divide-y divide-neutral-100 overflow-hidden surface">
         {documents.map((doc) => (
           <li
             key={doc.id}
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-neutral-50/60 sm:flex-nowrap"
           >
-            <div className="min-w-0 flex-1">
+            <span aria-hidden="true" className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-accent ring-1 ring-indigo-100 sm:grid">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" strokeLinejoin="round" />
+                <path d="M14 3v5h5M9 13h6M9 17h4" strokeLinecap="round" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-1 basis-full sm:basis-auto">
               {/* The row is the entrance to the D-23/D-24 chunk debug view — the
                   page a human reads to confirm the extracted Cyrillic is correct. */}
               <Link
@@ -308,7 +314,7 @@ export default function DocumentList({
                   value={doc.clientId}
                   disabled={savingId === doc.id}
                   onChange={(e) => void onReassign(doc, e.target.value)}
-                  className="rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="field px-2.5 py-1.5 text-xs text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {rowOptions(clients, doc.clientId).map((c) => (
                     <option key={c.id} value={c.id}>
@@ -341,7 +347,7 @@ export default function DocumentList({
                 type="button"
                 onClick={() => void onRetry(doc)}
                 disabled={retryingId === doc.id}
-                className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium shadow-sm text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {retryingId === doc.id ? 'Стартиране…' : 'Опитай пак'}
               </button>
@@ -351,7 +357,7 @@ export default function DocumentList({
               type="button"
               onClick={() => void onDelete(doc)}
               disabled={deletingId === doc.id}
-              className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium shadow-sm text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deletingId === doc.id ? 'Изтриване…' : 'Изтрий'}
             </button>

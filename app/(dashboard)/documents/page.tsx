@@ -73,7 +73,7 @@ export default async function DocumentsPage({
       <div className="mx-auto max-w-4xl px-6 py-8">
         <div className="space-y-8">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Документи</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Документи</h1>
             <p className="mt-1 text-sm text-neutral-500">
               Качете документите на компанията. Файловете отиват директно към хранилището — без
               посредник.

@@ -108,8 +108,8 @@ export default function Composer({
   }
 
   return (
-    <div className="shrink-0 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto w-full max-w-3xl px-6 py-4">
+    <div className="shrink-0 border-t border-neutral-900/5 bg-white/50 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-3 pb-4 sm:px-6">
         <div className="mb-2 flex items-center justify-between gap-4">
           {/* Left slot. Always rendered so `justify-between` keeps the filter on
               the right even before there is a transcript to clear. */}
@@ -164,7 +164,7 @@ export default function Composer({
               value={clientId}
               disabled={busy}
               onChange={(e) => onClientChange(e.target.value)}
-              className="rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="field px-2.5 py-1.5 text-xs text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {/* The firm-wide tier, first and named. SCOPE-03 freezes the wording,
                   and the row carries its own name out of the data because the
@@ -206,11 +206,11 @@ export default function Composer({
             e.preventDefault();
             send();
           }}
-          className="w-full resize-none rounded-lg border border-neutral-300 px-4 py-3 text-base text-neutral-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:bg-neutral-50"
+          className="w-full resize-none rounded-2xl border border-neutral-900/10 bg-white px-4 py-3.5 text-base text-neutral-900 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.25)] outline-none transition placeholder:text-neutral-400 focus-visible:border-accent focus-visible:shadow-[0_0_0_4px_rgb(99_102_241/0.15),0_8px_30px_-12px_rgb(15_23_42/0.25)] disabled:cursor-not-allowed disabled:bg-neutral-50"
         />
 
-        <div className="mt-2 flex items-center justify-between gap-4">
-          <p className="text-xs text-neutral-600">
+        <div className="mt-2 flex items-center justify-end gap-4 sm:justify-between">
+          <p className="hidden text-xs text-neutral-500 sm:block">
             {value.length} / {SEARCH_MAX_QUERY_CHARS} · {MESSAGES.chatComposerHintSuffix}
           </p>
 
@@ -221,9 +221,14 @@ export default function Composer({
             type="button"
             onClick={send}
             disabled={!canSend}
-            className="min-h-11 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 btn-primary inline-flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? MESSAGES.chatSubmitBusy : MESSAGES.chatSubmit}
+            {busy ? null : (
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
           </button>
         </div>
       </div>

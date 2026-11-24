@@ -17,10 +17,84 @@
   --text-base--line-height: 1.5; /* 16px -> 24px */
   --text-xl--line-height: 1.2;   /* 20px -> 24px */
 
-  /* Pinned as exact hex, NOT used as blue-700 / red-600: Tailwind v4 ships an
+  /* Brand: indigo -> violet. Pinned as exact hex, NOT used as blue-700 / red-600: Tailwind v4 ships an
      OKLCH/P3-retuned default palette whose sRGB fallbacks are not the v3 hexes,
      so `bg-blue-700` would not reliably produce #1D4ED8. Declaring them as tokens
      also makes an unauthorised fourth brand colour trivially visible in review. */
-  --color-accent: #1d4ed8;
+  --color-accent: #4f46e5;
+  --color-accent-strong: #4338ca;
+  --color-accent-soft: #eef2ff;
+  --color-brand-violet: #7c3aed;
   --color-destructive: #dc2626;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.08);
+  --shadow-glow: 0 8px 24px -8px rgb(79 70 229 / 0.55);
+}
+
+/* The app backdrop: a near-white canvas with two very soft brand glows at the top
+   edge. Fixed, so long pages scroll over it instead of dragging it along. */
+@layer base {
+  body {
+    background-color: #f7f8fb;
+    background-image:
+      radial-gradient(60rem 28rem at 15% -8rem, rgb(99 102 241 / 0.10), transparent 70%),
+      radial-gradient(50rem 24rem at 90% -10rem, rgb(168 85 247 / 0.08), transparent 70%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  input[type='range'],
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-accent);
+  }
+  ::selection {
+    background: rgb(99 102 241 / 0.18);
+  }
+}
+
+/* Shared surfaces and controls. Utilities rather than components so they compose
+   with ordinary Tailwind classes at the call site. */
+@utility surface {
+  border-radius: 1rem;
+  background-color: rgb(255 255 255 / 0.9);
+  box-shadow: var(--shadow-card);
+  outline: 1px solid rgb(15 23 42 / 0.06);
+  outline-offset: -1px;
+}
+
+@utility btn-primary {
+  border-radius: 0.75rem;
+  background-image: linear-gradient(135deg, var(--color-accent), var(--color-brand-violet));
+  color: white;
+  font-weight: 600;
+  box-shadow: var(--shadow-glow);
+  transition: filter 150ms, box-shadow 150ms, transform 150ms;
+  &:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  &:disabled {
+    box-shadow: none;
+  }
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #c026d3);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility field {
+  border-radius: 0.75rem;
+  border: 1px solid rgb(15 23 42 / 0.12);
+  background-color: white;
+  outline: none;
+  transition: border-color 150ms, box-shadow 150ms;
+  &:focus-visible {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15);
+  }
 }

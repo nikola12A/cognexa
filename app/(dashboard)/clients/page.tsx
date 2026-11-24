@@ -56,14 +56,14 @@ export default async function ClientsPage() {
       <div className="mx-auto max-w-4xl px-6 py-8">
         <div className="space-y-8">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">{MESSAGES.clientsTitle}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{MESSAGES.clientsTitle}</h1>
             <p className="mt-1 text-sm text-neutral-500">{MESSAGES.clientsSubtitle}</p>
           </div>
 
           {failed ? (
             <p
               role="alert"
-              className="rounded-xl border border-neutral-200 bg-white p-4 text-sm text-neutral-700"
+              className="surface p-4 text-sm text-neutral-700"
             >
               {MESSAGES.clientListFailed}
             </p>

@@ -44,7 +44,7 @@ export default function ScopeBadge({ clientName }: { clientName: string | null }
   return (
     <span
       aria-label={label}
-      className="mb-2 inline-flex rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-600"
+      className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 text-xs text-neutral-600 ring-1 ring-neutral-900/5"
     >
       {label}
     </span>

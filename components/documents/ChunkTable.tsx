@@ -26,14 +26,14 @@ function formatPages(pageFrom: number | null, pageTo: number | null): string {
 export default function ChunkTable({ chunks }: { chunks: ChunkListItem[] }) {
   if (chunks.length === 0) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+      <div className="surface p-8 text-center text-sm text-neutral-500">
         Няма части. Ако документът е „Готов“, това е грешка — натиснете „Опитай пак“.
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+    <div className="overflow-x-auto surface">
       <table className="w-full border-collapse text-left text-sm">
         <thead className="sticky top-0 z-10 bg-neutral-50 text-xs text-neutral-500">
           <tr className="border-b border-neutral-200">

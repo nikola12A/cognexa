@@ -88,7 +88,7 @@ export default async function DocumentChunksPage({ params }: { params: Promise<{
             <Link href="/documents" className="text-xs text-neutral-500 hover:underline">
               ← Документи
             </Link>
-            <h1 className="mt-2 text-xl font-semibold tracking-tight break-words">{doc.title}</h1>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-neutral-900 break-words">{doc.title}</h1>
             <p className="mt-1 text-sm text-neutral-500 break-all">{doc.filename}</p>
           </div>
 

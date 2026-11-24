@@ -41,16 +41,22 @@ type ChatEmptyStateProps = {
 export default function ChatEmptyState({ hasDocuments, onPickExample }: ChatEmptyStateProps) {
   if (!hasDocuments) {
     return (
-      <div className="py-12">
-        <p className="text-xl font-semibold text-neutral-900">
+      <div className="py-12 text-center sm:py-16">
+        <div aria-hidden="true" className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-[0_12px_30px_-10px_rgb(124_58_237/0.7)]">
+          <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="currentColor">
+            <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5z" />
+            <path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" opacity=".75" />
+          </svg>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight text-neutral-900">
           {MESSAGES.chatEmptyNoDocsTitle}
         </p>
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
           {MESSAGES.chatEmptyNoDocsBody}
         </p>
         <Link
           href="/documents"
-          className="mt-4 inline-block rounded-lg border border-neutral-300 px-4 py-3 text-sm text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="mt-4 inline-block rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           {MESSAGES.chatEmptyNoDocsCta}
         </Link>
@@ -59,28 +65,37 @@ export default function ChatEmptyState({ hasDocuments, onPickExample }: ChatEmpt
   }
 
   return (
-    <div className="py-12">
-      <p className="text-xl font-semibold text-neutral-900">
-        {MESSAGES.chatEmptyTitle}
+    <div className="py-10 text-center sm:py-16">
+      <div aria-hidden="true" className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-[0_12px_30px_-10px_rgb(124_58_237/0.7)]">
+        <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="currentColor">
+          <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5z" />
+          <path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" opacity=".75" />
+        </svg>
+      </div>
+      <p className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <span className="text-brand-gradient">{MESSAGES.chatEmptyTitle}</span>
       </p>
-      <p className="mt-2 text-sm text-neutral-600">
+      <p className="mx-auto mt-3 max-w-lg text-sm text-neutral-600">
         {MESSAGES.chatEmptyBody}
       </p>
-      <p className="mt-6 text-xs text-neutral-600">
+      <p className="mt-8 text-xs font-medium tracking-wide text-neutral-500 uppercase">
         {MESSAGES.chatEmptyExamplesLabel}
       </p>
 
       {/* Real <button> elements, never a clickable container, so keyboard
           operation and focus order come for free. */}
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="mx-auto mt-3 grid max-w-2xl gap-2 text-left sm:grid-cols-2">
         {CHAT_EXAMPLE_QUESTIONS.map((question) => (
           <button
             key={question}
             type="button"
             onClick={() => onPickExample(question)}
-            className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            className="group flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white/90 px-4 py-3 text-sm text-neutral-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:text-neutral-900 hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
-            {question}
+            <span className="text-left">{question}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 shrink-0 text-neutral-300 transition-colors group-hover:text-accent">
+              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         ))}
       </div>

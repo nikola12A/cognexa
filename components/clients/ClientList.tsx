@@ -129,7 +129,7 @@ export default function ClientList({ clients }: { clients: ClientSummary[] }) {
   if (clients.length === 0) return null;
 
   return (
-    <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
+    <ul className="divide-y divide-neutral-100 overflow-hidden surface">
       {clients.map((client) => {
         const archived = client.archivedAt !== null;
         const renaming = renamingId === client.id;
@@ -158,7 +158,7 @@ export default function ClientList({ clients }: { clients: ClientSummary[] }) {
                     // text-base (16px) is mandatory, not stylistic: iOS Safari
                     // auto-zooms any focused input below 16px and throws a dvh-sized
                     // layout off screen.
-                    className="min-h-11 w-full rounded-lg border border-neutral-300 px-3 py-1 text-base text-neutral-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-11 w-full field px-3 py-1 text-base text-neutral-900"
                   />
                 ) : (
                   <p className="truncate text-base font-semibold text-neutral-900">{client.name}</p>
@@ -285,7 +285,7 @@ export default function ClientList({ clients }: { clients: ClientSummary[] }) {
             {rowError ? (
               <p
                 role="alert"
-                className="rounded-md border border-neutral-300 bg-neutral-50 px-3 py-1 text-xs text-neutral-700"
+                className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs text-neutral-700"
               >
                 {rowError}
               </p>

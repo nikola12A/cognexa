@@ -39,7 +39,7 @@ export default async function SearchPage({
       <div className="mx-auto max-w-4xl px-6 py-8">
         <div className="space-y-6">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Търсене в базата знания</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Търсене в базата знания</h1>
             <p className="mt-1 text-sm text-neutral-500">
               Само извличане — без AI отговор. Резултатите показват близостта на всяка част.
             </p>

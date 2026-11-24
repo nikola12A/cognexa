@@ -92,7 +92,7 @@ function FailureNotice({
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 rounded-lg border border-neutral-300 px-4 py-3 text-sm text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="shrink-0 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           {MESSAGES.chatRetry}
         </button>
@@ -119,9 +119,20 @@ function AssistantTurn({
   children: ReactNode;
 }) {
   return (
-    <div>
-      {scope ? <ScopeBadge clientName={scope.clientName} /> : null}
-      {children}
+    <div className="flex gap-3">
+      {/* The assistant's avatar: the brand spark, so an answer reads as Cognexa's. */}
+      <span
+        aria-hidden="true"
+        className="mt-0.5 hidden h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br sm:grid from-indigo-500 via-violet-500 to-fuchsia-500 shadow-[0_6px_14px_-6px_rgb(124_58_237/0.7)]"
+      >
+        <svg viewBox="0 0 24 24" className="h-4 w-4 text-white" fill="currentColor">
+          <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5z" />
+        </svg>
+      </span>
+      <div className="min-w-0 flex-1">
+        {scope ? <ScopeBadge clientName={scope.clientName} /> : null}
+        {children}
+      </div>
     </div>
   );
 }
@@ -145,7 +156,7 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
       <div className="flex justify-end">
         {/* Capped so the right-alignment still reads as alignment rather than as
             full-width text — the same cap on mobile, where it matters most. */}
-        <div className="max-w-[85%] rounded-2xl bg-neutral-100 px-4 py-3 text-base whitespace-pre-wrap break-words text-neutral-900">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-br from-indigo-600 to-violet-600 px-4 py-3 text-base whitespace-pre-wrap break-words text-white shadow-[0_8px_20px_-10px_rgb(79_70_229/0.8)]">
           {text}
         </div>
       </div>
@@ -195,7 +206,7 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
 
   return (
     <AssistantTurn scope={scope}>
-      <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-4">
+      <div className="surface rounded-tl-md p-5 space-y-4">
         {/* Case A's label. Without it a truncated answer reads as a complete one,
             which is the only thing that makes keeping the prose the wrong call. */}
         {partial ? (

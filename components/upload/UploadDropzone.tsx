@@ -268,7 +268,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
           value={clientId}
           disabled={busy || clientsFailed || clients === null}
           onChange={(e) => setClientId(e.target.value)}
-          className="mt-1 block rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-1 block field px-2.5 py-1.5 text-xs text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {/* No blank option, ever — SCOPE-03. Until the list arrives the only entry is the
               one currently selected, which is nothing, so the control is disabled above
@@ -296,10 +296,10 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+        className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-all outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 ${
           dragging
-            ? 'border-neutral-900 bg-neutral-100'
-            : 'border-neutral-300 bg-white hover:border-neutral-400'
+            ? 'border-accent bg-indigo-50/80 shadow-[0_0_0_6px_rgb(99_102_241/0.08)]'
+            : 'border-indigo-200 bg-white/70 hover:border-indigo-300 hover:bg-indigo-50/40'
         } ${busy ? 'cursor-wait opacity-70' : ''} ${
           dropDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
         }`}
@@ -316,7 +316,13 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
           }}
         />
 
-        <p className="text-sm font-medium">Пуснете файл тук или кликнете, за да изберете</p>
+        <span aria-hidden="true" className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-indigo-50 text-accent ring-1 ring-indigo-100">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6">
+            <path d="M12 16V4M7 9l5-5 5 5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" strokeLinecap="round" />
+          </svg>
+        </span>
+        <p className="text-sm font-semibold text-neutral-900">Пуснете файл тук или кликнете, за да изберете</p>
         <p className="mt-1 text-xs text-neutral-500">
           PDF, DOCX, TXT, Markdown · до {MAX_UPLOAD_BYTES / (1024 * 1024)} MB
         </p>
@@ -332,7 +338,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
               <div
                 className={`h-full rounded-full transition-all duration-200 ${
-                  phase === 'done' ? 'bg-green-600' : 'bg-neutral-900'
+                  phase === 'done' ? 'bg-green-600' : 'bg-gradient-to-r from-indigo-500 to-violet-500'
                 }`}
                 style={{ width: `${phase === 'hashing' ? 4 : percent}%` }}
               />

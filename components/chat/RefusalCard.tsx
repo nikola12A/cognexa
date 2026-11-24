@@ -59,7 +59,7 @@ import { MESSAGES } from '@/lib/rag/messages';
 
 export default function RefusalCard({ question }: { question: string }) {
   return (
-    <div className="rounded-xl border border-neutral-200 border-l-4 border-l-neutral-400 bg-white p-4">
+    <div className="surface border-l-4 border-l-violet-300 p-4">
       <div className="flex items-start gap-2">
         <svg
           width="16"
@@ -90,7 +90,7 @@ export default function RefusalCard({ question }: { question: string }) {
 
       <Link
         href={`/search?q=${encodeURIComponent(question)}`}
-        className="mt-4 inline-block rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        className="mt-4 inline-block rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
         {MESSAGES.chatRefusalSearchLink}
       </Link>

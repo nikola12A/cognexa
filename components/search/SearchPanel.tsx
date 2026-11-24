@@ -141,7 +141,7 @@ export default function SearchPanel({
           e.preventDefault();
           void runSearch();
         }}
-        className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4"
+        className="space-y-4 surface p-4"
       >
         <div className="space-y-1">
           <label htmlFor="search-query" className="text-xs text-neutral-500">
@@ -163,7 +163,7 @@ export default function SearchPanel({
               }
             }}
             placeholder="Например: Какъв е срокът за плащане по договора?"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500"
+            className="w-full field px-3 py-2 text-sm"
           />
           <p className="text-xs text-neutral-400">
             {query.length} / {SEARCH_MAX_QUERY_CHARS} · Ctrl+Enter търси
@@ -219,7 +219,7 @@ export default function SearchPanel({
               id="search-document"
               value={documentId}
               onChange={(e) => setDocumentId(e.target.value)}
-              className="w-full rounded-md border border-neutral-300 px-2 py-1.5 text-sm outline-none focus:border-neutral-500"
+              className="w-full field px-2.5 py-2 text-sm"
             >
               <option value="">Всички документи</option>
               {documents.map((doc) => (
@@ -238,7 +238,7 @@ export default function SearchPanel({
         <button
           type="submit"
           disabled={loading || query.trim().length === 0}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? 'Търси…' : 'Търси'}
         </button>
@@ -268,7 +268,7 @@ export default function SearchPanel({
           ) : null}
 
           {count === 0 ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+            <div className="surface p-8 text-center text-sm text-neutral-500">
               Няма части над избрания праг на близост.
             </div>
           ) : null}
@@ -283,7 +283,7 @@ export default function SearchPanel({
             return (
               <article
                 key={r.chunkId}
-                className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4"
+                className="space-y-2 surface p-4"
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {/* THE THREE RANKS — the drill-down this page exists for. A fusion that is

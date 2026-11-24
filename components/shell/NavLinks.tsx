@@ -1,0 +1,68 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+/**
+ * The header nav as a segmented pill control. A client component only because the
+ * active-page highlight needs the current path; the links themselves are static.
+ */
+type NavIcon = keyof typeof NAV_ICONS;
+type NavItem = { href: string; label: string; icon: NavIcon };
+
+const ICON = 'h-4 w-4 shrink-0';
+
+// Keyed by name, not passed as elements: the header is a server component and a
+// client module's non-default exports are not importable values there.
+const NAV_ICONS = {
+  chat: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={ICON} aria-hidden="true">
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" strokeLinejoin="round" />
+    </svg>
+  ),
+  documents: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={ICON} aria-hidden="true">
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" strokeLinejoin="round" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" strokeLinecap="round" />
+    </svg>
+  ),
+  clients: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={ICON} aria-hidden="true">
+      <path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1" strokeLinecap="round" />
+      <circle cx="9.5" cy="8" r="3.5" />
+      <path d="M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.6a3.5 3.5 0 0 1 0 6.8" strokeLinecap="round" />
+    </svg>
+  ),
+  search: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={ICON} aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+    </svg>
+  ),
+};
+
+export default function NavLinks({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  return (
+    <nav className="flex items-center gap-1 rounded-full bg-neutral-900/[0.04] p-1 ring-1 ring-neutral-900/5">
+      {items.map((item) => {
+        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              active
+                ? 'bg-white text-accent shadow-sm ring-1 ring-neutral-900/5'
+                : 'text-neutral-600 hover:bg-white/60 hover:text-neutral-900'
+            }`}
+          >
+            {NAV_ICONS[item.icon]}
+            <span className="hidden sm:inline">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

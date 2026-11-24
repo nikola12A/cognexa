@@ -35,7 +35,7 @@ export default function DocumentsClientFilter({
         const next = e.target.value;
         router.push(next ? `/documents?client=${encodeURIComponent(next)}` : '/documents');
       }}
-      className="mt-1 block rounded-lg border border-neutral-300 px-2 py-1 text-xs text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+      className="mt-1 block field px-2.5 py-1.5 text-xs text-neutral-900"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

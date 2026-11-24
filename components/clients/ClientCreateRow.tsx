@@ -26,7 +26,7 @@ import { MESSAGES } from '@/lib/rag/messages';
  *  not a spacing value, so it is not a spacing-scale exception. Both accent classes
  *  stay on this one line deliberately. */
 const PRIMARY =
-  'inline-flex min-h-11 shrink-0 items-center rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 shrink-0 items-center btn-primary px-6 py-3 text-sm focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function ClientCreateRow() {
   const router = useRouter();
@@ -76,7 +76,7 @@ export default function ClientCreateRow() {
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4">
+    <div className="space-y-3 surface p-4">
       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
         <input
           value={name}
@@ -93,7 +93,7 @@ export default function ClientCreateRow() {
           }}
           // text-base (16px) is mandatory, not stylistic: iOS Safari auto-zooms any
           // focused input below 16px and throws a dvh-sized layout off screen.
-          className="min-h-11 w-full min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-1 text-base text-neutral-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+          className="min-h-11 w-full min-w-0 flex-1 field px-3 py-1 text-base text-neutral-900 disabled:opacity-50"
         />
         <button type="button" onClick={() => void onSubmit()} disabled={busy} className={PRIMARY}>
           {busy ? MESSAGES.clientsSavingBusy : MESSAGES.clientsAddCta}
@@ -106,7 +106,7 @@ export default function ClientCreateRow() {
       {error ? (
         <p
           role="alert"
-          className="rounded-md border border-neutral-300 bg-neutral-50 px-3 py-1 text-xs text-neutral-700"
+          className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs text-neutral-700"
         >
           {error}
         </p>

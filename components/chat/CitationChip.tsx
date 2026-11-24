@@ -66,9 +66,11 @@ export default function CitationChip({
   return (
     <div
       className={[
-        'w-full rounded-lg border bg-white px-4 py-3 transition-colors',
+        'w-full rounded-xl border bg-white px-4 py-3 transition-all',
         expanded ? '' : 'sm:max-w-md',
-        active ? 'border-accent ring-1 ring-accent' : 'border-neutral-200 hover:border-neutral-300',
+        active
+          ? 'border-accent shadow-[0_0_0_4px_rgb(99_102_241/0.12)]'
+          : 'border-neutral-200 hover:border-indigo-200 hover:shadow-sm',
       ].join(' ')}
     >
       <button
@@ -78,9 +80,9 @@ export default function CitationChip({
       >
         <span className="flex items-baseline gap-2">
           <span
-            className={`text-xs font-semibold ${active ? 'text-accent' : 'text-neutral-600'}`}
+            className={`rounded-md px-1.5 py-px text-[11px] font-semibold ${active ? 'bg-accent text-white' : 'bg-indigo-50 text-accent'}`}
           >
-            [{citation.ordinal}]
+            {citation.ordinal}
           </span>
           <span className="truncate text-sm font-semibold text-neutral-900">
             {citation.documentTitle}
