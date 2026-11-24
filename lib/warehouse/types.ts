@@ -106,6 +106,10 @@ export type InvoiceSource = (typeof INVOICE_SOURCES)[number];
 
 export type InvoiceStatus = 'Чернова' | 'Осчетоводена' | 'Платена';
 
+/** The receiving document (spec 6.1: „Фактура, стокова разписка и др."). */
+export const RECEIPT_DOC_TYPES = ['Фактура', 'Стокова разписка'] as const;
+export type ReceiptDocType = (typeof RECEIPT_DOC_TYPES)[number];
+
 /** A received line: one article, one batch. Batch and expiry are required — food. */
 export type InvoiceLine = {
   articleId: string;
@@ -179,6 +183,8 @@ export type Invoice = {
   previewUrl?: string;
   status: InvoiceStatus;
   notes: string;
+  /** Absent on older records = Фактура. */
+  docType?: ReceiptDocType;
 };
 
 export function invoiceTotals(inv: Pick<Invoice, 'lines' | 'vatRate'>) {

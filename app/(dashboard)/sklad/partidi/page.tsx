@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import NewBatchForm from '@/components/warehouse/NewBatchForm';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
 import { ExpiryBadge, PageHeader } from '@/components/warehouse/ui';
 import { computeBatches, daysUntil, expiryState, type ExpiryState } from '@/lib/warehouse/stock';
@@ -20,6 +21,17 @@ const FILTERS: { id: 'all' | ExpiryState; label: string }[] = [
 export default function BatchesPage() {
   const { invoices, issues, articleById, counterparties, warehouses } = useWarehouseStore();
   const [filter, setFilter] = useState<'all' | ExpiryState>('all');
+  /** null = closed; '' = new batch of any article; an id = next batch of that article. */
+  const [formFor, setFormFor] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+
+  // Bring the newly received batch into view and let its highlight fade.
+  useEffect(() => {
+    if (!justAdded) return;
+    document.getElementById(`batch-${justAdded}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const t = setTimeout(() => setJustAdded(null), 4000);
+    return () => clearTimeout(t);
+  }, [justAdded]);
 
   const live = useMemo(() => computeBatches(invoices, issues).filter((b) => b.available > 0), [invoices, issues]);
   const counts = live.reduce<Record<string, number>>((acc, b) => {
@@ -38,7 +50,27 @@ export default function BatchesPage() {
         eyebrow="Склад / Партиди"
         title="Партиди и срок на годност"
         description="Всяка партида в склада — първо тези с най-близък срок. Проследимост до доставчика и фактурата."
+        action={
+          formFor === null ? (
+            <button type="button" onClick={() => setFormFor('')} className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
+              <span aria-hidden="true" className="text-base leading-none">+</span> Нова партида
+            </button>
+          ) : null
+        }
       />
+
+      {formFor !== null ? (
+        <NewBatchForm
+          key={formFor}
+          initialArticleId={formFor || undefined}
+          onCancel={() => setFormFor(null)}
+          onSaved={(k) => {
+            setFormFor(null);
+            setFilter('all');
+            setJustAdded(k);
+          }}
+        />
+      ) : null}
 
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {FILTERS.map((f) => {
@@ -68,18 +100,27 @@ export default function BatchesPage() {
           const inv = invoiceFor(b.supplierId, b.articleId, b.batch);
           const wh = warehouses.find((w) => w.id === b.warehouseId);
           return (
-            <li key={b.warehouseId + b.articleId + b.batch} className={`surface p-4 sm:p-5 ${state === 'expired' ? 'outline-red-300' : state === 'week' ? 'outline-amber-800/40' : ''}`}>
+            <li
+              key={b.warehouseId + b.articleId + b.batch}
+              id={`batch-${b.warehouseId}${b.articleId}${b.batch}`}
+              className={`surface p-4 transition-shadow duration-700 sm:p-5 ${state === 'expired' ? 'outline-red-300' : state === 'week' ? 'outline-amber-800/40' : ''} ${
+                justAdded === `${b.warehouseId}${b.articleId}${b.batch}` ? 'shadow-[0_0_0_3px_rgb(34_197_94/0.6)]' : ''
+              }`}
+            >
+              {justAdded === `${b.warehouseId}${b.articleId}${b.batch}` ? (
+                <p className="mb-2 text-xs font-semibold text-green-700">✓ Партидата е приета и се следи</p>
+              ) : null}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-mono text-xs font-semibold text-accent">партида {b.batch}</p>
                   <p className="font-semibold text-neutral-900">{a?.name ?? '—'}</p>
                   <p className="mt-1 text-xs text-neutral-500">
                     {supplier(b.supplierId)?.name ?? '—'} · получена {new Date(b.receivedDate).toLocaleDateString('bg-BG')}
-                    {inv ? <> · <Link href={`/sklad/fakturi/${inv.id}`} className="text-accent hover:underline">фактура № {inv.number}</Link></> : null}
+                    {inv ? <> · <Link href={`/sklad/fakturi/${inv.id}`} className="text-accent hover:underline">{(inv.docType ?? 'Фактура').toLowerCase()} № {inv.number}</Link></> : null}
                     {wh ? ` · ${wh.code}` : ''}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="ml-auto text-right">
                   <p className="font-display text-lg font-bold text-neutral-900">{formatQty(b.available)} <span className="text-sm font-normal text-neutral-500">{a?.unit}</span></p>
                   <p className="text-xs text-neutral-500">от {formatQty(b.received)} получени · {formatMoney(b.available * b.unitPrice)}</p>
                 </div>
@@ -93,6 +134,13 @@ export default function BatchesPage() {
                 ) : state === 'week' ? (
                   <span className="text-xs text-amber-800">Изпиши с предимство (FEFO)</span>
                 ) : null}
+                <button
+                  type="button"
+                  onClick={() => { setFormFor(b.articleId); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className="text-sm font-semibold text-accent hover:underline"
+                >
+                  + Следваща партида
+                </button>
               </div>
             </li>
           );

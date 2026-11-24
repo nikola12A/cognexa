@@ -139,3 +139,40 @@ export function allocateFefo(
 function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
+
+/**
+ * Suggest the next batch of an article from its most recent one: same supplier,
+ * same price, the same shelf life counted from the new receiving date, and a
+ * batch number with the same prefix and the receiving date (e.g. М-1120 → М-1125).
+ */
+export function suggestNextBatch(
+  invoices: Invoice[],
+  articleId: string,
+  receivedDate: string,
+): { supplierId?: string; unitPrice?: number; expiryDate?: string; batch?: string } {
+  const last = invoices
+    .flatMap((inv) => inv.lines.filter((l) => l.articleId === articleId).map((l) => ({ inv, l })))
+    .sort((a, b) => a.inv.date.localeCompare(b.inv.date))
+    .pop();
+  if (!last) return {};
+  const shelfDays = daysBetween(last.inv.date, last.l.expiryDate);
+  const prefix = last.l.batch.match(/^(.*?)(\d+)$/)?.[1] ?? `${last.l.batch}-`;
+  const [, m, d] = receivedDate.split('-');
+  return {
+    supplierId: last.inv.supplierId,
+    unitPrice: last.l.unitPrice,
+    expiryDate: shelfDays > 0 ? addDaysIso(receivedDate, shelfDays) : undefined,
+    batch: `${prefix}${m}${d}`,
+  };
+}
+
+function daysBetween(fromIso: string, toIso: string): number {
+  const [y1, m1, d1] = fromIso.split('-').map(Number);
+  const [y2, m2, d2] = toIso.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
+function addDaysIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}

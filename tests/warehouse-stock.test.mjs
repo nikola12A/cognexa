@@ -79,3 +79,18 @@ test('supplier deliveries group by catalogue article', () => {
   assert.equal(milk.quantity, 700);
   assert.equal(milk.deliveries, 2);
 });
+
+test('next batch is suggested from the previous one: supplier, price, shelf life, batch number', async () => {
+  const { suggestNextBatch } = await import('../lib/warehouse/stock.ts');
+  // Last milk: М-1120 received 2026-11-20, expires 2026-11-30 (10 days), 1.15 €, from cp-1.
+  const s = suggestNextBatch(DEMO_INVOICES, 'art-1', '2026-11-25');
+  assert.deepEqual(s, { supplierId: 'cp-1', unitPrice: 1.15, expiryDate: '2026-12-05', batch: 'М-1125' });
+  assert.deepEqual(suggestNextBatch(DEMO_INVOICES, 'no-such-article', '2026-11-25'), {});
+});
+
+test('a newly received batch is tracked by expiry like the others', () => {
+  const extra = { ...DEMO_INVOICES[0], id: 'x', date: '2026-11-25', lines: [{ articleId: 'art-1', quantity: 100, unitPrice: 1.15, batch: 'М-1125', expiryDate: '2026-12-01' }] };
+  const b = computeBatches([...DEMO_INVOICES, extra], DEMO_ISSUES).find((x) => x.batch === 'М-1125');
+  assert.equal(b.available, 100);
+  assert.equal(expiryState(b.expiryDate, TODAY), 'week');
+});

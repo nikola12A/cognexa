@@ -48,7 +48,7 @@ export default function InvoicesPage() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-neutral-900">
-                  <span className="font-mono">№ {i.number}</span> · {name(i.supplierId)}
+                  {i.docType === 'Стокова разписка' ? 'Стокова разписка ' : ''}<span className="font-mono">№ {i.number}</span> · {name(i.supplierId)}
                 </span>
                 <span className="block truncate text-xs text-neutral-500">
                   {new Date(i.date).toLocaleDateString('bg-BG')} · падеж {new Date(i.dueDate).toLocaleDateString('bg-BG')} · {i.source}

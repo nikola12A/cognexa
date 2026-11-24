@@ -27,7 +27,7 @@ export default function InvoiceDetailPage() {
       <PageHeader
         back={{ href: '/sklad/fakturi', label: 'Фактури' }}
         eyebrow={`${inv.source}${inv.fileName ? ` · ${inv.fileName}` : ''}`}
-        title={`Фактура № ${inv.number}`}
+        title={`${inv.docType ?? 'Фактура'} № ${inv.number}`}
         action={<Badge tone={inv.status === 'Платена' ? 'green' : inv.status === 'Чернова' ? 'amber' : 'violet'}>{inv.status}</Badge>}
       />
 
