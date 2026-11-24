@@ -1,63 +1,81 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
-import { Badge, PageHeader, PrimaryLink, INPUT } from '@/components/warehouse/ui';
+import { Badge, PageHeader, PrimaryLink } from '@/components/warehouse/ui';
+import ItemsTable from '@/components/warehouse/ItemsTable';
+import { suppliedItems } from '@/lib/warehouse/supplies';
 import { formatMoney } from '@/lib/warehouse/types';
 
+/**
+ * Доставчици — what each supplier delivers to our warehouse: the items, how much,
+ * and what it has cost. Built from the invoice lines. Company data lives under Фирми.
+ */
 export default function SuppliersPage() {
   const { counterparties, invoices } = useWarehouseStore();
-  const [q, setQ] = useState('');
-  const query = q.trim().toLowerCase();
-  const shown = counterparties.filter(
-    (c) => !query || c.name.toLowerCase().includes(query) || c.eik.includes(query) || c.city.toLowerCase().includes(query),
-  );
+  const suppliers = counterparties.filter((c) => invoices.some((i) => i.supplierId === c.id) || /доставчик/i.test(c.role));
+  const grand = invoices.reduce((s, i) => s + i.lines.reduce((t, l) => t + l.quantity * l.unitPrice, 0), 0);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Склад / Доставчици"
         title="Доставчици"
-        description="Контрагенти — доставчици, клиенти, производители и други. Неограничен брой."
-        action={<PrimaryLink href="/sklad/dostavchici/nov">Нов контрагент</PrimaryLink>}
+        description="Какво ни доставя всеки доставчик — артикули, количества и колко ни струва. Изчислено от фактурите."
+        action={<PrimaryLink href="/sklad/fakturi/nova">Нова доставка</PrimaryLink>}
       />
 
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Търсене по име, ЕИК или град…"
-        aria-label="Търсене на контрагент"
-        className={INPUT}
-      />
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.07]">
+        {[
+          ['Доставчици', String(suppliers.length), 'text-[#a78bfa]'],
+          ['Доставено общо (без ДДС)', formatMoney(grand), 'text-[#4ade80]'],
+        ].map(([label, value, color]) => (
+          <div key={label} className="min-w-0 bg-surface px-4 py-4 sm:px-6">
+            <p className={`font-display text-lg font-bold break-words sm:text-2xl ${color}`}>{value}</p>
+            <p className="mt-1 text-xs text-neutral-500">{label}</p>
+          </div>
+        ))}
+      </div>
 
-      <ul className="surface divide-y divide-white/[0.06] overflow-hidden">
-        {shown.map((c) => {
-          const count = invoices.filter((i) => i.supplierId === c.id).length;
+      <div className="grid gap-5">
+        {suppliers.map((c) => {
+          const items = suppliedItems(invoices, c.id);
+          const total = items.reduce((s, x) => s + x.netValue, 0);
+          const deliveries = invoices.filter((i) => i.supplierId === c.id).length;
           return (
-            <li key={c.id}>
-              <Link href={`/sklad/dostavchici/${c.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-white/[0.03] sm:flex-nowrap">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 font-display text-sm font-bold text-accent ring-1 ring-indigo-100">
-                  {c.name.slice(0, 2).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-neutral-900">{c.name}</span>
-                  <span className="block truncate text-xs text-neutral-500">
-                    ЕИК {c.eik} · {c.city} · {c.paymentTermDays} дни · лимит {formatMoney(c.creditLimit, c.currency)}
+            <article key={c.id} className="surface overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4 sm:px-6">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 font-display text-sm font-bold text-accent ring-1 ring-indigo-100">
+                    {c.name.slice(0, 2).toUpperCase()}
                   </span>
-                </span>
-                <span className="flex w-full flex-wrap items-center pl-[3.75rem] sm:w-auto sm:pl-0 gap-2">
-                  <Badge tone="violet">{c.role}</Badge>
-                  <Badge>{count} факт.</Badge>
-                  {c.active ? <Badge tone="green">Активен</Badge> : <Badge tone="red">Неактивен</Badge>}
-                </span>
-              </Link>
-            </li>
+                  <div className="min-w-0">
+                    <h2 className="truncate font-display text-lg font-semibold text-neutral-900">{c.name}</h2>
+                    <p className="text-xs text-neutral-500">{deliveries} доставки · {items.length} артикула · плащане {c.paymentTermDays} дни</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-display text-xl font-bold text-neutral-900">{formatMoney(total)}</p>
+                  <p className="text-xs text-neutral-500">общо без ДДС</p>
+                </div>
+              </div>
+
+              {items.length === 0 ? (
+                <p className="px-6 py-6 text-sm text-neutral-500">Още няма доставки от тази фирма.</p>
+              ) : (
+                <ItemsTable items={items} />
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-5 py-3 sm:px-6">
+                <Badge tone="violet">{c.role}</Badge>
+                <Link href={`/sklad/dostavchici/${c.id}`} className="text-sm font-semibold text-accent hover:underline">
+                  Всички доставки →
+                </Link>
+              </div>
+            </article>
           );
         })}
-        {shown.length === 0 ? <li className="px-5 py-8 text-center text-sm text-neutral-500">Няма намерени контрагенти.</li> : null}
-      </ul>
+      </div>
     </div>
   );
 }

@@ -2,99 +2,88 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import ItemsTable from '@/components/warehouse/ItemsTable';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
-import { Badge, Field, FieldGrid, PageHeader, Section } from '@/components/warehouse/ui';
+import { Badge, PageHeader, Section } from '@/components/warehouse/ui';
+import { formatQty, suppliedItems } from '@/lib/warehouse/supplies';
 import { formatMoney, invoiceTotals } from '@/lib/warehouse/types';
 
-export default function SupplierDetailPage() {
+/** One supplier: everything it has delivered to our warehouses, and each delivery. */
+export default function SupplierDeliveriesPage() {
   const { id } = useParams<{ id: string }>();
-  const { counterparties, invoices } = useWarehouseStore();
+  const { counterparties, invoices, warehouses } = useWarehouseStore();
   const c = counterparties.find((x) => x.id === id);
   if (!c) {
     return (
       <div className="surface p-8 text-center text-sm text-neutral-500">
-        Контрагентът не е намерен. <Link href="/sklad/dostavchici" className="text-accent">Към списъка</Link>
+        Доставчикът не е намерен. <Link href="/sklad/dostavchici" className="text-accent">Към списъка</Link>
       </div>
     );
   }
-  const own = invoices.filter((i) => i.supplierId === c.id);
-  const site = c.website ? (c.website.startsWith('http') ? c.website : `https://${c.website}`) : '';
+  const items = suppliedItems(invoices, c.id);
+  const deliveries = invoices.filter((i) => i.supplierId === c.id).sort((a, b) => b.date.localeCompare(a.date));
+  const net = items.reduce((s, x) => s + x.netValue, 0);
+  const gross = deliveries.reduce((s, i) => s + invoiceTotals(i).gross, 0);
+  const unpaid = deliveries.filter((i) => i.status !== 'Платена').reduce((s, i) => s + invoiceTotals(i).gross, 0);
+  const whName = (wid: string) => warehouses.find((w) => w.id === wid)?.name ?? '—';
 
   return (
     <div className="space-y-5">
       <PageHeader
         back={{ href: '/sklad/dostavchici', label: 'Доставчици' }}
-        eyebrow={`ЕИК ${c.eik}`}
+        eyebrow={`Доставчик · ЕИК ${c.eik}`}
         title={c.name}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="violet">{c.role}</Badge>
-            <Badge>{c.personType}</Badge>
-            {c.active ? <Badge tone="green">Активен</Badge> : <Badge tone="red">Неактивен</Badge>}
-          </div>
+          <Link href={`/sklad/firmi/${c.id}`} className="rounded-full px-4 py-2 text-sm font-semibold text-neutral-900 ring-1 ring-white/10 hover:bg-white/5">
+            Фирмени данни
+          </Link>
         }
       />
 
-      <Section title="01 / Основни данни">
-        <FieldGrid>
-          <Field label="Тип контрагент">{c.personType}</Field>
-          <Field label="Вид взаимоотношение">{c.role}</Field>
-          <Field label="Наименование">{c.name}</Field>
-          <Field label="ЕИК / БУЛСТАТ">{c.eik}</Field>
-          <Field label="ДДС номер">{c.vatNumber}</Field>
-          <Field label="Представляващ">{c.representative}</Field>
-        </FieldGrid>
-      </Section>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.07] sm:grid-cols-4">
+        {[
+          ['Доставки', String(deliveries.length), 'text-[#a78bfa]'],
+          ['Без ДДС', formatMoney(net), 'text-neutral-900'],
+          ['С ДДС', formatMoney(gross), 'text-[#4ade80]'],
+          ['Неплатено', formatMoney(unpaid), 'text-[#fbbf24]'],
+        ].map(([label, value, color]) => (
+          <div key={label} className="min-w-0 bg-surface px-4 py-4 sm:px-5">
+            <p className={`font-display text-base font-bold break-words sm:text-xl ${color}`}>{value}</p>
+            <p className="mt-1 text-xs text-neutral-500">{label}</p>
+          </div>
+        ))}
+      </div>
 
-      <Section title="02 / Адрес и контакти">
-        <FieldGrid>
-          <Field label="Държава">{c.country}</Field>
-          <Field label="Град">{c.city}</Field>
-          <Field label="Адрес на регистрация">{c.address}</Field>
-          <Field label="Адрес за кореспонденция">{c.correspondenceAddress}</Field>
-          <Field label="Лице за контакт">{c.contactPerson}</Field>
-          <Field label="Телефон"><a href={`tel:${c.phone.replace(/\s/g, '')}`} className="hover:text-accent">{c.phone}</a></Field>
-          <Field label="Имейл"><a href={`mailto:${c.email}`} className="hover:text-accent">{c.email}</a></Field>
-          <Field label="Уебсайт">{site ? <a href={site} target="_blank" rel="noreferrer" className="hover:text-accent">{c.website}</a> : ''}</Field>
-        </FieldGrid>
-      </Section>
+      <section className="surface overflow-hidden">
+        <h2 className="eyebrow px-5 pt-5 pb-2 sm:px-6">01 / Какво ни доставя</h2>
+        {items.length ? <ItemsTable items={items} /> : <p className="px-6 pb-6 text-sm text-neutral-500">Още няма доставки.</p>}
+      </section>
 
-      <Section title="03 / Банкови данни">
-        <FieldGrid>
-          <Field label="Банка">{c.bank}</Field>
-          <Field label="BIC"><span className="font-mono">{c.bic}</span></Field>
-          <Field label="IBAN" wide><span className="font-mono">{c.iban}</span></Field>
-        </FieldGrid>
-      </Section>
-
-      <Section title="04 / Търговски условия">
-        <FieldGrid>
-          <Field label="Валута">{c.currency}</Field>
-          <Field label="Начин на плащане">{c.paymentMethod}</Field>
-          <Field label="Срок на плащане">{c.paymentTermDays} дни</Field>
-          <Field label="Ценова листа">{c.priceList}</Field>
-          <Field label="Отстъпка">{c.discountPercent}%</Field>
-          <Field label="Кредитен лимит">{formatMoney(c.creditLimit, c.currency)}</Field>
-          <Field label="Бележки" wide>{c.notes}</Field>
-        </FieldGrid>
-      </Section>
-
-      <Section title={`05 / Фактури (${own.length})`}>
-        {own.length === 0 ? (
-          <p className="text-sm text-neutral-500">Няма фактури от този контрагент.</p>
-        ) : (
-          <ul className="divide-y divide-white/[0.06]">
-            {own.map((i) => (
-              <li key={i.id}>
-                <Link href={`/sklad/fakturi/${i.id}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:text-accent">
-                  <span className="font-mono">№ {i.number}</span>
-                  <span className="text-neutral-500">{new Date(i.date).toLocaleDateString('bg-BG')}</span>
-                  <span className="font-semibold">{formatMoney(invoiceTotals(i).gross)}</span>
+      <Section title={`02 / Доставки (${deliveries.length})`}>
+        <ol className="space-y-3">
+          {deliveries.map((inv) => (
+            <li key={inv.id} className="rounded-xl bg-white/[0.02] p-4 ring-1 ring-white/[0.06]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/sklad/fakturi/${inv.id}`} className="font-medium text-neutral-900 hover:text-accent">
+                  {new Date(inv.date).toLocaleDateString('bg-BG')} · <span className="font-mono">фактура № {inv.number}</span>
                 </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                <span className="flex items-center gap-2">
+                  <Badge tone={inv.status === 'Платена' ? 'green' : inv.status === 'Чернова' ? 'amber' : 'violet'}>{inv.status}</Badge>
+                  <span className="font-semibold text-neutral-900">{formatMoney(invoiceTotals(inv).gross)}</span>
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">Склад: {whName(inv.warehouseId)}</p>
+              <ul className="mt-2 space-y-1 text-sm text-neutral-700">
+                {inv.lines.map((l, n) => (
+                  <li key={n} className="flex justify-between gap-3">
+                    <span>{l.description}</span>
+                    <span className="whitespace-nowrap text-neutral-500">{formatQty(l.quantity)} {l.unit} × {formatMoney(l.unitPrice)}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
       </Section>
     </div>
   );

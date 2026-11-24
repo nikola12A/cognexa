@@ -25,7 +25,7 @@ const EMPTY: Draft = {
   discountPercent: '0', creditLimit: '0', notes: '', active: true,
 };
 
-export default function NewCounterpartyPage() {
+export default function NewCompanyPage() {
   const router = useRouter();
   const { counterparties, addCounterparty } = useWarehouseStore();
   const [d, setD] = useState<Draft>(EMPTY);
@@ -37,7 +37,7 @@ export default function NewCounterpartyPage() {
     if (!d.name.trim()) e.push('Наименованието е задължително.');
     const eik = d.eik.replace(/\s/g, '');
     if (d.personType === 'Юридическо лице' && !/^(\d{9}|\d{13})$/.test(eik)) e.push('ЕИК/БУЛСТАТ трябва да е 9 или 13 цифри.');
-    if (eik && counterparties.some((c) => c.eik === eik)) e.push(`Контрагент с ЕИК ${eik} вече съществува.`);
+    if (eik && counterparties.some((c) => c.eik === eik)) e.push(`Фирма с ЕИК ${eik} вече съществува.`);
     if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) e.push('Имейлът не е валиден.');
     if (d.iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(d.iban.replace(/\s/g, '').toUpperCase())) e.push('IBAN не е във валиден формат.');
     for (const [k, label] of [['paymentTermDays', 'Срок на плащане'], ['discountPercent', 'Отстъпка'], ['creditLimit', 'Кредитен лимит']] as const) {
@@ -62,7 +62,7 @@ export default function NewCounterpartyPage() {
       discountPercent: Number(d.discountPercent),
       creditLimit: Number(d.creditLimit),
     });
-    router.push(`/sklad/dostavchici/${id}`);
+    router.push(`/sklad/firmi/${id}`);
   }
 
   const text = (k: keyof Draft, label: string, opts: { required?: boolean; type?: string; wide?: boolean; placeholder?: string; mono?: boolean } = {}) => (
@@ -89,7 +89,7 @@ export default function NewCounterpartyPage() {
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
-      <PageHeader back={{ href: '/sklad/dostavchici', label: 'Доставчици' }} eyebrow="Нов запис" title="Нов контрагент" />
+      <PageHeader back={{ href: '/sklad/firmi', label: 'Фирми' }} eyebrow="Нов запис" title="Нова фирма" />
 
       {errors.length ? (
         <ul role="alert" className="space-y-1 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
@@ -148,8 +148,8 @@ export default function NewCounterpartyPage() {
       </Section>
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-3 text-sm">Запази контрагента</button>
-        <button type="button" onClick={() => router.push('/sklad/dostavchici')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
+        <button type="submit" className="btn-primary px-6 py-3 text-sm">Запази фирмата</button>
+        <button type="button" onClick={() => router.push('/sklad/firmi')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>
   );
