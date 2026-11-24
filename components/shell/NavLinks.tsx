@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import type { Role } from '@/lib/auth/roles';
 
 /**
  * The header nav as a segmented pill control. A client component only because the
  * active-page highlight needs the current path; the links themselves are static.
  */
 type NavIcon = keyof typeof NAV_ICONS;
-type NavItem = { href: string; label: string; icon: NavIcon };
+type NavItem = { readonly href: string; readonly label: string; readonly icon: NavIcon };
 
 const ICON = 'h-4 w-4 shrink-0';
 
@@ -33,6 +35,12 @@ const NAV_ICONS = {
       <path d="M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.6a3.5 3.5 0 0 1 0 6.8" strokeLinecap="round" />
     </svg>
   ),
+  logout: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={ICON} aria-hidden="true">
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" strokeLinecap="round" />
+      <path d="M10 16l-4-4 4-4M6 12h10" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
   search: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={ICON} aria-hidden="true">
       <circle cx="11" cy="11" r="7" />
@@ -41,8 +49,20 @@ const NAV_ICONS = {
   ),
 };
 
-export default function NavLinks({ items }: { items: NavItem[] }) {
+export default function NavLinks({ items, role }: { items: readonly NavItem[]; role: Role }) {
   const pathname = usePathname();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      // A full navigation, so no client cache of an admin-only page survives.
+      window.location.href = '/login';
+    }
+  }
+
   return (
     <nav className="flex items-center gap-1">
       {items.map((item) => {
@@ -63,6 +83,21 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
           </Link>
         );
       })}
+      {role === 'guest' ? (
+        <span className="ml-1 hidden rounded-full bg-amber-50 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-widest text-amber-800 uppercase ring-1 ring-amber-800/30 sm:inline">
+          Гост
+        </span>
+      ) : null}
+      <button
+        type="button"
+        onClick={signOut}
+        disabled={signingOut}
+        aria-label="Изход"
+        title="Изход"
+        className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      >
+        {NAV_ICONS.logout}
+      </button>
     </nav>
   );
 }

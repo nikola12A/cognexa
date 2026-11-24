@@ -1,0 +1,91 @@
+/**
+ * Two-password access: an ADMIN password (`APP_PASSWORD`, the original gate) and an
+ * optional GUEST password (`GUEST_PASSWORD`).
+ *
+ * - admin: everything.
+ * - guest: ask questions and search — nothing that uploads, edits, deletes or
+ *   manages clients. Meant for demos and for handing a read-only login to someone.
+ *
+ * The session cookie holds a role-specific SHA-256 token derived from the
+ * password, so the cookie alone says which role it is, and changing either
+ * password signs out everyone holding that role. The admin token keeps the
+ * original `cognexa-v1:` derivation, so sessions issued before roles existed stay
+ * valid as admin sessions.
+ *
+ * Pure and runtime-agnostic (Web Crypto only): imported by the middleware, the
+ * login route, the header, and the tests. Never import `server-only` here.
+ */
+
+export type Role = 'admin' | 'guest';
+
+/**
+ * Request header carrying the caller's verified role from the middleware to server
+ * components. The middleware ALWAYS overwrites it, so a client cannot forge it.
+ */
+export const ROLE_HEADER = 'x-cognexa-role';
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/** The cookie value for a role. Admin keeps the pre-roles derivation. */
+export function roleToken(role: Role, password: string): Promise<string> {
+  return sha256Hex(role === 'admin' ? `cognexa-v1:${password}` : `cognexa-guest-v1:${password}`);
+}
+
+/** Length-independent, value-constant-time string compare. */
+export function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export type Passwords = { admin: string | undefined; guest: string | undefined };
+
+/**
+ * The guest password is honoured only when it is set AND differs from the admin
+ * password: if both were equal, one password would map to two roles.
+ */
+function guestEnabled(p: Passwords): p is { admin: string; guest: string } {
+  return Boolean(p.admin && p.guest && p.guest !== p.admin);
+}
+
+/** Which role a typed password grants, or null. Admin is checked first. */
+export async function roleForPassword(presented: string, p: Passwords): Promise<Role | null> {
+  if (!p.admin || !presented) return null;
+  const typedAdmin = await roleToken('admin', presented);
+  if (timingSafeEqual(typedAdmin, await roleToken('admin', p.admin))) return 'admin';
+  if (guestEnabled(p)) {
+    const typedGuest = await roleToken('guest', presented);
+    if (timingSafeEqual(typedGuest, await roleToken('guest', p.guest))) return 'guest';
+  }
+  return null;
+}
+
+/** Which role a session cookie carries, or null for no/invalid session. */
+export async function roleForCookie(cookie: string | undefined, p: Passwords): Promise<Role | null> {
+  if (!cookie || !p.admin) return null;
+  if (timingSafeEqual(cookie, await roleToken('admin', p.admin))) return 'admin';
+  if (guestEnabled(p) && timingSafeEqual(cookie, await roleToken('guest', p.guest))) return 'guest';
+  return null;
+}
+
+/**
+ * The guest allowlist. Everything not listed is admin-only — new routes are
+ * closed to guests by default, so forgetting to classify a route fails safe.
+ *
+ * Pages: the chat (landing) and the retrieval search.
+ * APIs: asking (chat), searching, and signing out.
+ */
+const GUEST_PAGES = new Set(['/', '/chat', '/search']);
+const GUEST_API = new Set(['POST /api/chat', 'POST /api/search', 'POST /api/auth/logout']);
+
+export function guestMayAccess(pathname: string, method: string): boolean {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (path.startsWith('/api/')) return GUEST_API.has(`${method.toUpperCase()} ${path}`);
+  return GUEST_PAGES.has(path);
+}

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { SESSION_COOKIE, sessionToken, timingSafeEqual } from '@/lib/auth/gate';
+import { SESSION_COOKIE } from '@/lib/auth/gate';
+import { roleForPassword, roleToken } from '@/lib/auth/roles';
 
 export const runtime = 'nodejs';
 
@@ -22,15 +23,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: WRONG_PASSWORD }, { status: 401 });
   }
 
-  const presented = await sessionToken(parsed.password);
-  const expected = await sessionToken(configured);
-
-  if (!timingSafeEqual(presented, expected)) {
+  // One password field for both roles: the password itself decides the role.
+  // Admin is checked first; the same wrong-password message either way, so the
+  // response never reveals whether a guest password exists.
+  const guest = process.env.GUEST_PASSWORD;
+  const role = await roleForPassword(parsed.password, { admin: configured, guest });
+  if (!role) {
     return NextResponse.json({ error: WRONG_PASSWORD }, { status: 401 });
   }
 
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, expected, {
+  const token = await roleToken(role, role === 'admin' ? configured : (guest as string));
+  const res = NextResponse.json({ ok: true, role });
+  res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',

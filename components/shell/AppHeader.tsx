@@ -5,6 +5,7 @@ import NavLinks from './NavLinks';
 // `server-only` code and this header is imported by the layout every client page
 // renders under. Every nav label is a `MESSAGES` key, never an inline string.
 import { MESSAGES } from '@/lib/rag/messages';
+import { currentRole } from '@/lib/auth/session';
 
 /**
  * The signed-in shell's header, extracted from app/(dashboard)/layout.tsx so the
@@ -15,9 +16,11 @@ import { MESSAGES } from '@/lib/rag/messages';
  * magic h-[calc(100dvh-Npx)]) requires keeping two navs in sync and breaks the
  * moment this header's padding changes.
  *
- * A server component; only the nav pills (NavLinks) hydrate, for the active state.
+ * A server component; only the nav pills (NavLinks) hydrate, for the active state
+ * and the sign-out button. The role comes from the middleware-verified header.
  */
-export default function AppHeader({ className }: { className?: string }) {
+export default async function AppHeader({ className }: { className?: string }) {
+  const role = await currentRole();
   // „Чат" is first because /chat is the landing screen (D-18). „Клиенти" (Phase 6,
   // D-02) sits beside „Документи" because those two are the management screens.
   // The header's height must stay fixed: /chat's dvh-sized layout depends on it.
@@ -29,11 +32,18 @@ export default function AppHeader({ className }: { className?: string }) {
         <Link href="/chat" aria-label="Cognexa — чат" className="rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
           <Logo />
         </Link>
+        {/* Guests see only what they can open; the middleware enforces the same
+            rule, so hiding links here is presentation, not protection. */}
         <NavLinks
+          role={role}
           items={[
             { href: '/chat', label: 'Чат', icon: 'chat' },
-            { href: '/documents', label: 'Документи', icon: 'documents' },
-            { href: '/clients', label: MESSAGES.clientsNavLink, icon: 'clients' },
+            ...(role === 'admin'
+              ? ([
+                  { href: '/documents', label: 'Документи', icon: 'documents' },
+                  { href: '/clients', label: MESSAGES.clientsNavLink, icon: 'clients' },
+                ] as const)
+              : []),
             { href: '/search', label: 'Търсене', icon: 'search' },
           ]}
         />
