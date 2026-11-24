@@ -49,7 +49,7 @@ export default function SourcesPanel({ citations, answerText }: SourcesPanelProp
   const cited = new Set(extractCitedOrdinals(answerText, citations.map((c) => c.ordinal)));
 
   return (
-    <details className="group mt-4 rounded-lg border border-neutral-200 bg-white">
+    <details className="group mt-4 rounded-lg border border-neutral-200 bg-surface">
       <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-neutral-700 [&::-webkit-details-marker]:hidden">
         <svg
           width="16"

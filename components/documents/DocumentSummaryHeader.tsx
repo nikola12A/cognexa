@@ -26,7 +26,7 @@ const DASH = '—';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 bg-white px-4 py-3">
+    <div className="flex flex-col gap-0.5 bg-surface px-4 py-3">
       <dt className="text-xs text-neutral-500">{label}</dt>
       <dd className="text-sm font-medium break-words">{children}</dd>
     </div>

@@ -90,7 +90,7 @@ export default function RefusalCard({ question }: { question: string }) {
 
       <Link
         href={`/search?q=${encodeURIComponent(question)}`}
-        className="mt-4 inline-block rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        className="mt-4 inline-block rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
         {MESSAGES.chatRefusalSearchLink}
       </Link>

@@ -82,13 +82,13 @@ export default async function DocumentChunksPage({ params }: { params: Promise<{
     // page, so /chat can be a full-height shell. The consequence, stated so nobody
     // "fixes" it later: this screen scrolls an inner container, not the document body.
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-6 py-8">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-8">
           <div>
             <Link href="/documents" className="text-xs text-neutral-500 hover:underline">
               ← Документи
             </Link>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-neutral-900 break-words">{doc.title}</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-neutral-900 break-words">{doc.title}</h1>
             <p className="mt-1 text-sm text-neutral-500 break-all">{doc.filename}</p>
           </div>
 

@@ -22,10 +22,10 @@ export default function AppHeader({ className }: { className?: string }) {
   // D-02) sits beside „Документи" because those two are the management screens.
   // The header's height must stay fixed: /chat's dvh-sized layout depends on it.
   return (
-    <header
-      className={`relative z-20 border-b border-neutral-900/5 bg-white/70 backdrop-blur-xl ${className ?? ''}`}
-    >
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className={`relative z-20 px-3 pt-3 sm:px-6 sm:pt-4 ${className ?? ''}`}>
+      {/* A floating glass pill rather than a full-width bar. Fixed height: /chat's
+          dvh-sized layout depends on the header never changing size. */}
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-white/10 bg-surface/70 py-2 pr-2 pl-4 shadow-[0_10px_40px_-12px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.06)] backdrop-blur-xl sm:pl-5">
         <Link href="/chat" aria-label="Cognexa — чат" className="rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
           <Logo />
         </Link>

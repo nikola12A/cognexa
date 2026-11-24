@@ -108,7 +108,7 @@ export default function Composer({
   }
 
   return (
-    <div className="shrink-0 border-t border-neutral-900/5 bg-white/50 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+    <div className="shrink-0 border-t border-neutral-900/5 bg-surface/50 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
       <div className="mx-auto w-full max-w-3xl px-4 pt-3 pb-4 sm:px-6">
         <div className="mb-2 flex items-center justify-between gap-4">
           {/* Left slot. Always rendered so `justify-between` keeps the filter on
@@ -206,7 +206,7 @@ export default function Composer({
             e.preventDefault();
             send();
           }}
-          className="w-full resize-none rounded-2xl border border-neutral-900/10 bg-white px-4 py-3.5 text-base text-neutral-900 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.25)] outline-none transition placeholder:text-neutral-400 focus-visible:border-accent focus-visible:shadow-[0_0_0_4px_rgb(99_102_241/0.15),0_8px_30px_-12px_rgb(15_23_42/0.25)] disabled:cursor-not-allowed disabled:bg-neutral-50"
+          className="w-full resize-none rounded-2xl border border-neutral-900/10 bg-surface px-4 py-3.5 text-base text-neutral-900 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.25)] outline-none transition placeholder:text-neutral-400 focus-visible:border-accent focus-visible:shadow-[0_0_0_4px_rgb(99_102_241/0.15),0_8px_30px_-12px_rgb(15_23_42/0.25)] disabled:cursor-not-allowed disabled:bg-neutral-50"
         />
 
         <div className="mt-2 flex items-center justify-end gap-4 sm:justify-between">

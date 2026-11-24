@@ -299,7 +299,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
         className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-all outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 ${
           dragging
             ? 'border-accent bg-indigo-50/80 shadow-[0_0_0_6px_rgb(99_102_241/0.08)]'
-            : 'border-indigo-200 bg-white/70 hover:border-indigo-300 hover:bg-indigo-50/40'
+            : 'border-indigo-200 bg-surface/70 hover:border-indigo-300 hover:bg-indigo-50/40'
         } ${busy ? 'cursor-wait opacity-70' : ''} ${
           dropDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
         }`}
@@ -338,7 +338,7 @@ export default function UploadDropzone({ onUploaded }: { onUploaded?: () => void
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
               <div
                 className={`h-full rounded-full transition-all duration-200 ${
-                  phase === 'done' ? 'bg-green-600' : 'bg-gradient-to-r from-indigo-500 to-violet-500'
+                  phase === 'done' ? 'bg-green-600' : 'bg-gradient-to-r from-[#7c5cff] to-[#a855f7]'
                 }`}
                 style={{ width: `${phase === 'hashing' ? 4 : percent}%` }}
               />

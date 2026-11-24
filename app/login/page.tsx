@@ -34,22 +34,45 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden p-6">
-      {/* Decorative brand glows behind the card. */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-gradient-to-br from-indigo-400/30 via-violet-400/20 to-fuchsia-300/20 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgb(15_23_42/0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgb(15_23_42/0.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+    <main className="relative flex min-h-screen items-center overflow-hidden px-5 py-10 sm:px-8">
+      <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 h-[40rem] w-[40rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7c5cff]/20 blur-[120px]" />
 
-      <div className="relative w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <Logo size="lg" />
-          <p className="mt-4 text-sm text-neutral-500">
-            AI асистент, който отговаря от вашите документи — с цитати.
+      <div className="relative mx-auto grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        {/* Pitch — what the product does, in one glance. */}
+        <section>
+          <Logo />
+          <p className="eyebrow mt-10 flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-green shadow-[0_0_12px_rgb(34_197_94/0.9)]" />
+            AI база знания за вашия бизнес
           </p>
-        </div>
+          <h1 className="mt-5 text-4xl leading-[1.08] font-bold text-neutral-900 sm:text-5xl">
+            Вашите документи,
+            <br />
+            отговори <span className="headline-mark">за секунди.</span>
+          </h1>
+          <p className="mt-6 max-w-md text-base text-neutral-600">
+            Качете договори, указания и вътрешни правила — Cognexa отговаря на въпроси от тях,
+            на български и английски, и винаги посочва източника.
+          </p>
+          <ul className="mt-8 hidden space-y-3 text-sm text-neutral-700 sm:block">
+            {[
+              ['01', 'Отговори само от вашите файлове — без измислици'],
+              ['02', 'Всеки отговор с цитат и страница от документа'],
+              ['03', 'Документи, подредени по клиенти'],
+            ].map(([n, t]) => (
+              <li key={n} className="flex items-center gap-3">
+                <span className="font-mono text-xs font-semibold text-accent">{n}</span>
+                <span className="h-px w-5 bg-neutral-300" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <div className="surface p-8">
-          <h1 className="text-lg font-semibold tracking-tight text-neutral-900">Добре дошли</h1>
-          <p className="mt-1 text-sm text-neutral-500">Въведете паролата за достъп.</p>
+        <div className="surface w-full p-7 sm:p-8 lg:justify-self-end lg:max-w-sm">
+          <p className="eyebrow">Вход</p>
+          <h2 className="mt-3 text-xl font-semibold text-neutral-900">Добре дошли</h2>
+          <p className="mt-1.5 text-sm text-neutral-500">Въведете паролата за достъп.</p>
 
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div className="space-y-1.5">
@@ -64,12 +87,12 @@ export default function LoginPage() {
                 autoFocus
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="field w-full px-3.5 py-2.5 text-base sm:text-sm"
+                className="field w-full px-4 py-3 text-base sm:text-sm"
               />
             </div>
 
             {error ? (
-              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
+              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">
                 {error}
               </p>
             ) : null}
@@ -77,14 +100,18 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={pending || password.length === 0}
-              className="btn-primary w-full px-3 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-primary inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
               {pending ? 'Проверка…' : 'Вход'}
+              {pending ? null : (
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                  <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </button>
           </form>
+          <p className="mt-6 text-center font-mono text-[11px] tracking-widest text-neutral-400 uppercase">BG · EN</p>
         </div>
-
-        <p className="mt-6 text-center text-xs text-neutral-400">Български · English</p>
       </div>
     </main>
   );

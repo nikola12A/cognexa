@@ -70,10 +70,11 @@ export default async function DocumentsPage({
     // page, so /chat can be a full-height shell. The consequence, stated so nobody
     // "fixes" it later: this screen scrolls an inner container, not the document body.
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-6 py-8">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-8">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Документи</h1>
+            <p className="eyebrow mb-3"><span className="text-accent">◆</span> 02 / Документи</p>
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">Документи</h1>
             <p className="mt-1 text-sm text-neutral-500">
               Качете документите на компанията. Файловете отиват директно към хранилището — без
               посредник.

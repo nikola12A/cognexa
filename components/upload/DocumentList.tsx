@@ -347,7 +347,7 @@ export default function DocumentList({
                 type="button"
                 onClick={() => void onRetry(doc)}
                 disabled={retryingId === doc.id}
-                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium shadow-sm text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-medium shadow-sm text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {retryingId === doc.id ? 'Стартиране…' : 'Опитай пак'}
               </button>
@@ -357,7 +357,7 @@ export default function DocumentList({
               type="button"
               onClick={() => void onDelete(doc)}
               disabled={deletingId === doc.id}
-              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium shadow-sm text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-medium shadow-sm text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deletingId === doc.id ? 'Изтриване…' : 'Изтрий'}
             </button>

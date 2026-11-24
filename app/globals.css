@@ -1,46 +1,110 @@
 @import "tailwindcss";
 
+/*
+ * Cognexa — dark theme.
+ *
+ * Direction: a near-black canvas with a violet glow, glass surfaces with hairline
+ * borders, a geometric display face for headings and a monospace face for small
+ * uppercase "01 /" eyebrow labels.
+ *
+ * The theme is applied by REMAPPING tokens rather than rewriting every component:
+ * the neutral scale is inverted (neutral-900 is now the brightest text, neutral-50
+ * the darkest fill), and the light tint shades that components use for pills and
+ * notices (red-50, green-100, indigo-50 …) become translucent tints that read on a
+ * dark background. `bg-white` is not used for surfaces; components use
+ * `bg-surface`, so `text-white` keeps meaning white.
+ */
 @theme {
-  /* Font — every entry has full Cyrillic coverage on its platform. No webfont at
-     all: the Next.js font loader and Google Fonts are both out, and Geist's
-     Cyrillic coverage is unverified. The system stack renders Bulgarian correctly
-     at zero network cost. (Worded to avoid the literal loader import specifier, so
-     the acceptance grep that forbids it stays mechanically true.) */
+  /* Fonts — self-hosted from npm (@fontsource-variable/*), imported in
+     app/layout.tsx. All three ship a Cyrillic subset, so Bulgarian renders in the
+     intended face rather than falling back. No runtime request to a third party. */
   --font-sans:
-    ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    "Manrope Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial,
+    "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-display: "Unbounded Variable", "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Line heights — Bulgarian prose reads badly at Tailwind's tighter defaults. */
-  --text-xs--line-height: 1.5;   /* 12px -> 18px */
-  --text-sm--line-height: 1.5;   /* 14px -> 21px */
-  --text-base--line-height: 1.5; /* 16px -> 24px */
-  --text-xl--line-height: 1.2;   /* 20px -> 24px */
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.55;
+  --text-xl--line-height: 1.2;
 
-  /* Brand: indigo -> violet. Pinned as exact hex, NOT used as blue-700 / red-600: Tailwind v4 ships an
-     OKLCH/P3-retuned default palette whose sRGB fallbacks are not the v3 hexes,
-     so `bg-blue-700` would not reliably produce #1D4ED8. Declaring them as tokens
-     also makes an unauthorised fourth brand colour trivially visible in review. */
-  --color-accent: #4f46e5;
-  --color-accent-strong: #4338ca;
-  --color-accent-soft: #eef2ff;
-  --color-brand-violet: #7c3aed;
-  --color-destructive: #dc2626;
+  /* Brand */
+  --color-accent: #7c5cff;
+  --color-accent-strong: #6a46ff;
+  --color-brand-violet: #a855f7;
+  --color-brand-green: #22c55e;
+  --color-destructive: #f87171;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.08);
-  --shadow-glow: 0 8px 24px -8px rgb(79 70 229 / 0.55);
+  /* Surfaces */
+  --color-canvas: #0a0a0f;
+  --color-surface: #121219;
+  --color-surface-2: #181821;
+
+  /* Inverted neutral scale: low numbers are dark fills, high numbers are light text. */
+  --color-neutral-50: #15151d;
+  --color-neutral-100: #1c1c26;
+  --color-neutral-200: #262632;
+  --color-neutral-300: #33333f;
+  --color-neutral-400: #5c5c6c;
+  --color-neutral-500: #8b8b9c;
+  --color-neutral-600: #a5a5b5;
+  --color-neutral-700: #c6c6d2;
+  --color-neutral-800: #dedee6;
+  --color-neutral-900: #f4f4f8;
+  --color-neutral-950: #ffffff;
+
+  /* Light tints -> translucent tints on dark. */
+  --color-indigo-50: rgb(124 92 255 / 0.12);
+  --color-indigo-100: rgb(124 92 255 / 0.22);
+  --color-indigo-200: rgb(124 92 255 / 0.35);
+  --color-indigo-300: rgb(124 92 255 / 0.55);
+  --color-violet-50: rgb(168 85 247 / 0.14);
+  --color-violet-300: rgb(168 85 247 / 0.6);
+  --color-violet-800: #d8b4fe;
+  --color-red-50: rgb(248 113 113 / 0.1);
+  --color-red-100: rgb(248 113 113 / 0.16);
+  --color-red-200: rgb(248 113 113 / 0.3);
+  --color-red-300: rgb(248 113 113 / 0.45);
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-green-100: rgb(34 197 94 / 0.14);
+  --color-green-200: rgb(34 197 94 / 0.3);
+  --color-green-600: #22c55e;
+  --color-green-700: #4ade80;
+  --color-blue-100: rgb(96 165 250 / 0.14);
+  --color-blue-200: rgb(96 165 250 / 0.3);
+  --color-blue-700: #93c5fd;
+  --color-sky-50: rgb(56 189 248 / 0.12);
+  --color-sky-800: #7dd3fc;
+  --color-amber-50: rgb(251 191 36 / 0.12);
+  --color-amber-800: #fcd34d;
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 10px 30px -10px rgb(124 92 255 / 0.75);
 }
 
-/* The app backdrop: a near-white canvas with two very soft brand glows at the top
-   edge. Fixed, so long pages scroll over it instead of dragging it along. */
 @layer base {
+  html {
+    color-scheme: dark;
+  }
   body {
-    background-color: #f7f8fb;
+    background-color: var(--color-canvas);
     background-image:
-      radial-gradient(60rem 28rem at 15% -8rem, rgb(99 102 241 / 0.10), transparent 70%),
-      radial-gradient(50rem 24rem at 90% -10rem, rgb(168 85 247 / 0.08), transparent 70%);
+      radial-gradient(60rem 30rem at 50% -12rem, rgb(124 92 255 / 0.22), transparent 70%),
+      radial-gradient(40rem 24rem at 100% 0%, rgb(168 85 247 / 0.08), transparent 70%),
+      linear-gradient(to right, rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+    background-size: auto, auto, 56px 56px, 56px 56px;
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
   input[type='range'],
   input[type='checkbox'],
@@ -48,29 +112,42 @@
     accent-color: var(--color-accent);
   }
   ::selection {
-    background: rgb(99 102 241 / 0.18);
+    background: rgb(124 92 255 / 0.35);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.08);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
 }
 
-/* Shared surfaces and controls. Utilities rather than components so they compose
-   with ordinary Tailwind classes at the call site. */
+/* Glass card with a hairline border. */
 @utility surface {
-  border-radius: 1rem;
-  background-color: rgb(255 255 255 / 0.9);
+  border-radius: 1.25rem;
+  background-color: rgb(18 18 25 / 0.78);
+  backdrop-filter: blur(16px);
   box-shadow: var(--shadow-card);
-  outline: 1px solid rgb(15 23 42 / 0.06);
+  outline: 1px solid rgb(255 255 255 / 0.07);
   outline-offset: -1px;
 }
 
+/* Pill-shaped primary action with a violet glow and a top sheen. */
 @utility btn-primary {
-  border-radius: 0.75rem;
-  background-image: linear-gradient(135deg, var(--color-accent), var(--color-brand-violet));
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  background-image: linear-gradient(135deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.02) 60%);
   color: white;
   font-weight: 600;
-  box-shadow: var(--shadow-glow);
+  box-shadow: var(--shadow-glow), inset 0 1px 0 rgb(255 255 255 / 0.25);
   transition: filter 150ms, box-shadow 150ms, transform 150ms;
   &:hover:not(:disabled) {
-    filter: brightness(1.08);
+    filter: brightness(1.1);
+    box-shadow: 0 12px 36px -8px rgb(124 92 255 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.25);
   }
   &:active:not(:disabled) {
     transform: translateY(1px);
@@ -81,20 +158,49 @@
 }
 
 @utility text-brand-gradient {
-  background-image: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #c026d3);
+  background-image: linear-gradient(120deg, #ffffff 10%, #c4b5fd 55%, #a78bfa);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* Highlighted word in a headline: a tilted green block behind the text. */
+@utility headline-mark {
+  display: inline-block;
+  padding: 0 0.3em 0.06em;
+  border-radius: 0.35em;
+  background: var(--color-brand-green);
+  color: #052e16;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 10px 30px -10px rgb(34 197 94 / 0.6);
+}
+
+/* Small uppercase monospace label above a heading, e.g. "◆ 01 / ДОКУМЕНТИ". */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-neutral-500);
+}
+
 @utility field {
   border-radius: 0.75rem;
-  border: 1px solid rgb(15 23 42 / 0.12);
-  background-color: white;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  background-color: rgb(255 255 255 / 0.03);
+  color: var(--color-neutral-900);
   outline: none;
-  transition: border-color 150ms, box-shadow 150ms;
+  transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
+  &:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 0.16);
+  }
   &:focus-visible {
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15);
+    background-color: rgb(124 92 255 / 0.06);
+    box-shadow: 0 0 0 4px rgb(124 92 255 / 0.18);
+  }
+  & option {
+    background-color: var(--color-surface-2);
   }
 }

@@ -66,7 +66,7 @@ export default function CitationChip({
   return (
     <div
       className={[
-        'w-full rounded-xl border bg-white px-4 py-3 transition-all',
+        'w-full rounded-xl border bg-surface px-4 py-3 transition-all',
         expanded ? '' : 'sm:max-w-md',
         active
           ? 'border-accent shadow-[0_0_0_4px_rgb(99_102_241/0.12)]'

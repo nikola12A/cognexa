@@ -36,10 +36,11 @@ export default async function SearchPage({
     // page, so /chat can be a full-height shell. The consequence, stated so nobody
     // "fixes" it later: this screen scrolls an inner container, not the document body.
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-6 py-8">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-6">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Търсене в базата знания</h1>
+            <p className="eyebrow mb-3"><span className="text-accent">◆</span> 04 / Търсене</p>
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">Търсене в базата знания</h1>
             <p className="mt-1 text-sm text-neutral-500">
               Само извличане — без AI отговор. Резултатите показват близостта на всяка част.
             </p>

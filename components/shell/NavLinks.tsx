@@ -44,7 +44,7 @@ const NAV_ICONS = {
 export default function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav className="flex items-center gap-1 rounded-full bg-neutral-900/[0.04] p-1 ring-1 ring-neutral-900/5">
+    <nav className="flex items-center gap-1">
       {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
@@ -52,10 +52,10 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? 'page' : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold sm:px-4 transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
               active
-                ? 'bg-white text-accent shadow-sm ring-1 ring-neutral-900/5'
-                : 'text-neutral-600 hover:bg-white/60 hover:text-neutral-900'
+                ? 'bg-accent text-white shadow-[0_8px_24px_-8px_rgb(124_92_255/0.9),inset_0_1px_0_rgb(255_255_255/0.25)]'
+                : 'text-neutral-600 hover:bg-white/5 hover:text-neutral-900'
             }`}
           >
             {NAV_ICONS[item.icon]}
