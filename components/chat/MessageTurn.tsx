@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { MESSAGES } from '@/lib/rag/messages';
+import { extractCitedOrdinals } from '@/lib/rag/citations';
 import RefusalCard from './RefusalCard';
 import AnswerBody from './AnswerBody';
 import CitationChip from './CitationChip';
@@ -183,10 +184,18 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
     );
   }
 
-  const citations = parts.find((p) => p.type === 'data-citations')?.data ?? [];
+  const allCitations = parts.find((p) => p.type === 'data-citations')?.data ?? [];
   // The warehouse pages the read-only tools consulted. Its own provenance surface: warehouse
   // facts carry no [n] marker, so these chips are where „откъде е това число" is answered.
   const warehouseSources = parts.find((p) => p.type === 'data-warehouse')?.data.sources ?? [];
+  // A warehouse answer that cites no document excerpt shows no document chips: the
+  // excerpts retrieval returned beside it were not used, and listing them under a stock
+  // figure reads as if the figure came from those files. Document answers are untouched —
+  // with no warehouse source, every retrieved excerpt is still listed (SourcesPanel rule 1).
+  const citations =
+    warehouseSources.length > 0 && extractCitedOrdinals(text, allCitations.map((c) => c.ordinal)).length === 0
+      ? []
+      : allCitations;
 
   // Case B — the generation died before a single token arrived. Replace the turn
   // outright; an empty card is never left on screen.
