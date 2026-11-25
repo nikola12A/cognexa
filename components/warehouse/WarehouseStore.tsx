@@ -1,158 +1,119 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  DEMO_ARTICLES,
-  DEMO_COMPANIES,
-  DEMO_COUNTERPARTIES,
-  DEMO_INVOICES,
-  DEMO_ISSUES,
-  DEMO_WAREHOUSES,
-} from '@/lib/warehouse/demo-data';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Article, Company, Counterparty, Invoice, StockIssue, Warehouse } from '@/lib/warehouse/types';
 
 /**
- * PROTOTYPE store. Holds the demo data in React state so the screens can be tried
- * end to end — adding a warehouse, a supplier or an invoice works — without
- * touching the database. Changes are kept in sessionStorage so a reload (phones do
- * that often) does not wipe a review in progress; closing the tab or „Нулирай"
- * restores the demo data. Replaced by real tables once the module is approved.
+ * Warehouse data, from the server (Supabase, via /api/sklad/*). Every screen reads
+ * the same shared state, so what one person records everyone else sees.
+ *
+ * Writes go to the API and then re-read the state, so the screen always shows what
+ * the database actually holds — no optimistic copy that could drift from it.
+ * Writes throw `Error(message)` with a message fit to show the user.
  */
-const SESSION_KEY = 'cognexa-sklad-demo-v3';
-
-type Snapshot = {
-  warehouses: Warehouse[];
-  counterparties: Counterparty[];
-  invoices: Invoice[];
-  articles: Article[];
-  issues: StockIssue[];
-};
-
-function readSnapshot(): Snapshot | null {
-  try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as Snapshot) : null;
-  } catch {
-    return null;
-  }
-}
-type Store = {
+type State = {
   companies: Company[];
   warehouses: Warehouse[];
   counterparties: Counterparty[];
   invoices: Invoice[];
   articles: Article[];
   issues: StockIssue[];
+};
+
+type Store = State & {
   articleById: (id: string) => Article | undefined;
-  addArticle: (a: Omit<Article, 'id'>) => string;
-  addIssues: (rows: Omit<StockIssue, 'id'>[]) => void;
-  addWarehouse: (w: Omit<Warehouse, 'id'>) => void;
-  addCounterparty: (c: Omit<Counterparty, 'id'>) => string;
-  addInvoice: (i: Omit<Invoice, 'id'>) => string;
-  resetDemo: () => void;
-  /** Read-only view: hides every editing control. Off unless the layout turns it on. */
+  addWarehouse: (w: Omit<Warehouse, 'id'>) => Promise<string>;
+  addCounterparty: (c: Omit<Counterparty, 'id'>) => Promise<string>;
+  addArticle: (a: Omit<Article, 'id'>) => Promise<string>;
+  addIssues: (rows: Omit<StockIssue, 'id'>[]) => Promise<void>;
+  /** Saves a receiving document (and its original file). `fileWarning` if only the file failed. */
+  addInvoice: (i: Omit<Invoice, 'id' | 'previewUrl'>, file?: File | null) => Promise<{ id: string; fileWarning?: string }>;
+  refresh: () => Promise<void>;
+  /** Read-only view: hides every editing control (guests). */
   readOnly: boolean;
 };
 
 const Ctx = createContext<Store | null>(null);
 
-let seq = 100;
-const nextId = (prefix: string) => `${prefix}-${++seq}`;
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { cache: 'no-store', ...init });
+  } catch {
+    throw new Error('Няма връзка със сървъра. Опитайте отново.');
+  }
+  const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!res.ok) throw new Error(data?.error ?? 'Неуспешна заявка. Опитайте отново.');
+  return data as T;
+}
+
+const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 export function WarehouseStoreProvider({ children, readOnly = false }: { children: ReactNode; readOnly?: boolean }) {
-  const [warehouses, setWarehouses] = useState(DEMO_WAREHOUSES);
-  const [counterparties, setCounterparties] = useState(DEMO_COUNTERPARTIES);
-  const [invoices, setInvoices] = useState(DEMO_INVOICES);
-  const [articles, setArticles] = useState(DEMO_ARTICLES);
-  const [issues, setIssues] = useState(DEMO_ISSUES);
+  const [state, setState] = useState<State | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Restore after mount (not in the initial state) so server and client render the
-  // same markup. Persist only after a user change (`dirty`), so the defaults can
-  // never overwrite a saved session while the restore is still being applied.
-  const dirty = useRef(false);
-  useEffect(() => {
-    const snap = readSnapshot();
-    if (snap) {
-      setWarehouses(snap.warehouses);
-      setCounterparties(snap.counterparties);
-      setInvoices(snap.invoices);
-      setArticles(snap.articles);
-      setIssues(snap.issues);
-    }
-  }, []);
-  useEffect(() => {
-    if (!dirty.current) return;
+  const refresh = useCallback(async () => {
     try {
-      // Object URLs of uploaded photos do not survive a reload; drop them.
-      const snap: Snapshot = { warehouses, counterparties, invoices: invoices.map(({ previewUrl: _p, ...i }) => i), articles, issues };
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(snap));
-    } catch {
-      /* storage full or blocked: the prototype still works in memory */
+      setState(await call<State>('/api/sklad/state'));
+      setLoadError(null);
+    } catch (e) {
+      setLoadError((e as Error).message);
     }
-  }, [warehouses, counterparties, invoices, articles, issues]);
-
-  const resetDemo = useCallback(() => {
-    dirty.current = false;
-    try {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      /* ignore */
-    }
-    setWarehouses(DEMO_WAREHOUSES);
-    setCounterparties(DEMO_COUNTERPARTIES);
-    setInvoices(DEMO_INVOICES);
-    setArticles(DEMO_ARTICLES);
-    setIssues(DEMO_ISSUES);
   }, []);
 
-  const articleById = useCallback((id: string) => articles.find((a) => a.id === id), [articles]);
-  const addArticle = useCallback((a: Omit<Article, 'id'>) => {
-    dirty.current = true;
-    const id = nextId('art');
-    setArticles((prev) => [...prev, { ...a, id }]);
-    return id;
-  }, []);
-  const addIssues = useCallback((rows: Omit<StockIssue, 'id'>[]) => {
-    dirty.current = true;
-    setIssues((prev) => [...prev, ...rows.map((r) => ({ ...r, id: nextId('iss') }))]);
-  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
-  const addWarehouse = useCallback((w: Omit<Warehouse, 'id'>) => {
-    dirty.current = true;
-    setWarehouses((prev) => [...prev, { ...w, id: nextId('wh') }]);
-  }, []);
-  const addCounterparty = useCallback((c: Omit<Counterparty, 'id'>) => {
-    dirty.current = true;
-    const id = nextId('cp');
-    setCounterparties((prev) => [...prev, { ...c, id }]);
-    return id;
-  }, []);
-  const addInvoice = useCallback((i: Omit<Invoice, 'id'>) => {
-    dirty.current = true;
-    const id = nextId('inv');
-    setInvoices((prev) => [{ ...i, id }, ...prev]);
-    return id;
-  }, []);
-
-  const value = useMemo(
-    () => ({
-      companies: DEMO_COMPANIES,
-      warehouses,
-      counterparties,
-      invoices,
-      articles,
-      issues,
-      articleById,
-      addArticle,
-      addIssues,
-      addWarehouse,
-      addCounterparty,
-      addInvoice,
-      resetDemo,
-      readOnly,
-    }),
-    [warehouses, counterparties, invoices, articles, issues, articleById, addArticle, addIssues, addWarehouse, addCounterparty, addInvoice, resetDemo, readOnly],
+  const write = useCallback(
+    async <T,>(url: string, init: RequestInit): Promise<T> => {
+      const out = await call<T>(url, init);
+      await refresh();
+      return out;
+    },
+    [refresh],
   );
+
+  const value = useMemo<Store | null>(() => {
+    if (!state) return null;
+    return {
+      ...state,
+      readOnly,
+      refresh,
+      articleById: (id: string) => state.articles.find((a) => a.id === id),
+      addWarehouse: async (w) => (await write<{ id: string }>('/api/sklad/warehouses', json(w))).id,
+      addCounterparty: async (c) => (await write<{ id: string }>('/api/sklad/counterparties', json(c))).id,
+      addArticle: async (a) => (await write<{ id: string }>('/api/sklad/articles', json(a))).id,
+      addIssues: async (rows) => {
+        await write('/api/sklad/issues', json({ rows }));
+      },
+      addInvoice: async (i, file) => {
+        const form = new FormData();
+        const { fileName: _ignored, ...data } = i;
+        form.append('data', JSON.stringify({ ...data, docType: i.docType ?? 'Фактура' }));
+        if (file) form.append('file', file);
+        return write<{ id: string; fileWarning?: string }>('/api/sklad/receipts', { method: 'POST', body: form });
+      },
+    };
+  }, [state, readOnly, refresh, write]);
+
+  if (!value) {
+    return (
+      <div className="surface p-8 text-center text-sm text-neutral-500" aria-live="polite">
+        {loadError ? (
+          <>
+            <p className="text-red-700">{loadError}</p>
+            <button type="button" onClick={() => void refresh()} className="mt-3 font-semibold text-accent hover:underline">
+              Опитай пак
+            </button>
+          </>
+        ) : (
+          'Зареждане на склада…'
+        )}
+      </div>
+    );
+  }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

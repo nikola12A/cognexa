@@ -96,9 +96,16 @@ function guestMayViewSklad(path: string): boolean {
   return !path.split('/').some((seg) => SKLAD_EDIT_SEGMENTS.has(seg));
 }
 
+/** Read-only warehouse API for guests: the state, and receipt originals. GET only. */
+const SKLAD_RECEIPT_FILE = /^\/api\/sklad\/receipts\/[0-9a-f-]{36}\/file$/i;
+function guestMayReadSkladApi(path: string, method: string): boolean {
+  if (method.toUpperCase() !== 'GET') return false;
+  return path === '/api/sklad/state' || SKLAD_RECEIPT_FILE.test(path);
+}
+
 export function guestMayAccess(pathname: string, method: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  if (path.startsWith('/api/')) return GUEST_API.has(`${method.toUpperCase()} ${path}`);
+  if (path.startsWith('/api/')) return GUEST_API.has(`${method.toUpperCase()} ${path}`) || guestMayReadSkladApi(path, method);
   if (method.toUpperCase() !== 'GET' && method.toUpperCase() !== 'HEAD') return GUEST_PAGES.has(path);
   return GUEST_PAGES.has(path) || guestMayViewSklad(path);
 }

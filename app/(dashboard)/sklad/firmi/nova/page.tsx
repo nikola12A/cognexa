@@ -30,6 +30,7 @@ export default function NewCompanyPage() {
   const { counterparties, addCounterparty } = useWarehouseStore();
   const [d, setD] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const set = <K extends keyof Draft>(k: K) => (v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
 
   function validate(): string[] {
@@ -48,21 +49,29 @@ export default function NewCompanyPage() {
     return e;
   }
 
-  function submit(ev: FormEvent) {
+  async function submit(ev: FormEvent) {
     ev.preventDefault();
+    if (busy) return;
     const e = validate();
     setErrors(e);
     if (e.length) return window.scrollTo({ top: 0, behavior: 'smooth' });
-    const id = addCounterparty({
-      ...d,
-      name: d.name.trim(),
-      eik: d.eik.replace(/\s/g, ''),
-      iban: d.iban.toUpperCase(),
-      paymentTermDays: Number(d.paymentTermDays),
-      discountPercent: Number(d.discountPercent),
-      creditLimit: Number(d.creditLimit),
-    });
-    router.push(`/sklad/firmi/${id}`);
+    setBusy(true);
+    try {
+      const id = await addCounterparty({
+        ...d,
+        name: d.name.trim(),
+        eik: d.eik.replace(/\s/g, ''),
+        iban: d.iban.replace(/\s/g, '').toUpperCase(),
+        paymentTermDays: Number(d.paymentTermDays),
+        discountPercent: Number(d.discountPercent),
+        creditLimit: Number(d.creditLimit),
+      });
+      router.push(`/sklad/firmi/${id}`);
+    } catch (err) {
+      setErrors([(err as Error).message]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setBusy(false);
+    }
   }
 
   const text = (k: keyof Draft, label: string, opts: { required?: boolean; type?: string; wide?: boolean; placeholder?: string; mono?: boolean } = {}) => (
@@ -148,7 +157,7 @@ export default function NewCompanyPage() {
       </Section>
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-3 text-sm">Запази фирмата</button>
+        <button type="submit" disabled={busy} className="btn-primary px-6 py-3 text-sm disabled:opacity-50">{busy ? 'Записване…' : 'Запази фирмата'}</button>
         <button type="button" onClick={() => router.push('/sklad/firmi')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>

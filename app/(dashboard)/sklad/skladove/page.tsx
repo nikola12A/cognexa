@@ -35,8 +35,8 @@ export default function WarehousesPage() {
           companies={companies}
           existingCodes={warehouses.map((w) => w.code)}
           onCancel={() => setCreating(false)}
-          onSave={(w) => {
-            addWarehouse(w);
+          onSave={async (w) => {
+            await addWarehouse(w);
             setCreating(false);
           }}
         />
@@ -101,7 +101,7 @@ function NewWarehouseForm({
   onSave: (w: {
     code: string; name: string; kind: WarehouseKind; companyId: string; address: string;
     responsiblePerson: string; phone: string; active: boolean; operations: WarehouseOperation[];
-  }) => void;
+  }) => Promise<void>;
   onCancel: () => void;
 }) {
   const [code, setCode] = useState(`СК-${String(existingCodes.length + 1).padStart(3, '0')}`);
@@ -114,13 +114,23 @@ function NewWarehouseForm({
   const [active, setActive] = useState(true);
   const [ops, setOps] = useState<WarehouseOperation[]>(['Приемане', 'Изписване']);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const c = code.trim();
     if (!c || !name.trim()) return setError('Кодът и наименованието са задължителни.');
     if (existingCodes.some((x) => x.toLowerCase() === c.toLowerCase())) return setError(`Код „${c}" вече съществува — кодът трябва да е уникален.`);
-    onSave({ code: c, name: name.trim(), kind, companyId, address: address.trim(), responsiblePerson: person.trim(), phone: phone.trim(), active, operations: ops });
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave({ code: c, name: name.trim(), kind, companyId, address: address.trim(), responsiblePerson: person.trim(), phone: phone.trim(), active, operations: ops });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -173,7 +183,7 @@ function NewWarehouseForm({
       {error ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p> : null}
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-2.5 text-sm">Запази склада</button>
+        <button type="submit" disabled={busy} className="btn-primary px-6 py-2.5 text-sm disabled:opacity-50">{busy ? 'Записване…' : 'Запази склада'}</button>
         <button type="button" onClick={onCancel} className="rounded-full px-5 py-2.5 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>

@@ -221,9 +221,498 @@ export type Database = {
         }
         Relationships: []
       }
+      wh_articles: {
+        Row: {
+          active: boolean
+          barcode: string
+          category: string
+          code: string
+          created_at: string
+          id: string
+          min_stock: number
+          name: string
+          storage: string
+          tenant_id: string
+          unit: string
+          updated_at: string
+          vat_rate: number
+        }
+        Insert: {
+          active?: boolean
+          barcode?: string
+          category?: string
+          code: string
+          created_at?: string
+          id?: string
+          min_stock?: number
+          name: string
+          storage?: string
+          tenant_id: string
+          unit?: string
+          updated_at?: string
+          vat_rate?: number
+        }
+        Update: {
+          active?: boolean
+          barcode?: string
+          category?: string
+          code?: string
+          created_at?: string
+          id?: string
+          min_stock?: number
+          name?: string
+          storage?: string
+          tenant_id?: string
+          unit?: string
+          updated_at?: string
+          vat_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_articles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_companies: {
+        Row: {
+          address: string
+          city: string
+          created_at: string
+          eik: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          representative: string
+          tenant_id: string
+          updated_at: string
+          vat_number: string
+        }
+        Insert: {
+          address?: string
+          city?: string
+          created_at?: string
+          eik?: string
+          email?: string
+          id?: string
+          name: string
+          phone?: string
+          representative?: string
+          tenant_id: string
+          updated_at?: string
+          vat_number?: string
+        }
+        Update: {
+          address?: string
+          city?: string
+          created_at?: string
+          eik?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          representative?: string
+          tenant_id?: string
+          updated_at?: string
+          vat_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_companies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_counterparties: {
+        Row: {
+          active: boolean
+          address: string
+          bank: string
+          bic: string
+          city: string
+          contact_person: string
+          correspondence_address: string
+          country: string
+          created_at: string
+          credit_limit: number
+          currency: string
+          discount_percent: number
+          eik: string
+          email: string
+          iban: string
+          id: string
+          name: string
+          notes: string
+          payment_method: string
+          payment_term_days: number
+          person_type: string
+          phone: string
+          price_list: string
+          representative: string
+          role: string
+          tenant_id: string
+          updated_at: string
+          vat_number: string
+          website: string
+        }
+        Insert: {
+          active?: boolean
+          address?: string
+          bank?: string
+          bic?: string
+          city?: string
+          contact_person?: string
+          correspondence_address?: string
+          country?: string
+          created_at?: string
+          credit_limit?: number
+          currency?: string
+          discount_percent?: number
+          eik?: string
+          email?: string
+          iban?: string
+          id?: string
+          name: string
+          notes?: string
+          payment_method?: string
+          payment_term_days?: number
+          person_type?: string
+          phone?: string
+          price_list?: string
+          representative?: string
+          role?: string
+          tenant_id: string
+          updated_at?: string
+          vat_number?: string
+          website?: string
+        }
+        Update: {
+          active?: boolean
+          address?: string
+          bank?: string
+          bic?: string
+          city?: string
+          contact_person?: string
+          correspondence_address?: string
+          country?: string
+          created_at?: string
+          credit_limit?: number
+          currency?: string
+          discount_percent?: number
+          eik?: string
+          email?: string
+          iban?: string
+          id?: string
+          name?: string
+          notes?: string
+          payment_method?: string
+          payment_term_days?: number
+          person_type?: string
+          phone?: string
+          price_list?: string
+          representative?: string
+          role?: string
+          tenant_id?: string
+          updated_at?: string
+          vat_number?: string
+          website?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_counterparties_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_receipt_lines: {
+        Row: {
+          article_id: string
+          batch: string
+          expiry_date: string | null
+          id: string
+          line_no: number
+          quantity: number
+          receipt_id: string
+          tenant_id: string
+          unit_price: number
+        }
+        Insert: {
+          article_id: string
+          batch?: string
+          expiry_date?: string | null
+          id?: string
+          line_no: number
+          quantity: number
+          receipt_id: string
+          tenant_id: string
+          unit_price: number
+        }
+        Update: {
+          article_id?: string
+          batch?: string
+          expiry_date?: string | null
+          id?: string
+          line_no?: number
+          quantity?: number
+          receipt_id?: string
+          tenant_id?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_receipt_lines_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "wh_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_receipt_lines_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "wh_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_receipt_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_receipts: {
+        Row: {
+          created_at: string
+          doc_date: string
+          doc_type: string
+          due_date: string | null
+          file_name: string | null
+          file_path: string | null
+          id: string
+          notes: string
+          number: string
+          source: string
+          status: string
+          supplier_id: string
+          tenant_id: string
+          updated_at: string
+          vat_rate: number
+          warehouse_id: string
+        }
+        Insert: {
+          created_at?: string
+          doc_date: string
+          doc_type?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          notes?: string
+          number: string
+          source?: string
+          status?: string
+          supplier_id: string
+          tenant_id: string
+          updated_at?: string
+          vat_rate?: number
+          warehouse_id: string
+        }
+        Update: {
+          created_at?: string
+          doc_date?: string
+          doc_type?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          notes?: string
+          number?: string
+          source?: string
+          status?: string
+          supplier_id?: string
+          tenant_id?: string
+          updated_at?: string
+          vat_rate?: number
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_receipts_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "wh_counterparties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_receipts_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "wh_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_stock_issues: {
+        Row: {
+          article_id: string
+          batch: string
+          created_at: string
+          id: string
+          issue_date: string
+          note: string
+          quantity: number
+          reason: string
+          tenant_id: string
+          warehouse_id: string
+        }
+        Insert: {
+          article_id: string
+          batch?: string
+          created_at?: string
+          id?: string
+          issue_date: string
+          note?: string
+          quantity: number
+          reason: string
+          tenant_id: string
+          warehouse_id: string
+        }
+        Update: {
+          article_id?: string
+          batch?: string
+          created_at?: string
+          id?: string
+          issue_date?: string
+          note?: string
+          quantity?: number
+          reason?: string
+          tenant_id?: string
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_stock_issues_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "wh_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_stock_issues_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_stock_issues_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "wh_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_warehouses: {
+        Row: {
+          active: boolean
+          address: string
+          code: string
+          company_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          operations: string[]
+          phone: string
+          responsible_person: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          address?: string
+          code: string
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          operations?: string[]
+          phone?: string
+          responsible_person?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          address?: string
+          code?: string
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          operations?: string[]
+          phone?: string
+          responsible_person?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_warehouses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "wh_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_warehouses_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      wh_stock_batches: {
+        Row: {
+          article_id: string | null
+          available: number | null
+          batch: string | null
+          expiry_date: string | null
+          issued: number | null
+          received: number | null
+          received_date: string | null
+          supplier_id: string | null
+          tenant_id: string | null
+          unit_price: number | null
+          warehouse_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       search_chunks_scoped: {
@@ -254,6 +743,10 @@ export type Database = {
         }[]
       }
       shared_client_id: { Args: { p_tenant_id: string }; Returns: string }
+      wh_create_receipt: {
+        Args: { p_lines: Json; p_receipt: Json; p_tenant_id: string }
+        Returns: string
+      }
     }
     Enums: {
       document_status: "uploaded" | "processing" | "ready" | "failed"
@@ -299,7 +792,8 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -323,7 +817,8 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -347,7 +842,8 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }

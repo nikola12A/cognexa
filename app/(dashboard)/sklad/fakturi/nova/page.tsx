@@ -67,8 +67,7 @@ export default function NewInvoicePage() {
     setDueDate(addDays(date, term));
   }, [supplierId, date, dueTouched, counterparties]);
 
-  // The preview's object URL is revoked when it is replaced or the page is left
-  // without saving. On save, ownership moves to the stored invoice, so it is kept.
+  // The preview's object URL is revoked when it is replaced or the page is left.
   const ownedUrl = useRef<string | null>(null);
   useEffect(() => () => { if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current); }, []);
 
@@ -136,9 +135,14 @@ export default function NewInvoicePage() {
     setRead({ status: 'done', warnings: doc.warnings, gross: doc.totals.gross });
   }
 
-  function createSupplierFromDocument() {
-    if (!newSupplier) return;
-    const id = addCounterparty({
+  /** Disables the inline „create" buttons while one is being written. */
+  const [creating, setCreating] = useState(false);
+
+  async function createSupplierFromDocument() {
+    if (!newSupplier || creating) return;
+    setCreating(true);
+    try {
+    const id = await addCounterparty({
       personType: 'Юридическо лице', role: 'Доставчик', name: newSupplier.name ?? 'Нов доставчик',
       eik: newSupplier.eik ?? '', vatNumber: newSupplier.vatNumber ?? '', country: 'България',
       city: newSupplier.city ?? '', address: newSupplier.address ?? '', correspondenceAddress: '',
@@ -149,10 +153,17 @@ export default function NewInvoicePage() {
     });
     setSupplierId(id);
     setNewSupplier(null);
+    } catch (err) {
+      setErrors([(err as Error).message]);
+    } finally {
+      setCreating(false);
+    }
   }
 
   /** Create catalogue articles for the given lines, with unique НОВ-### codes. */
-  function createArticlesForLines(indexes: number[]) {
+  async function createArticlesForLines(indexes: number[]) {
+    if (creating) return;
+    setCreating(true);
     const taken = new Set(articles.map((a) => a.code));
     const usedBarcodes = new Set(articles.map((a) => a.barcode).filter(Boolean));
     let k = articles.length + 1;
@@ -163,22 +174,30 @@ export default function NewInvoicePage() {
       while (taken.has(`НОВ-${String(k).padStart(3, '0')}`)) k++;
       const code = `НОВ-${String(k).padStart(3, '0')}`;
       taken.add(code);
-      const barcode = ai.barcode && !usedBarcodes.has(ai.barcode) ? ai.barcode : '';
+      // Only a well-formed EAN (8 or 13 digits) that no other article has; otherwise none.
+      const barcode = /^(\d{8}|\d{13})$/.test(ai.barcode) && !usedBarcodes.has(ai.barcode) ? ai.barcode : '';
       if (barcode) usedBarcodes.add(barcode);
-      created.set(n, addArticle({
-        code, barcode, name: ai.name, category: 'Други храни', unit: ai.unit, vatRate: Number(vatRate) || 20,
-        minStock: 0, storage: 'Сухо, стайна температура', active: true,
-      }));
+      try {
+        // One at a time: each write refreshes the shared state.
+        created.set(n, await addArticle({
+          code, barcode, name: ai.name.slice(0, 200), category: 'Други храни', unit: ai.unit,
+          vatRate: vatRate === '' ? 20 : Number(vatRate), minStock: 0, storage: 'Сухо, стайна температура', active: true,
+        }));
+      } catch (err) {
+        setErrors([`„${ai.name}": ${(err as Error).message}`]);
+        break;
+      }
     }
     setLines((p) => p.map((x, j) => (created.has(j) ? { ...x, articleId: created.get(j)! } : x)));
+    setCreating(false);
   }
 
   function createArticleForLine(n: number) {
-    createArticlesForLines([n]);
+    void createArticlesForLines([n]);
   }
 
   function createAllMissingArticles() {
-    createArticlesForLines(lines.map((_, n) => n));
+    void createArticlesForLines(lines.map((_, n) => n));
   }
 
   function choose(source: InvoiceSource) {
@@ -196,8 +215,11 @@ export default function NewInvoicePage() {
   }));
   const totals = invoiceTotals({ lines: parsedLines.filter((l) => Number.isFinite(l.quantity * l.unitPrice)), vatRate: Number(vatRate) || 0 });
 
-  function submit(e: FormEvent) {
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const errs: string[] = [];
     if (!number.trim()) errs.push('Въведете номер на фактурата.');
     if (!supplierId) errs.push('Изберете доставчик.');
@@ -210,13 +232,30 @@ export default function NewInvoicePage() {
     });
     setErrors(errs);
     if (errs.length) return;
-    const id = addInvoice({
-      number: number.trim(), date, dueDate, supplierId, warehouseId,
-      vatRate: Number(vatRate) || 0, lines: parsedLines, source: mode ?? 'Ръчно въвеждане',
-      fileName: file?.name, previewUrl: preview ?? undefined, status: 'Чернова', notes: notes.trim(),
-    });
-    ownedUrl.current = null; // ownership of the object URL moves to the stored invoice
-    router.push(`/sklad/fakturi/${id}`);
+    setSaving(true);
+    try {
+      // The original is archived: photos as the shrunk JPEG (sharp enough to read,
+      // under the 4.5 MB request limit), PDFs as they are if they fit.
+      let upload: File | null = file ? await shrinkImage(file) : null;
+      let skipped = false;
+      if (upload && upload.size > 4 * 1024 * 1024) {
+        upload = null;
+        skipped = true;
+      }
+      const { id, fileWarning } = await addInvoice(
+        {
+          number: number.trim(), date, dueDate, supplierId, warehouseId, vatRate: Number(vatRate) || 0,
+          lines: parsedLines, source: mode ?? 'Ръчно въвеждане', status: 'Чернова', notes: notes.trim(), docType: 'Фактура',
+        },
+        upload,
+      );
+      const warning = fileWarning ?? (skipped ? 'Фактурата е записана, но файлът е над 4 MB и не е запазен.' : null);
+      if (warning) window.alert(warning);
+      router.push(`/sklad/fakturi/${id}`);
+    } catch (err) {
+      setErrors([(err as Error).message]);
+      setSaving(false);
+    }
   }
 
   return (
@@ -288,7 +327,7 @@ export default function NewInvoicePage() {
                 Доставчикът от документа не е в списъка: <strong>{newSupplier.name ?? '—'}</strong>
                 {newSupplier.eik ? <> · ЕИК <span className="font-mono">{newSupplier.eik}</span></> : null}
               </p>
-              <button type="button" onClick={createSupplierFromDocument} className="rounded-full bg-amber-800/20 px-4 py-1.5 font-semibold hover:bg-amber-800/30">
+              <button type="button" onClick={() => void createSupplierFromDocument()} disabled={creating} className="disabled:opacity-50 rounded-full bg-amber-800/20 px-4 py-1.5 font-semibold hover:bg-amber-800/30">
                 Добави като нова фирма
               </button>
             </div>
@@ -360,7 +399,7 @@ export default function NewInvoicePage() {
                         {l.articleId ? (
                           <span className="text-green-700">✓ {l.ai.matchedBy === 'barcode' ? 'по баркод' : l.ai.matchedBy === 'name' ? 'по име — проверете' : 'избран'}</span>
                         ) : (
-                          <button type="button" onClick={() => createArticleForLine(n)} className="rounded-full px-3 py-1 font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">
+                          <button type="button" onClick={() => createArticleForLine(n)} disabled={creating} className="disabled:opacity-50 rounded-full px-3 py-1 font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">
                             + Създай като нов артикул
                           </button>
                         )}
@@ -397,7 +436,7 @@ export default function NewInvoicePage() {
           </Section>
 
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={read.status === 'reading'} className="btn-primary px-6 py-3 text-sm disabled:opacity-50">Запази и заскладай</button>
+            <button type="submit" disabled={read.status === 'reading' || saving || creating} className="btn-primary px-6 py-3 text-sm disabled:opacity-50">{saving ? 'Записване…' : 'Запази и заскладай'}</button>
             <button type="button" onClick={() => router.push('/sklad/fakturi')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
           </div>
         </form>

@@ -49,8 +49,11 @@ export default function IssuePage() {
   const qty = Number(quantity);
   const plan = qty > 0 ? allocateFefo(batches, qty, { includeExpired }) : null;
 
-  function submit(e: FormEvent) {
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError(null);
     if (!warehouseId) return setError('Няма склад, в който е разрешено изписване.');
     if (!article) return setError('Изберете артикул.');
@@ -59,8 +62,14 @@ export default function IssuePage() {
     const rows = plan.allocations.map((a) => ({ date, warehouseId, articleId, batch: a.batch, quantity: a.quantity, reason, note: note.trim() }));
     // The shortfall goes to the unbatched pool, which may go negative.
     if (plan.shortfall > 0) rows.push({ date, warehouseId, articleId, batch: '', quantity: plan.shortfall, reason, note: note.trim() || 'Изписано над наличността' });
-    addIssues(rows);
-    router.push(`/sklad/nalichnosti#${articleId}`);
+    setBusy(true);
+    try {
+      await addIssues(rows);
+      router.push(`/sklad/nalichnosti#${articleId}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
   }
 
   return (
@@ -152,7 +161,7 @@ export default function IssuePage() {
       {error ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p> : null}
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-3 text-sm">{plan && plan.shortfall > 0 ? 'Изпиши въпреки това' : 'Изпиши'}</button>
+        <button type="submit" disabled={busy} className="btn-primary px-6 py-3 text-sm disabled:opacity-50">{busy ? 'Записване…' : plan && plan.shortfall > 0 ? 'Изпиши въпреки това' : 'Изпиши'}</button>
         <button type="button" onClick={() => router.push('/sklad/nalichnosti')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>

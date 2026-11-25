@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import {
+  ARTICLE_CATEGORIES, COUNTERPARTY_ROLES, INVOICE_SOURCES, ISSUE_REASONS, PAYMENT_METHODS, PERSON_TYPES,
+  RECEIPT_DOC_TYPES, STORAGE_CLASSES, UNITS, WAREHOUSE_KINDS, WAREHOUSE_OPERATIONS,
+} from '../types';
+
+/** Request bodies for the warehouse API. Strict: unknown keys are rejected. */
+const text = (max = 300) => z.string().trim().max(max);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const uuid = z.string().uuid();
+
+export const WarehouseBody = z.strictObject({
+  code: text(40).min(1), name: text(200).min(1), kind: z.enum(WAREHOUSE_KINDS), companyId: z.union([uuid, z.literal('')]),
+  address: text(), responsiblePerson: text(200), phone: text(60), active: z.boolean(),
+  operations: z.array(z.enum(WAREHOUSE_OPERATIONS)).max(10),
+});
+
+export const CounterpartyBody = z.strictObject({
+  personType: z.enum(PERSON_TYPES), role: z.enum(COUNTERPARTY_ROLES), name: text(200).min(1),
+  eik: z.string().regex(/^(\d{9}|\d{13})?$/), vatNumber: text(20), country: text(80), city: text(120), address: text(),
+  correspondenceAddress: text(), representative: text(200), phone: text(60), email: text(200), website: text(200),
+  contactPerson: text(200), bank: text(200), iban: text(40), bic: text(20), currency: text(3),
+  paymentMethod: z.enum(PAYMENT_METHODS), paymentTermDays: z.number().int().min(0).max(3650),
+  priceList: text(120), discountPercent: z.number().min(0).max(100), creditLimit: z.number().min(0).max(1e12),
+  notes: text(2000), active: z.boolean(),
+});
+
+export const ArticleBody = z.strictObject({
+  code: text(40).min(1), barcode: z.string().regex(/^(\d{8}|\d{13})?$/), name: text(200).min(1),
+  category: z.enum(ARTICLE_CATEGORIES), unit: z.enum(UNITS), vatRate: z.union([z.literal(0), z.literal(9), z.literal(20)]),
+  minStock: z.number().min(0).max(1e9), storage: z.enum(STORAGE_CLASSES), active: z.boolean(),
+});
+
+export const IssuesBody = z.strictObject({
+  rows: z.array(z.strictObject({
+    date: isoDate, warehouseId: uuid, articleId: uuid, batch: text(60), quantity: z.number().positive().max(1e9),
+    reason: z.enum(ISSUE_REASONS), note: text(500),
+  })).min(1).max(200),
+});
+
+export const ReceiptBody = z.strictObject({
+  number: text(60).min(1), date: isoDate, dueDate: z.union([isoDate, z.literal('')]), supplierId: uuid, warehouseId: uuid,
+  vatRate: z.union([z.literal(0), z.literal(9), z.literal(20)]), source: z.enum(INVOICE_SOURCES),
+  status: z.enum(['Чернова', 'Осчетоводена', 'Платена']), notes: text(2000), docType: z.enum(RECEIPT_DOC_TYPES),
+  fileName: text(200).optional(),
+  lines: z.array(z.strictObject({
+    articleId: uuid, quantity: z.number().positive().max(1e9), unitPrice: z.number().min(0).max(1e9),
+    batch: text(60), expiryDate: z.union([isoDate, z.literal('')]),
+  })).min(1).max(300),
+});

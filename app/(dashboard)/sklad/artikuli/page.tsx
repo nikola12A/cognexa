@@ -60,8 +60,8 @@ export default function ArticlesPage() {
         <NewArticleForm
           existing={articles.map((a) => ({ code: a.code.toLowerCase(), barcode: a.barcode }))}
           onCancel={() => setCreating(false)}
-          onSave={(a) => {
-            addArticle(a);
+          onSave={async (a) => {
+            await addArticle(a);
             setCreating(false);
           }}
         />
@@ -127,7 +127,7 @@ function NewArticleForm({
   onCancel,
 }: {
   existing: { code: string; barcode: string }[];
-  onSave: (a: { code: string; barcode: string; name: string; category: ArticleCategory; unit: string; vatRate: number; minStock: number; storage: StorageClass; active: boolean }) => void;
+  onSave: (a: { code: string; barcode: string; name: string; category: ArticleCategory; unit: string; vatRate: number; minStock: number; storage: StorageClass; active: boolean }) => Promise<void>;
   onCancel: () => void;
 }) {
   const [code, setCode] = useState('');
@@ -139,9 +139,11 @@ function NewArticleForm({
   const [minStock, setMinStock] = useState('0');
   const [storage, setStorage] = useState<StorageClass>('Хладилно 2–6 °C');
   const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const errs: string[] = [];
     const c = code.trim();
     const b = barcode.trim();
@@ -154,7 +156,14 @@ function NewArticleForm({
     if (!Number.isFinite(min) || min < 0) errs.push('Минималната наличност трябва да е неотрицателно число.');
     setErrors(errs);
     if (errs.length) return;
-    onSave({ code: c, barcode: b, name: name.trim(), category, unit, vatRate: Number(vatRate), minStock: min, storage, active: true });
+    setBusy(true);
+    try {
+      await onSave({ code: c, barcode: b, name: name.trim(), category, unit, vatRate: Number(vatRate), minStock: min, storage, active: true });
+    } catch (err) {
+      setErrors([(err as Error).message]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -196,7 +205,7 @@ function NewArticleForm({
         <div><Label htmlFor="a-min">Минимална наличност</Label><input id="a-min" type="number" min="0" step="any" className={INPUT} value={minStock} onChange={(e) => setMinStock(e.target.value)} /></div>
       </div>
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-2.5 text-sm">Запази артикула</button>
+        <button type="submit" disabled={busy} className="btn-primary px-6 py-2.5 text-sm disabled:opacity-50">{busy ? 'Записване…' : 'Запази артикула'}</button>
         <button type="button" onClick={onCancel} className="rounded-full px-5 py-2.5 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>

@@ -55,8 +55,11 @@ export default function NewBatchForm({
   const qty = Number(quantity);
   const price = Number(unitPrice);
 
-  function submit(e: FormEvent) {
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const errs: string[] = [];
     const b = batch.trim();
     if (!article) errs.push('Изберете артикул.');
@@ -73,7 +76,9 @@ export default function NewBatchForm({
     const supplier = counterparties.find((c) => c.id === supplierId);
     const due = new Date(receivedDate);
     due.setDate(due.getDate() + (supplier?.paymentTermDays ?? 0));
-    addInvoice({
+    setBusy(true);
+    try {
+      await addInvoice({
       number: docNumber.trim() || `ПР-${receivedDate.replace(/-/g, '')}${b ? `-${b}` : ''}`,
       date: receivedDate,
       dueDate: due.toISOString().slice(0, 10),
@@ -85,8 +90,12 @@ export default function NewBatchForm({
       status: 'Чернова',
       notes: 'Приемане на партида',
       docType,
-    });
-    onSaved(`${warehouseId}${articleId}${b}`);
+      });
+      onSaved(`${warehouseId}${articleId}${b}`);
+    } catch (err) {
+      setErrors([(err as Error).message]);
+      setBusy(false);
+    }
   }
 
   const state = expiryDate ? expiryState(expiryDate) : null;
@@ -162,7 +171,7 @@ export default function NewBatchForm({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-2.5 text-sm">Приеми партидата</button>
+        <button type="submit" disabled={busy} className="btn-primary px-6 py-2.5 text-sm disabled:opacity-50">{busy ? 'Записване…' : 'Приеми партидата'}</button>
         <button type="button" onClick={onCancel} className="rounded-full px-5 py-2.5 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>

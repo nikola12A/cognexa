@@ -73,3 +73,14 @@ test('guest may VIEW the warehouse module but not open its editing screens or AP
   assert.equal(guestMayAccess('/sklad/nalichnosti', 'POST'), false); // server actions / form posts
   assert.equal(guestMayAccess('/api/sklad/extract', 'POST'), false);
 });
+
+test('guest may READ the warehouse API (state, receipt files) but never write to it', () => {
+  assert.equal(guestMayAccess('/api/sklad/state', 'GET'), true);
+  assert.equal(guestMayAccess('/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'GET'), true);
+  for (const [path, method] of [
+    ['/api/sklad/state', 'POST'], ['/api/sklad/warehouses', 'POST'], ['/api/sklad/counterparties', 'POST'],
+    ['/api/sklad/articles', 'POST'], ['/api/sklad/issues', 'POST'], ['/api/sklad/receipts', 'POST'],
+    ['/api/sklad/extract', 'POST'], ['/api/sklad/receipts', 'GET'], ['/api/sklad/receipts/not-a-uuid/file', 'GET'],
+    ['/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'DELETE'],
+  ]) assert.equal(guestMayAccess(path, method), false, `${method} ${path}`);
+});

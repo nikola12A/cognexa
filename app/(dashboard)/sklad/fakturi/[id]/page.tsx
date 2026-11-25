@@ -32,9 +32,17 @@ export default function InvoiceDetailPage() {
       />
 
       {inv.previewUrl ? (
-        <Section title="Снимка / файл">
-          {/* eslint-disable-next-line @next/next/no-img-element -- object URL of a local upload */}
-          <img src={inv.previewUrl} alt={`Фактура ${inv.number}`} className="max-h-[28rem] rounded-xl object-contain" />
+        <Section title="Оригинал">
+          {/\.pdf$/i.test(inv.fileName ?? '') ? (
+            <a href={inv.previewUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">
+              Отвори PDF · {inv.fileName}
+            </a>
+          ) : (
+            <a href={inv.previewUrl} target="_blank" rel="noreferrer" className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL via redirect */}
+              <img src={inv.previewUrl} alt={`Фактура ${inv.number}`} className="max-h-[28rem] rounded-xl object-contain ring-1 ring-white/10" />
+            </a>
+          )}
         </Section>
       ) : null}
 

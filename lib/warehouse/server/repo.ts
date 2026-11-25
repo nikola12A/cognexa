@@ -1,0 +1,232 @@
+import 'server-only';
+import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/database.types';
+import { getTenantId } from '@/lib/rag/tenant';
+import type {
+  Article, ArticleCategory, Company, Counterparty, CounterpartyRole, Invoice, InvoiceSource, InvoiceStatus,
+  IssueReason, PaymentMethod, PersonType, ReceiptDocType, StockIssue, StorageClass, Warehouse, WarehouseKind,
+  WarehouseOperation,
+} from '../types';
+
+/**
+ * The warehouse module's only door to the database. Service role, server only —
+ * so EVERY query here filters tenant_id explicitly (CLAUDE.md: there is no RLS
+ * safety net for the service role). Rows are mapped to the same camelCase types
+ * the screens already use, so the UI did not have to change when the prototype's
+ * in-browser data was replaced by this.
+ */
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new WarehouseError('CONFIG', 'Supabase environment variables are not set');
+  return createClient<Database>(url, key, { auth: { persistSession: false } });
+}
+
+export const INVOICE_BUCKET = 'invoices';
+
+export class WarehouseError extends Error {
+  constructor(public code: 'CONFIG' | 'DATABASE' | 'CONFLICT' | 'NOT_FOUND' | 'INVALID', message: string) {
+    super(message);
+  }
+}
+
+/** Postgres errors → messages a person can act on. Never leak SQL. */
+function fail(context: string, error: { code?: string; message?: string; details?: string }): never {
+  console.error(`[SKLAD] ${context}`, error);
+  if (error.code === '23505') {
+    const what = /code/.test(error.message ?? '') ? 'Този код вече съществува.'
+      : /barcode/.test(error.message ?? '') ? 'Този баркод вече е на друг артикул.'
+      : /eik/.test(error.message ?? '') ? 'Фирма с този ЕИК вече съществува.'
+      : 'Такъв запис вече съществува.';
+    throw new WarehouseError('CONFLICT', what);
+  }
+  if (error.code === '23514' || error.code === '22023' || error.code === '22P02') throw new WarehouseError('INVALID', 'Невалидни данни — проверете полетата.');
+  if (error.code === '23503') throw new WarehouseError('INVALID', 'Свързан запис (склад, фирма или артикул) не е намерен.');
+  throw new WarehouseError('DATABASE', 'Грешка при запис в базата. Опитайте отново.');
+}
+
+const num = (v: number | string | null) => (v === null ? 0 : Number(v));
+
+/* ------------------------------------------------------------------ reads */
+
+export type WarehouseState = {
+  companies: Company[];
+  warehouses: Warehouse[];
+  counterparties: Counterparty[];
+  articles: Article[];
+  invoices: Invoice[];
+  issues: StockIssue[];
+};
+
+export async function loadState(): Promise<WarehouseState> {
+  const t = await getTenantId();
+  const c = db();
+  const [co, wh, cp, ar, rc, ln, is] = await Promise.all([
+    c.from('wh_companies').select('*').eq('tenant_id', t).order('name'),
+    c.from('wh_warehouses').select('*').eq('tenant_id', t).order('code'),
+    c.from('wh_counterparties').select('*').eq('tenant_id', t).order('name'),
+    c.from('wh_articles').select('*').eq('tenant_id', t).order('code'),
+    c.from('wh_receipts').select('*').eq('tenant_id', t).order('doc_date', { ascending: false }),
+    c.from('wh_receipt_lines').select('*').eq('tenant_id', t).order('line_no'),
+    c.from('wh_stock_issues').select('*').eq('tenant_id', t).order('issue_date'),
+  ]);
+  for (const [name, r] of [['companies', co], ['warehouses', wh], ['counterparties', cp], ['articles', ar], ['receipts', rc], ['lines', ln], ['issues', is]] as const) {
+    if (r.error) fail(`load ${name}`, r.error);
+  }
+
+  const linesByReceipt = new Map<string, Invoice['lines']>();
+  for (const l of ln.data ?? []) {
+    const list = linesByReceipt.get(l.receipt_id) ?? [];
+    list.push({ articleId: l.article_id, quantity: num(l.quantity), unitPrice: num(l.unit_price), batch: l.batch, expiryDate: l.expiry_date ?? '' });
+    linesByReceipt.set(l.receipt_id, list);
+  }
+
+  return {
+    companies: (co.data ?? []).map((r) => ({
+      id: r.id, name: r.name, eik: r.eik, vatNumber: r.vat_number, city: r.city, address: r.address,
+      representative: r.representative, phone: r.phone, email: r.email,
+    })),
+    warehouses: (wh.data ?? []).map((r) => ({
+      id: r.id, code: r.code, name: r.name, kind: r.kind as WarehouseKind, companyId: r.company_id ?? '',
+      address: r.address, responsiblePerson: r.responsible_person, phone: r.phone, active: r.active,
+      operations: r.operations as WarehouseOperation[],
+    })),
+    counterparties: (cp.data ?? []).map((r) => ({
+      id: r.id, personType: r.person_type as PersonType, role: r.role as CounterpartyRole, name: r.name, eik: r.eik,
+      vatNumber: r.vat_number, country: r.country, city: r.city, address: r.address,
+      correspondenceAddress: r.correspondence_address, representative: r.representative, phone: r.phone,
+      email: r.email, website: r.website, contactPerson: r.contact_person, bank: r.bank, iban: r.iban, bic: r.bic,
+      currency: r.currency, paymentMethod: r.payment_method as PaymentMethod, paymentTermDays: r.payment_term_days,
+      priceList: r.price_list, discountPercent: num(r.discount_percent), creditLimit: num(r.credit_limit),
+      notes: r.notes, active: r.active,
+    })),
+    articles: (ar.data ?? []).map((r) => ({
+      id: r.id, code: r.code, barcode: r.barcode, name: r.name, category: r.category as ArticleCategory, unit: r.unit,
+      vatRate: num(r.vat_rate), minStock: num(r.min_stock), storage: r.storage as StorageClass, active: r.active,
+    })),
+    invoices: (rc.data ?? []).map((r) => ({
+      id: r.id, number: r.number, date: r.doc_date, dueDate: r.due_date ?? r.doc_date, supplierId: r.supplier_id,
+      warehouseId: r.warehouse_id, vatRate: num(r.vat_rate), lines: linesByReceipt.get(r.id) ?? [],
+      source: r.source as InvoiceSource, fileName: r.file_name ?? undefined,
+      // The original is served by the server through a short-lived signed URL.
+      previewUrl: r.file_path ? `/api/sklad/receipts/${r.id}/file` : undefined,
+      status: r.status as InvoiceStatus, notes: r.notes, docType: r.doc_type as ReceiptDocType,
+    })),
+    issues: (is.data ?? []).map((r) => ({
+      id: r.id, date: r.issue_date, warehouseId: r.warehouse_id, articleId: r.article_id, batch: r.batch,
+      quantity: num(r.quantity), reason: r.reason as IssueReason, note: r.note,
+    })),
+  };
+}
+
+/* ------------------------------------------------------------------ writes */
+
+export async function createWarehouse(w: Omit<Warehouse, 'id'>): Promise<string> {
+  const t = await getTenantId();
+  const { data, error } = await db().from('wh_warehouses').insert({
+    tenant_id: t, code: w.code, name: w.name, kind: w.kind, company_id: w.companyId || null, address: w.address,
+    responsible_person: w.responsiblePerson, phone: w.phone, active: w.active, operations: w.operations,
+  }).select('id').single();
+  if (error) fail('create warehouse', error);
+  return data.id;
+}
+
+export async function createCounterparty(c: Omit<Counterparty, 'id'>): Promise<string> {
+  const t = await getTenantId();
+  const { data, error } = await db().from('wh_counterparties').insert({
+    tenant_id: t, person_type: c.personType, role: c.role, name: c.name, eik: c.eik, vat_number: c.vatNumber,
+    country: c.country, city: c.city, address: c.address, correspondence_address: c.correspondenceAddress,
+    representative: c.representative, phone: c.phone, email: c.email, website: c.website,
+    contact_person: c.contactPerson, bank: c.bank, iban: c.iban, bic: c.bic, currency: c.currency,
+    payment_method: c.paymentMethod, payment_term_days: c.paymentTermDays, price_list: c.priceList,
+    discount_percent: c.discountPercent, credit_limit: c.creditLimit, notes: c.notes, active: c.active,
+  }).select('id').single();
+  if (error) fail('create counterparty', error);
+  return data.id;
+}
+
+export async function createArticle(a: Omit<Article, 'id'>): Promise<string> {
+  const t = await getTenantId();
+  const { data, error } = await db().from('wh_articles').insert({
+    tenant_id: t, code: a.code, barcode: a.barcode, name: a.name, category: a.category, unit: a.unit,
+    vat_rate: a.vatRate, min_stock: a.minStock, storage: a.storage, active: a.active,
+  }).select('id').single();
+  if (error) fail('create article', error);
+  return data.id;
+}
+
+export async function createIssues(rows: Omit<StockIssue, 'id'>[]): Promise<void> {
+  const t = await getTenantId();
+  const c = db();
+  // Every referenced warehouse / article must be this tenant's (FKs alone accept any tenant's row).
+  const whIds = [...new Set(rows.map((r) => r.warehouseId))];
+  const arIds = [...new Set(rows.map((r) => r.articleId))];
+  const [w, a] = await Promise.all([
+    c.from('wh_warehouses').select('id').eq('tenant_id', t).in('id', whIds),
+    c.from('wh_articles').select('id').eq('tenant_id', t).in('id', arIds),
+  ]);
+  if (w.error) fail('check warehouses', w.error);
+  if (a.error) fail('check articles', a.error);
+  if ((w.data ?? []).length !== whIds.length || (a.data ?? []).length !== arIds.length) {
+    throw new WarehouseError('INVALID', 'Свързан запис (склад или артикул) не е намерен.');
+  }
+  // One statement — all rows land or none.
+  const { error } = await c.from('wh_stock_issues').insert(rows.map((r) => ({
+    tenant_id: t, issue_date: r.date, warehouse_id: r.warehouseId, article_id: r.articleId, batch: r.batch,
+    quantity: r.quantity, reason: r.reason, note: r.note,
+  })));
+  if (error) fail('create issues', error);
+}
+
+/** Header + lines atomically (wh_create_receipt), then the original file, if any. */
+export async function createReceipt(
+  inv: Omit<Invoice, 'id' | 'previewUrl'>,
+  file?: { bytes: Uint8Array; type: string; name: string },
+): Promise<{ id: string; fileWarning?: string }> {
+  const t = await getTenantId();
+  const c = db();
+  const { data: id, error } = await c.rpc('wh_create_receipt', {
+    p_tenant_id: t,
+    p_receipt: {
+      doc_type: inv.docType ?? 'Фактура', number: inv.number, doc_date: inv.date, due_date: inv.dueDate || '',
+      supplier_id: inv.supplierId, warehouse_id: inv.warehouseId, vat_rate: inv.vatRate, source: inv.source,
+      status: inv.status, file_name: file?.name ?? inv.fileName ?? '', notes: inv.notes,
+    },
+    p_lines: inv.lines.map((l) => ({
+      article_id: l.articleId, quantity: l.quantity, unit_price: l.unitPrice, batch: l.batch, expiry_date: l.expiryDate,
+    })),
+  });
+  if (error) fail('create receipt', error);
+  const receiptId = id as string;
+
+  if (file) {
+    const safe = file.name.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80) || 'document';
+    const path = `${t}/${receiptId}/${safe}`;
+    const up = await c.storage.from(INVOICE_BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: false });
+    // The stock movement is already recorded atomically. If only the attachment
+    // fails, report success WITH a warning: an error here would invite a second
+    // „save" and a duplicate invoice.
+    if (up.error) {
+      console.error('[SKLAD] upload invoice file', up.error);
+      return { id: receiptId, fileWarning: 'Фактурата е записана, но снимката/файлът не се запази.' };
+    }
+    const { error: e2 } = await c.from('wh_receipts').update({ file_path: path }).eq('tenant_id', t).eq('id', receiptId);
+    if (e2) {
+      console.error('[SKLAD] link invoice file', e2);
+      return { id: receiptId, fileWarning: 'Фактурата е записана, но снимката/файлът не се свърза с нея.' };
+    }
+  }
+  return { id: receiptId };
+}
+
+/** A 60-second signed URL for the original photo / PDF of one of this tenant's receipts. */
+export async function receiptFileUrl(receiptId: string): Promise<string> {
+  const t = await getTenantId();
+  const c = db();
+  const { data, error } = await c.from('wh_receipts').select('file_path').eq('tenant_id', t).eq('id', receiptId).maybeSingle();
+  if (error) fail('find receipt file', error);
+  if (!data?.file_path) throw new WarehouseError('NOT_FOUND', 'Няма прикачен файл.');
+  const signed = await c.storage.from(INVOICE_BUCKET).createSignedUrl(data.file_path, 60);
+  if (signed.error || !signed.data) fail('sign receipt file', signed.error ?? {});
+  return signed.data.signedUrl;
+}
