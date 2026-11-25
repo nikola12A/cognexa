@@ -103,7 +103,7 @@ export default function ArticlesPage() {
                 {s && s.expired > 0 ? <Badge tone="red">{formatQty(s.expired)} {a.unit} с изтекъл срок</Badge> : null}
                 {sups.length ? (
                   sups.map((c) => (
-                    <Link key={c.id} href={`/sklad/dostavchici/${c.id}`} className="rounded-full">
+                    <Link key={c.id} href={`/sklad/dostavki/${c.id}`} className="rounded-full">
                       <Badge tone="violet">Доставчик: {c.name}</Badge>
                     </Link>
                   ))

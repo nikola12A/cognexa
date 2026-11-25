@@ -42,7 +42,20 @@ const GENERATION_PATTERN = /@ai-sdk\/|\bgpt-5|openai\.chat\(/;
 const EMBEDDING_PATTERN = /from ['"]openai['"]/;
 
 /** The only directories from which the generation dependency may be reached. */
-const ALLOWED_GENERATION_PREFIXES = ['app/api/chat/', 'lib/rag/chat/', 'components/chat/'];
+/**
+ * WIDENED 2026-11-25, explicitly: the warehouse module reads supplier invoices with
+ * the same model (photo / PDF → structured data). It is a separate feature with its
+ * own two directories — the model call (lib/warehouse/extract/) and its route
+ * (app/api/sklad/) — and it touches nothing under lib/rag/, so every retrieval-
+ * pipeline assertion below still holds unchanged. lib/ai/ stays reserved.
+ */
+const ALLOWED_GENERATION_PREFIXES = [
+  'app/api/chat/',
+  'lib/rag/chat/',
+  'components/chat/',
+  'lib/warehouse/extract/',
+  'app/api/sklad/',
+];
 
 /** The only directory from which the embedding SDK may be reached. */
 const ALLOWED_EMBEDDING_PREFIXES = ['lib/rag/embed/'];
@@ -89,7 +102,7 @@ test('the walk actually reads source files (the assertions below are not vacuous
   );
 });
 
-test('the generation dependency is reachable only from the three chat directories', () => {
+test('the generation dependency is reachable only from the allowed directories', () => {
   for (const file of GENERATION_MATCHES) {
     assert.ok(
       ALLOWED_GENERATION_PREFIXES.some((prefix) => file.startsWith(prefix)),

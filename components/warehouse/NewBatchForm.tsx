@@ -62,11 +62,9 @@ export default function NewBatchForm({
     if (!article) errs.push('Изберете артикул.');
     if (!supplierId) errs.push('Изберете доставчик.');
     if (!warehouseId) errs.push('Няма склад, в който е разрешено приемане.');
-    if (!b) errs.push('Въведете номер на партидата.');
-    else if (computeBatches(invoices, issues, warehouseId).some((x) => x.articleId === articleId && x.batch.toLowerCase() === b.toLowerCase()))
+    if (b && computeBatches(invoices, issues, warehouseId).some((x) => x.articleId === articleId && x.batch.toLowerCase() === b.toLowerCase()))
       errs.push(`Партида „${b}" от този артикул вече съществува в склада.`);
-    if (!expiryDate) errs.push('Въведете срок на годност.');
-    else if (expiryDate < receivedDate) errs.push('Срокът на годност е преди датата на приемане.');
+    if (expiryDate && expiryDate < receivedDate) errs.push('Срокът на годност е преди датата на приемане.');
     if (!(qty > 0)) errs.push('Количеството трябва да е по-голямо от 0.');
     if (unitPrice === '' || !(price >= 0)) errs.push('Въведете единична цена без ДДС.');
     setErrors(errs);
@@ -76,7 +74,7 @@ export default function NewBatchForm({
     const due = new Date(receivedDate);
     due.setDate(due.getDate() + (supplier?.paymentTermDays ?? 0));
     addInvoice({
-      number: docNumber.trim() || `ПР-${receivedDate.replace(/-/g, '')}-${b}`,
+      number: docNumber.trim() || `ПР-${receivedDate.replace(/-/g, '')}${b ? `-${b}` : ''}`,
       date: receivedDate,
       dueDate: due.toISOString().slice(0, 10),
       supplierId,
@@ -115,11 +113,11 @@ export default function NewBatchForm({
           </select>
         </div>
         <div>
-          <Label htmlFor="nb-batch" required>Номер на партида</Label>
+          <Label htmlFor="nb-batch">Номер на партида (по избор)</Label>
           <input id="nb-batch" className={`${INPUT} font-mono`} value={batch} onChange={(e) => setBatch(e.target.value)} placeholder="напр. М-1125" />
         </div>
         <div>
-          <Label htmlFor="nb-exp" required>Годен до</Label>
+          <Label htmlFor="nb-exp">Годен до (по избор)</Label>
           <input id="nb-exp" type="date" className={INPUT} value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
           {state && expiryDate ? <div className="mt-1.5"><ExpiryBadge expiryDate={expiryDate} days={daysUntil(expiryDate)} state={state} /></div> : null}
         </div>

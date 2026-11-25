@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
-import { ExpiryBadge, INPUT, Label, PageHeader, Section } from '@/components/warehouse/ui';
+import { ExpiryBadge, INPUT, Label, PageHeader, Section, batchLabel } from '@/components/warehouse/ui';
 import { allocateFefo, computeBatches, daysUntil, expiryState } from '@/lib/warehouse/stock';
 import { formatQty } from '@/lib/warehouse/supplies';
 import { ISSUE_REASONS, type IssueReason } from '@/lib/warehouse/types';
@@ -11,7 +11,9 @@ import { ISSUE_REASONS, type IssueReason } from '@/lib/warehouse/types';
 /**
  * Изписване — goods leaving the warehouse. The user picks the article and the
  * quantity; the batches are chosen automatically, first-expiring first (FEFO).
- * Expired batches are only touched for a write-off („Брак").
+ * Expired batches are only touched for a write-off („Брак"). Issuing more than
+ * is in stock is allowed: the remainder is booked to the article's unbatched pool,
+ * which goes negative until a delivery covers it — with a warning before saving.
  */
 export default function IssuePage() {
   const router = useRouter();
@@ -53,8 +55,11 @@ export default function IssuePage() {
     if (!warehouseId) return setError('Няма склад, в който е разрешено изписване.');
     if (!article) return setError('Изберете артикул.');
     if (!(qty > 0)) return setError('Въведете количество, по-голямо от 0.');
-    if (!plan || plan.shortfall > 0) return setError(`Недостатъчна наличност: налични ${formatQty(available)} ${article.unit}.`);
-    addIssues(plan.allocations.map((a) => ({ date, warehouseId, articleId, batch: a.batch, quantity: a.quantity, reason, note: note.trim() })));
+    if (!plan) return;
+    const rows = plan.allocations.map((a) => ({ date, warehouseId, articleId, batch: a.batch, quantity: a.quantity, reason, note: note.trim() }));
+    // The shortfall goes to the unbatched pool, which may go negative.
+    if (plan.shortfall > 0) rows.push({ date, warehouseId, articleId, batch: '', quantity: plan.shortfall, reason, note: note.trim() || 'Изписано над наличността' });
+    addIssues(rows);
     router.push(`/sklad/nalichnosti#${articleId}`);
   }
 
@@ -121,7 +126,7 @@ export default function IssuePage() {
                 return (
                   <li key={b.batch} className={`flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm ${blocked ? 'opacity-50' : ''}`}>
                     <span className="flex items-center gap-2">
-                      <span className="font-mono text-xs">партида {b.batch}</span>
+                      <span className="font-mono text-xs">{batchLabel(b.batch)}</span>
                       <ExpiryBadge expiryDate={b.expiryDate} days={daysUntil(b.expiryDate)} state={state} />
                     </span>
                     <span className="flex items-center gap-4">
@@ -136,8 +141,9 @@ export default function IssuePage() {
             </ul>
           )}
           {plan && plan.shortfall > 0 ? (
-            <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">
-              Не достигат {formatQty(plan.shortfall)} {article.unit}.
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-800/30">
+              Не достигат {formatQty(plan.shortfall)} {article.unit}. Ако продължите, наличността на артикула ще стане
+              <strong> отрицателна (−{formatQty(plan.shortfall)} {article.unit})</strong>, докато не пристигне доставка.
             </p>
           ) : null}
         </Section>
@@ -146,7 +152,7 @@ export default function IssuePage() {
       {error ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p> : null}
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary px-6 py-3 text-sm">Изпиши</button>
+        <button type="submit" className="btn-primary px-6 py-3 text-sm">{plan && plan.shortfall > 0 ? 'Изпиши въпреки това' : 'Изпиши'}</button>
         <button type="button" onClick={() => router.push('/sklad/nalichnosti')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
       </div>
     </form>

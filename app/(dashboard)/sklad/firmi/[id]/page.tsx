@@ -28,7 +28,7 @@ export default function CompanyDetailPage() {
         title={c.name}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/sklad/dostavchici/${c.id}`} className="rounded-full px-4 py-2 text-sm font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">Какво доставя →</Link>
+            <Link href={`/sklad/dostavki/${c.id}`} className="rounded-full px-4 py-2 text-sm font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">Какво доставя →</Link>
             <Badge tone="violet">{c.role}</Badge>
             <Badge>{c.personType}</Badge>
             {c.active ? <Badge tone="green">Активен</Badge> : <Badge tone="red">Неактивен</Badge>}

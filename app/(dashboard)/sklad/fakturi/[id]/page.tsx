@@ -41,7 +41,7 @@ export default function InvoiceDetailPage() {
       <Section title="01 / Данни">
         <FieldGrid>
           <Field label="Доставчик">
-            {supplier ? <Link href={`/sklad/dostavchici/${supplier.id}`} className="hover:text-accent">{supplier.name}</Link> : '—'}
+            {supplier ? <Link href={`/sklad/dostavki/${supplier.id}`} className="hover:text-accent">{supplier.name}</Link> : '—'}
           </Field>
           <Field label="ЕИК доставчик">{supplier?.eik}</Field>
           <Field label="Дата">{new Date(inv.date).toLocaleDateString('bg-BG')}</Field>
@@ -71,8 +71,8 @@ export default function InvoiceDetailPage() {
                   <td className="px-2 py-2.5 text-neutral-900">
                     <Link href={`/sklad/artikuli#${l.articleId}`} className="hover:text-accent">{articleById(l.articleId)?.name ?? '—'}</Link>
                   </td>
-                  <td className="px-2 py-2.5 font-mono text-xs">{l.batch}</td>
-                  <td className="px-2 py-2.5 text-neutral-500">{new Date(l.expiryDate).toLocaleDateString('bg-BG')}</td>
+                  <td className="px-2 py-2.5 font-mono text-xs">{l.batch || '—'}</td>
+                  <td className="px-2 py-2.5 text-neutral-500">{l.expiryDate ? new Date(l.expiryDate).toLocaleDateString('bg-BG') : '—'}</td>
                   <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatQty(l.quantity)} <span className="text-neutral-500">{articleById(l.articleId)?.unit}</span></td>
                   <td className="px-2 py-2.5 text-right">{formatMoney(l.unitPrice)}</td>
                   <td className="px-2 py-2.5 text-right font-medium text-neutral-900">{formatMoney(l.quantity * l.unitPrice)}</td>

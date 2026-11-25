@@ -6,6 +6,9 @@ import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
 import { INPUT, Label, PageHeader, Section, SourceIcon } from '@/components/warehouse/ui';
 import Link from 'next/link';
 import { formatMoney, invoiceTotals, type InvoiceLine, type InvoiceSource } from '@/lib/warehouse/types';
+import type { ExtractedDocument } from '@/lib/warehouse/extract/schema';
+import { matchArticle, matchSupplier, normaliseUnit } from '@/lib/warehouse/match';
+import { shrinkImage } from '@/lib/warehouse/image';
 
 const MODES: { source: InvoiceSource; title: string; hint: string }[] = [
   { source: 'Снимка', title: 'Снимай фактурата', hint: 'Отваря камерата на телефона' },
@@ -21,12 +24,18 @@ const addDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-type LineDraft = { articleId: string; quantity: string; unitPrice: string; batch: string; expiryDate: string };
+type LineDraft = {
+  articleId: string; quantity: string; unitPrice: string; batch: string; expiryDate: string;
+  /** What the AI read for this line — kept so an unknown article can be created from it. */
+  ai?: { name: string; unit: string; barcode: string; matchedBy?: 'barcode' | 'name' };
+};
+
+type ReadState = { status: 'idle' } | { status: 'reading' } | { status: 'done'; warnings: string[]; gross: number | null } | { status: 'error'; message: string };
 const EMPTY_LINE: LineDraft = { articleId: '', quantity: '1', unitPrice: '', batch: '', expiryDate: '' };
 
 export default function NewInvoicePage() {
   const router = useRouter();
-  const { counterparties, warehouses, articles, articleById, addInvoice } = useWarehouseStore();
+  const { counterparties, warehouses, articles, articleById, addInvoice, addArticle, addCounterparty } = useWarehouseStore();
   const activeArticles = articles.filter((a) => a.active);
   const suppliers = counterparties.filter((c) => c.active);
 
@@ -46,6 +55,9 @@ export default function NewInvoicePage() {
   const [lines, setLines] = useState<LineDraft[]>([{ ...EMPTY_LINE }]);
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
+  const [read, setRead] = useState<ReadState>({ status: 'idle' });
+  /** A supplier the AI read that is not in our list yet. */
+  const [newSupplier, setNewSupplier] = useState<ExtractedDocument['supplier'] | null>(null);
 
   // The due date follows the supplier's payment term until the user edits it.
   const [dueTouched, setDueTouched] = useState(false);
@@ -70,6 +82,103 @@ export default function NewInvoicePage() {
     ownedUrl.current = url;
     setFile(f);
     setPreview(url);
+    void readDocument(f);
+  }
+
+  /** Send the photo / PDF to the AI reader and fill the form from its answer. */
+  async function readDocument(f: File) {
+    setRead({ status: 'reading' });
+    try {
+      const upload = await shrinkImage(f);
+      if (upload.size > 4 * 1024 * 1024) {
+        setRead({ status: 'error', message: 'Файлът е над 4 MB и не може да бъде прочетен автоматично. Попълнете ръчно или качете по-малък файл.' });
+        return;
+      }
+      const body = new FormData();
+      body.append('file', upload);
+      const res = await fetch('/api/sklad/extract', { method: 'POST', body });
+      const data = (await res.json().catch(() => null)) as { document?: ExtractedDocument; error?: string } | null;
+      if (!res.ok || !data?.document) {
+        setRead({ status: 'error', message: data?.error ?? 'Документът не можа да бъде прочетен.' });
+        return;
+      }
+      apply(data.document);
+    } catch {
+      setRead({ status: 'error', message: 'Няма връзка със сървъра. Опитайте пак или попълнете ръчно.' });
+    }
+  }
+
+  function apply(doc: ExtractedDocument) {
+    if (doc.number) setNumber(doc.number);
+    if (doc.date) setDate(doc.date);
+    if (doc.dueDate) { setDueDate(doc.dueDate); setDueTouched(true); }
+    if (doc.vatRate !== null) setVatRate(String(doc.vatRate));
+    const sup = matchSupplier(doc.supplier, counterparties);
+    if (sup) { setSupplierId(sup.id); setNewSupplier(null); }
+    else {
+      // Never leave a default supplier selected for an unknown one: the user must decide.
+      setSupplierId('');
+      if (doc.supplier.name || doc.supplier.eik) setNewSupplier(doc.supplier);
+    }
+    if (doc.lines.length) {
+      setLines(doc.lines.map((l) => {
+        const m = matchArticle({ name: l.name, barcode: l.barcode }, articles.filter((a) => a.active));
+        return {
+          articleId: m?.article.id ?? '',
+          quantity: l.quantity !== null ? String(l.quantity) : '',
+          unitPrice: l.unitPriceNet !== null ? String(l.unitPriceNet) : '',
+          batch: l.batch ?? '',
+          expiryDate: l.expiryDate ?? '',
+          ai: { name: l.name, unit: normaliseUnit(l.unit), barcode: l.barcode ?? '', matchedBy: m?.by },
+        };
+      }));
+    }
+    setRead({ status: 'done', warnings: doc.warnings, gross: doc.totals.gross });
+  }
+
+  function createSupplierFromDocument() {
+    if (!newSupplier) return;
+    const id = addCounterparty({
+      personType: 'Юридическо лице', role: 'Доставчик', name: newSupplier.name ?? 'Нов доставчик',
+      eik: newSupplier.eik ?? '', vatNumber: newSupplier.vatNumber ?? '', country: 'България',
+      city: newSupplier.city ?? '', address: newSupplier.address ?? '', correspondenceAddress: '',
+      representative: '', phone: '', email: '', website: '', contactPerson: '', bank: '',
+      iban: newSupplier.iban ?? '', bic: '', currency: 'EUR', paymentMethod: 'Банков превод',
+      paymentTermDays: 30, priceList: 'Стандартна', discountPercent: 0, creditLimit: 0,
+      notes: 'Създадена от разпозната фактура — допълнете данните.', active: true,
+    });
+    setSupplierId(id);
+    setNewSupplier(null);
+  }
+
+  /** Create catalogue articles for the given lines, with unique НОВ-### codes. */
+  function createArticlesForLines(indexes: number[]) {
+    const taken = new Set(articles.map((a) => a.code));
+    const usedBarcodes = new Set(articles.map((a) => a.barcode).filter(Boolean));
+    let k = articles.length + 1;
+    const created = new Map<number, string>();
+    for (const n of indexes) {
+      const ai = lines[n]?.ai;
+      if (!ai || lines[n].articleId) continue;
+      while (taken.has(`НОВ-${String(k).padStart(3, '0')}`)) k++;
+      const code = `НОВ-${String(k).padStart(3, '0')}`;
+      taken.add(code);
+      const barcode = ai.barcode && !usedBarcodes.has(ai.barcode) ? ai.barcode : '';
+      if (barcode) usedBarcodes.add(barcode);
+      created.set(n, addArticle({
+        code, barcode, name: ai.name, category: 'Други храни', unit: ai.unit, vatRate: Number(vatRate) || 20,
+        minStock: 0, storage: 'Сухо, стайна температура', active: true,
+      }));
+    }
+    setLines((p) => p.map((x, j) => (created.has(j) ? { ...x, articleId: created.get(j)! } : x)));
+  }
+
+  function createArticleForLine(n: number) {
+    createArticlesForLines([n]);
+  }
+
+  function createAllMissingArticles() {
+    createArticlesForLines(lines.map((_, n) => n));
   }
 
   function choose(source: InvoiceSource) {
@@ -95,9 +204,7 @@ export default function NewInvoicePage() {
     if (mode !== 'Ръчно въвеждане' && !file) errs.push('Прикачете снимка или файл на фактурата.');
     parsedLines.forEach((l, n) => {
       if (!l.articleId) errs.push(`Ред ${n + 1}: изберете артикул.`);
-      if (!l.batch) errs.push(`Ред ${n + 1}: въведете партида.`);
-      if (!l.expiryDate) errs.push(`Ред ${n + 1}: въведете срок на годност.`);
-      else if (l.expiryDate < date) errs.push(`Ред ${n + 1}: срокът на годност е преди датата на доставката.`);
+      if (l.expiryDate && l.expiryDate < date) errs.push(`Ред ${n + 1}: срокът на годност е преди датата на доставката.`);
       if (!(l.quantity > 0)) errs.push(`Ред ${n + 1}: количеството трябва да е по-голямо от 0.`);
       if (!(l.unitPrice >= 0) || lines[n].unitPrice === '') errs.push(`Ред ${n + 1}: въведете единична цена.`);
     });
@@ -164,9 +271,7 @@ export default function NewInvoicePage() {
                     <p className="font-medium break-all text-neutral-900">{file.name}</p>
                     <p className="text-neutral-500">{(file.size / 1024).toFixed(0)} KB</p>
                     <button type="button" onClick={() => choose(mode)} className="text-accent hover:underline">Смени</button>
-                    <p className="rounded-xl bg-indigo-50 px-3 py-2 text-xs text-neutral-700 ring-1 ring-indigo-100">
-                      След одобрение: AI ще чете фактурата и ще попълва полетата по-долу автоматично. В прототипа ги попълвате ръчно.
-                    </p>
+                    <ReadStatus read={read} onRetry={() => file && readDocument(file)} />
                   </div>
                 </div>
               ) : (
@@ -175,6 +280,18 @@ export default function NewInvoicePage() {
                 </button>
               )}
             </Section>
+          ) : null}
+
+          {newSupplier ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
+              <p className="min-w-0">
+                Доставчикът от документа не е в списъка: <strong>{newSupplier.name ?? '—'}</strong>
+                {newSupplier.eik ? <> · ЕИК <span className="font-mono">{newSupplier.eik}</span></> : null}
+              </p>
+              <button type="button" onClick={createSupplierFromDocument} className="rounded-full bg-amber-800/20 px-4 py-1.5 font-semibold hover:bg-amber-800/30">
+                Добави като нова фирма
+              </button>
+            </div>
           ) : null}
 
           {errors.length ? (
@@ -190,6 +307,7 @@ export default function NewInvoicePage() {
               <div>
                 <Label htmlFor="i-sup" required>Доставчик</Label>
                 <select id="i-sup" className={INPUT} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                  <option value="">— изберете доставчик —</option>
                   {suppliers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.eik})</option>)}
                 </select>
               </div>
@@ -230,17 +348,34 @@ export default function NewInvoicePage() {
                         <button type="button" aria-label={`Премахни ред ${n + 1}`} onClick={() => setLines((p) => p.filter((_, j) => j !== n))} className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-red-50 hover:text-red-700">×</button>
                       ) : null}
                     </div>
-                    <input aria-label={`Партида, ред ${n + 1}`} placeholder="Партида" className={`${INPUT} col-span-3 font-mono sm:col-span-5`} value={l.batch} onChange={(e) => upd('batch')(e.target.value)} />
+                    <input aria-label={`Партида, ред ${n + 1}`} placeholder="Партида (по избор)" className={`${INPUT} col-span-3 font-mono sm:col-span-5`} value={l.batch} onChange={(e) => upd('batch')(e.target.value)} />
                     <label className="col-span-3 sm:col-span-4">
                       <span className="sr-only">Годен до, ред {n + 1}</span>
                       <input aria-label={`Годен до, ред ${n + 1}`} type="date" className={INPUT} value={l.expiryDate} onChange={(e) => upd('expiryDate')(e.target.value)} />
                     </label>
-                    <span className="col-span-6 self-center text-xs text-neutral-500 sm:col-span-3">Партида и срок на годност — задължителни</span>
+                    <span className="col-span-6 self-center text-xs text-neutral-500 sm:col-span-3">Партида и срок — по избор</span>
+                    {l.ai ? (
+                      <div className="col-span-6 flex flex-wrap items-center gap-2 text-xs sm:col-span-12">
+                        <span className="text-neutral-500">Разпознато: „{l.ai.name}"</span>
+                        {l.articleId ? (
+                          <span className="text-green-700">✓ {l.ai.matchedBy === 'barcode' ? 'по баркод' : l.ai.matchedBy === 'name' ? 'по име — проверете' : 'избран'}</span>
+                        ) : (
+                          <button type="button" onClick={() => createArticleForLine(n)} className="rounded-full px-3 py-1 font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">
+                            + Създай като нов артикул
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
               <div className="flex flex-wrap gap-4">
                 <button type="button" onClick={() => setLines((p) => [...p, { ...EMPTY_LINE }])} className="text-sm font-medium text-accent hover:underline">+ Добави ред</button>
+                {lines.filter((l) => !l.articleId && l.ai).length > 1 ? (
+                  <button type="button" onClick={createAllMissingArticles} className="text-sm font-medium text-accent hover:underline">
+                    + Създай всички нови артикули ({lines.filter((l) => !l.articleId && l.ai).length})
+                  </button>
+                ) : null}
                 <Link href="/sklad/artikuli?nov=1" className="text-sm text-neutral-500 hover:text-neutral-900">Няма го в списъка? Нов артикул →</Link>
               </div>
             </div>
@@ -248,6 +383,12 @@ export default function NewInvoicePage() {
               <div className="flex justify-between"><dt className="text-neutral-500">Данъчна основа</dt><dd>{formatMoney(totals.net)}</dd></div>
               <div className="flex justify-between"><dt className="text-neutral-500">ДДС {vatRate}%</dt><dd>{formatMoney(totals.vat)}</dd></div>
               <div className="flex justify-between font-display text-base font-bold text-neutral-900"><dt>Общо</dt><dd>{formatMoney(totals.gross)}</dd></div>
+              {read.status === 'done' && read.gross !== null ? (
+                <div className={`flex justify-between text-xs ${Math.abs(read.gross - totals.gross) > 0.05 ? 'text-amber-800' : 'text-green-700'}`}>
+                  <dt>Общо във фактурата</dt>
+                  <dd>{formatMoney(read.gross)} {Math.abs(read.gross - totals.gross) > 0.05 ? '— разлика, проверете' : '✓'}</dd>
+                </div>
+              ) : null}
             </dl>
           </Section>
 
@@ -256,11 +397,40 @@ export default function NewInvoicePage() {
           </Section>
 
           <div className="flex flex-wrap gap-3">
-            <button type="submit" className="btn-primary px-6 py-3 text-sm">Запази фактурата</button>
+            <button type="submit" disabled={read.status === 'reading'} className="btn-primary px-6 py-3 text-sm disabled:opacity-50">Запази и заскладай</button>
             <button type="button" onClick={() => router.push('/sklad/fakturi')} className="rounded-full px-5 py-3 text-sm font-medium text-neutral-600 ring-1 ring-white/10 hover:text-neutral-900">Отказ</button>
           </div>
         </form>
       ) : null}
     </div>
   );
+}
+
+function ReadStatus({ read, onRetry }: { read: ReadState; onRetry: () => void }) {
+  if (read.status === 'reading')
+    return (
+      <p className="flex items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs text-neutral-800 ring-1 ring-indigo-100" aria-live="polite">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-accent" /> AI чете документа… (10–30 секунди)
+      </p>
+    );
+  if (read.status === 'error')
+    return (
+      <div className="space-y-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 ring-1 ring-red-200" role="alert">
+        <p>{read.message}</p>
+        <button type="button" onClick={onRetry} className="font-semibold underline">Опитай пак</button>
+      </div>
+    );
+  if (read.status === 'done')
+    return (
+      <div className="space-y-1 rounded-xl bg-green-100 px-3 py-2 text-xs text-green-700 ring-1 ring-green-200" aria-live="polite">
+        <p className="font-semibold">✓ Документът е прочетен — проверете полетата по-долу, преди да запазите.</p>
+        {read.warnings.length ? (
+          <ul className="space-y-0.5 text-amber-800">
+            {read.warnings.map((w) => <li key={w}>• {w}</li>)}
+          </ul>
+        ) : null}
+        <button type="button" onClick={onRetry} className="text-neutral-600 underline">Прочети отново</button>
+      </div>
+    );
+  return null;
 }

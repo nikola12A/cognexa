@@ -110,13 +110,16 @@ export type InvoiceStatus = 'Чернова' | 'Осчетоводена' | 'П�
 export const RECEIPT_DOC_TYPES = ['Фактура', 'Стокова разписка'] as const;
 export type ReceiptDocType = (typeof RECEIPT_DOC_TYPES)[number];
 
-/** A received line: one article, one batch. Batch and expiry are required — food. */
+/**
+ * A received line: one article, optionally one batch. Batch and expiry are
+ * optional — '' when not tracked; stock without a batch is pooled per article.
+ */
 export type InvoiceLine = {
   articleId: string;
   quantity: number;
   unitPrice: number; // without VAT
-  batch: string;
-  expiryDate: string; // ISO yyyy-mm-dd
+  batch: string; // '' = no batch
+  expiryDate: string; // ISO yyyy-mm-dd, '' = no expiry
 };
 
 /* ---------- Articles (номенклатура) ---------- */
@@ -156,7 +159,7 @@ export type Article = {
 export const ISSUE_REASONS = ['Продажба', 'Вътрешна употреба', 'Брак', 'Трансфер'] as const;
 export type IssueReason = (typeof ISSUE_REASONS)[number];
 
-/** Goods leaving a warehouse, always from a specific batch. */
+/** Goods leaving a warehouse, from a batch ('' = the article's unbatched pool, which may go negative). */
 export type StockIssue = {
   id: string;
   date: string;

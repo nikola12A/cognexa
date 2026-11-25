@@ -46,17 +46,34 @@ export function computeBatches(invoices: Invoice[], issues: StockIssue[], wareho
   }
   for (const iss of issues) {
     if (warehouseId && iss.warehouseId !== warehouseId) continue;
-    const b = map.get(key(iss.warehouseId, iss.articleId, iss.batch));
-    if (b) b.issued += iss.quantity;
+    const k = key(iss.warehouseId, iss.articleId, iss.batch);
+    let b = map.get(k);
+    if (!b) {
+      // Issued from a batch nothing was received into (typically the unbatched pool
+      // when selling ahead of the delivery): stock goes negative, and is kept visible.
+      b = {
+        warehouseId: iss.warehouseId, articleId: iss.articleId, batch: iss.batch, expiryDate: '',
+        supplierId: '', receivedDate: '', unitPrice: 0, received: 0, issued: 0, available: 0,
+      };
+      map.set(k, b);
+    }
+    b.issued += iss.quantity;
   }
   for (const b of map.values()) b.available = round(b.received - b.issued);
-  return [...map.values()].sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+  return [...map.values()].sort(byExpiry);
 }
 
-export type ExpiryState = 'expired' | 'week' | 'month' | 'ok';
+/** Dated batches first, soonest expiry first; undated ('') last. */
+function byExpiry(a: { expiryDate: string }, b: { expiryDate: string }): number {
+  if (!a.expiryDate || !b.expiryDate) return (a.expiryDate ? 0 : 1) - (b.expiryDate ? 0 : 1);
+  return a.expiryDate.localeCompare(b.expiryDate);
+}
+
+export type ExpiryState = 'expired' | 'week' | 'month' | 'ok' | 'none';
 
 /** Whole days from `today` to the expiry date (negative once expired). */
 export function daysUntil(expiryDate: string, today: Date = new Date()): number {
+  if (!expiryDate) return Number.POSITIVE_INFINITY;
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   const [y, m, d] = expiryDate.split('-').map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - start) / 86_400_000);
@@ -64,6 +81,7 @@ export function daysUntil(expiryDate: string, today: Date = new Date()): number 
 
 /** Expired on the expiry day itself? No — usable through the expiry date. */
 export function expiryState(expiryDate: string, today: Date = new Date()): ExpiryState {
+  if (!expiryDate) return 'none';
   const days = daysUntil(expiryDate, today);
   if (days < 0) return 'expired';
   if (days <= 7) return 'week';
@@ -86,22 +104,25 @@ export function stockByArticle(batches: Batch[], today: Date = new Date()): Map<
   for (const b of batches) {
     const s = out.get(b.articleId) ?? { articleId: b.articleId, available: 0, expired: 0, value: 0, batches: [], nearestExpiry: null };
     s.batches.push(b);
+    // Negative pools count too: the article's total is what it really is.
+    s.available = round(s.available + b.available);
     if (b.available > 0) {
-      s.available = round(s.available + b.available);
       s.value += b.available * b.unitPrice;
-      if (expiryState(b.expiryDate, today) === 'expired') s.expired = round(s.expired + b.available);
-      else if (!s.nearestExpiry || b.expiryDate < s.nearestExpiry) s.nearestExpiry = b.expiryDate;
+      const st = expiryState(b.expiryDate, today);
+      if (st === 'expired') s.expired = round(s.expired + b.available);
+      else if (st !== 'none' && (!s.nearestExpiry || b.expiryDate < s.nearestExpiry)) s.nearestExpiry = b.expiryDate;
     }
     out.set(b.articleId, s);
   }
   return out;
 }
 
-export type StockLevel = 'out' | 'low' | 'ok';
+export type StockLevel = 'negative' | 'out' | 'low' | 'ok';
 
 /** Sellable stock (expired excluded) against the article's minimum. */
 export function stockLevel(sellable: number, minStock: number): StockLevel {
-  if (sellable <= 0) return 'out';
+  if (sellable < 0) return 'negative';
+  if (sellable === 0) return 'out';
   if (sellable < minStock) return 'low';
   return 'ok';
 }
@@ -123,7 +144,7 @@ export function allocateFefo(
   const usable = batches
     .filter((b) => b.available > 0)
     .filter((b) => opts.includeExpired || expiryState(b.expiryDate, today) !== 'expired')
-    .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+    .sort(byExpiry);
   const allocations: Allocation[] = [];
   let left = quantity;
   for (const b of usable) {

@@ -18,7 +18,7 @@ import type { Article, Company, Counterparty, Invoice, StockIssue, Warehouse } f
  * that often) does not wipe a review in progress; closing the tab or „Нулирай"
  * restores the demo data. Replaced by real tables once the module is approved.
  */
-const SESSION_KEY = 'cognexa-sklad-demo-v2';
+const SESSION_KEY = 'cognexa-sklad-demo-v3';
 
 type Snapshot = {
   warehouses: Warehouse[];
@@ -50,6 +50,8 @@ type Store = {
   addCounterparty: (c: Omit<Counterparty, 'id'>) => string;
   addInvoice: (i: Omit<Invoice, 'id'>) => string;
   resetDemo: () => void;
+  /** Read-only view: hides every editing control. Off unless the layout turns it on. */
+  readOnly: boolean;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -57,7 +59,7 @@ const Ctx = createContext<Store | null>(null);
 let seq = 100;
 const nextId = (prefix: string) => `${prefix}-${++seq}`;
 
-export function WarehouseStoreProvider({ children }: { children: ReactNode }) {
+export function WarehouseStoreProvider({ children, readOnly = false }: { children: ReactNode; readOnly?: boolean }) {
   const [warehouses, setWarehouses] = useState(DEMO_WAREHOUSES);
   const [counterparties, setCounterparties] = useState(DEMO_COUNTERPARTIES);
   const [invoices, setInvoices] = useState(DEMO_INVOICES);
@@ -147,8 +149,9 @@ export function WarehouseStoreProvider({ children }: { children: ReactNode }) {
       addCounterparty,
       addInvoice,
       resetDemo,
+      readOnly,
     }),
-    [warehouses, counterparties, invoices, articles, issues, articleById, addArticle, addIssues, addWarehouse, addCounterparty, addInvoice, resetDemo],
+    [warehouses, counterparties, invoices, articles, issues, articleById, addArticle, addIssues, addWarehouse, addCounterparty, addInvoice, resetDemo, readOnly],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

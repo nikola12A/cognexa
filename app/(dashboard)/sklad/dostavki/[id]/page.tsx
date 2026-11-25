@@ -16,7 +16,7 @@ export default function SupplierDeliveriesPage() {
   if (!c) {
     return (
       <div className="surface p-8 text-center text-sm text-neutral-500">
-        Доставчикът не е намерен. <Link href="/sklad/dostavchici" className="text-accent">Към списъка</Link>
+        Няма доставки от тази фирма. <Link href="/sklad/dostavki" className="text-accent">Към списъка</Link>
       </div>
     );
   }
@@ -30,7 +30,7 @@ export default function SupplierDeliveriesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        back={{ href: '/sklad/dostavchici', label: 'Доставчици' }}
+        back={{ href: '/sklad/dostavki', label: 'Доставки' }}
         eyebrow={`Доставчик · ЕИК ${c.eik}`}
         title={c.name}
         action={
@@ -78,7 +78,11 @@ export default function SupplierDeliveriesPage() {
                   <li key={n} className="flex justify-between gap-3">
                     <span>
                       {articleById(l.articleId)?.name ?? '—'}
-                      <span className="ml-2 font-mono text-xs text-neutral-500">партида {l.batch} · до {new Date(l.expiryDate).toLocaleDateString('bg-BG')}</span>
+                      {l.batch || l.expiryDate ? (
+                        <span className="ml-2 font-mono text-xs text-neutral-500">
+                          {[l.batch && `партида ${l.batch}`, l.expiryDate && `до ${new Date(l.expiryDate).toLocaleDateString('bg-BG')}`].filter(Boolean).join(' · ')}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="whitespace-nowrap text-neutral-500">{formatQty(l.quantity)} {articleById(l.articleId)?.unit} × {formatMoney(l.unitPrice)}</span>
                   </li>

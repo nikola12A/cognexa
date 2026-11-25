@@ -122,7 +122,8 @@ export function SourceIcon({ source, className = 'h-5 w-5' }: { source: string; 
 
 /* ---------- stock & expiry ---------- */
 
-export function ExpiryBadge({ expiryDate, days, state }: { expiryDate: string; days: number; state: 'expired' | 'week' | 'month' | 'ok' }) {
+export function ExpiryBadge({ expiryDate, days, state }: { expiryDate: string; days: number; state: 'expired' | 'week' | 'month' | 'ok' | 'none' }) {
+  if (state === 'none' || !expiryDate) return <Badge>Без срок</Badge>;
   const date = new Date(expiryDate).toLocaleDateString('bg-BG');
   if (state === 'expired') return <Badge tone="red">Изтекъл · {date}</Badge>;
   if (state === 'week') return <Badge tone="amber">{days === 0 ? 'Изтича днес' : `Изтича след ${days} ${days === 1 ? 'ден' : 'дни'}`}</Badge>;
@@ -130,8 +131,14 @@ export function ExpiryBadge({ expiryDate, days, state }: { expiryDate: string; d
   return <Badge>{date}</Badge>;
 }
 
-export function StockLevelBadge({ level }: { level: 'out' | 'low' | 'ok' }) {
+export function StockLevelBadge({ level }: { level: 'negative' | 'out' | 'low' | 'ok' }) {
+  if (level === 'negative') return <Badge tone="red">Отрицателна наличност</Badge>;
   if (level === 'out') return <Badge tone="red">Изчерпан</Badge>;
   if (level === 'low') return <Badge tone="amber">Под минимума</Badge>;
   return <Badge tone="green">Наличен</Badge>;
+}
+
+/** How a batch is shown: its number, or „без партида" for the unbatched pool. */
+export function batchLabel(batch: string): string {
+  return batch ? `партида ${batch}` : 'без партида';
 }

@@ -66,7 +66,7 @@ export default function CompaniesPage() {
               <Link href={`/sklad/firmi/${c.id}`} className="rounded-full px-4 py-2 text-sm font-semibold text-neutral-900 ring-1 ring-white/10 hover:bg-white/5">
                 Всички данни
               </Link>
-              <Link href={`/sklad/dostavchici/${c.id}`} className="rounded-full px-4 py-2 text-sm font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">
+              <Link href={`/sklad/dostavki/${c.id}`} className="rounded-full px-4 py-2 text-sm font-semibold text-accent ring-1 ring-indigo-200 hover:bg-indigo-50">
                 Какво доставя →
               </Link>
             </div>

@@ -94,3 +94,45 @@ test('a newly received batch is tracked by expiry like the others', () => {
   assert.equal(b.available, 100);
   assert.equal(expiryState(b.expiryDate, TODAY), 'week');
 });
+
+test('batch and expiry are optional: an unbatched receipt is stock with no expiry state', () => {
+  const inv = { ...DEMO_INVOICES[0], id: 'u', lines: [{ articleId: 'art-7', quantity: 5, unitPrice: 19, batch: '', expiryDate: '' }] };
+  const b = computeBatches([inv], []).find((x) => x.batch === '');
+  assert.equal(b.available, 5);
+  assert.equal(expiryState('', TODAY), 'none');
+});
+
+test('FEFO serves dated batches before undated ones', () => {
+  const r = allocateFefo(
+    [{ batch: '', expiryDate: '', available: 50 }, { batch: 'D', expiryDate: '2027-01-01', available: 5 }],
+    8,
+    { today: TODAY },
+  );
+  assert.deepEqual(r.allocations.map((a) => [a.batch, a.quantity]), [['D', 5], ['', 3]]);
+});
+
+test('negative stock: issuing more than received is kept as a negative pool and counts in the total', () => {
+  const issue = { id: 'n', date: '2026-11-25', warehouseId: 'wh-1', articleId: 'art-4', batch: '', quantity: 30, reason: 'Продажба', note: '' };
+  const batches = computeBatches(DEMO_INVOICES, [...DEMO_ISSUES, issue], 'wh-1');
+  const pool = batches.find((x) => x.articleId === 'art-4' && x.batch === '');
+  assert.equal(pool.available, -30);
+  const s = stockByArticle(batches, TODAY).get('art-4');
+  assert.equal(s.available, -30);
+  assert.equal(stockLevel(s.available - s.expired, 100), 'negative');
+});
+
+test('a later unbatched receipt offsets the negative pool', () => {
+  const issue = { id: 'n', date: '2026-11-25', warehouseId: 'wh-1', articleId: 'art-4', batch: '', quantity: 30, reason: 'Продажба', note: '' };
+  const receipt = { ...DEMO_INVOICES[0], id: 'r', warehouseId: 'wh-1', lines: [{ articleId: 'art-4', quantity: 50, unitPrice: 0.9, batch: '', expiryDate: '' }] };
+  const pool = computeBatches([...DEMO_INVOICES, receipt], [...DEMO_ISSUES, issue], 'wh-1').find((x) => x.articleId === 'art-4' && x.batch === '');
+  assert.equal(pool.available, 20);
+});
+
+test('two warehouses keep separate stock of the same article', () => {
+  const all = stockByArticle(computeBatches(DEMO_INVOICES, DEMO_ISSUES), TODAY).get('art-2').available;
+  const sofia = stockByArticle(computeBatches(DEMO_INVOICES, DEMO_ISSUES, 'wh-1'), TODAY).get('art-2').available;
+  const plovdiv = stockByArticle(computeBatches(DEMO_INVOICES, DEMO_ISSUES, 'wh-2'), TODAY).get('art-2').available;
+  assert.equal(sofia, 26);
+  assert.equal(plovdiv, 20);
+  assert.equal(all, sofia + plovdiv);
+});

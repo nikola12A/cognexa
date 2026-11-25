@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import NewBatchForm from '@/components/warehouse/NewBatchForm';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
-import { ExpiryBadge, PageHeader } from '@/components/warehouse/ui';
+import { ExpiryBadge, PageHeader, batchLabel } from '@/components/warehouse/ui';
 import { computeBatches, daysUntil, expiryState, type ExpiryState } from '@/lib/warehouse/stock';
 import { formatQty } from '@/lib/warehouse/supplies';
 import { formatMoney } from '@/lib/warehouse/types';
@@ -15,6 +15,7 @@ const FILTERS: { id: 'all' | ExpiryState; label: string }[] = [
   { id: 'week', label: 'До 7 дни' },
   { id: 'month', label: 'До 30 дни' },
   { id: 'ok', label: 'Над 30 дни' },
+  { id: 'none', label: 'Без срок' },
 ];
 
 /** Партиди — every batch still in stock, soonest expiry first, with traceability to the supplier and invoice. */
@@ -112,7 +113,7 @@ export default function BatchesPage() {
               ) : null}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-semibold text-accent">партида {b.batch}</p>
+                  <p className="font-mono text-xs font-semibold text-accent">{batchLabel(b.batch)}</p>
                   <p className="font-semibold text-neutral-900">{a?.name ?? '—'}</p>
                   <p className="mt-1 text-xs text-neutral-500">
                     {supplier(b.supplierId)?.name ?? '—'} · получена {new Date(b.receivedDate).toLocaleDateString('bg-BG')}

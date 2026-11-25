@@ -33,6 +33,18 @@ export const DEMO_WAREHOUSES: Warehouse[] = [
     active: true,
     operations: ['Приемане', 'Изписване', 'Трансфер', 'Инвентаризация'],
   },
+  {
+    id: 'wh-2',
+    code: 'СК-002',
+    name: 'Хладилен склад Пловдив',
+    kind: 'Хладилен склад',
+    companyId: 'co-1',
+    address: 'гр. Пловдив, Северна индустриална зона, ул. „Студена" 3',
+    responsiblePerson: 'Мария Георгиева',
+    phone: '+359 888 300 400',
+    active: true,
+    operations: ['Приемане', 'Изписване', 'Трансфер'],
+  },
 ];
 
 export const DEMO_COUNTERPARTIES: Counterparty[] = [
@@ -150,6 +162,15 @@ export const DEMO_INVOICES: Invoice[] = [
     supplierId: 'cp-1', warehouseId: 'wh-1', vatRate: 20,
     lines: [{ articleId: 'art-3', quantity: 10, unitPrice: 18.9, batch: 'КШ-1122', expiryDate: '2027-01-15' }],
     source: 'Ръчно въвеждане', status: 'Платена', notes: '',
+  },
+  {
+    id: 'inv-6', number: '0000004601', date: '2026-11-24', dueDate: '2026-12-24',
+    supplierId: 'cp-1', warehouseId: 'wh-2', vatRate: 20,
+    lines: [
+      { articleId: 'art-2', quantity: 20, unitPrice: 6.9, batch: 'С-1124', expiryDate: '2027-02-24' },
+      { articleId: 'art-4', quantity: 60, unitPrice: 0.95, batch: '', expiryDate: '' },
+    ],
+    source: 'Снимка', fileName: 'IMG_20261124_0815.jpg', status: 'Чернова', notes: 'Без партида за киселото мляко — по избор',
   },
 ];
 
