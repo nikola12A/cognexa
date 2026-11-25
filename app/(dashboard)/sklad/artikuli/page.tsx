@@ -18,15 +18,15 @@ function validEan(code: string): boolean {
 }
 
 export default function ArticlesPage() {
-  const { articles, invoices, issues, counterparties, addArticle } = useWarehouseStore();
+  const { articles, invoices, issues, counterparties, addArticle, readOnly } = useWarehouseStore();
   const [creating, setCreating] = useState(false);
   const [q, setQ] = useState('');
   const [category, setCategory] = useState<string>('');
 
   // „Нов артикул" from the invoice form lands here with ?nov=1.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('nov') === '1') setCreating(true);
-  }, []);
+    if (!readOnly && new URLSearchParams(window.location.search).get('nov') === '1') setCreating(true);
+  }, [readOnly]);
 
   const stock = useMemo(() => stockByArticle(computeBatches(invoices, issues)), [invoices, issues]);
   const suppliersOf = (articleId: string) => {
@@ -48,7 +48,7 @@ export default function ArticlesPage() {
         title="Артикули"
         description="Номенклатурата на склада — всеки артикул веднъж, с код, баркод, мярка и минимална наличност. Фактурите и изписването избират от този списък."
         action={
-          creating ? null : (
+          creating || readOnly ? null : (
             <button type="button" onClick={() => setCreating(true)} className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
               <span aria-hidden="true" className="text-base leading-none">+</span> Нов артикул
             </button>
@@ -56,7 +56,7 @@ export default function ArticlesPage() {
         }
       />
 
-      {creating ? (
+      {creating && !readOnly ? (
         <NewArticleForm
           existing={articles.map((a) => ({ code: a.code.toLowerCase(), barcode: a.barcode }))}
           onCancel={() => setCreating(false)}

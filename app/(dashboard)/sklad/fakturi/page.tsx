@@ -12,7 +12,7 @@ const STATUS_TONE: Record<InvoiceStatus, 'amber' | 'violet' | 'green'> = {
 };
 
 export default function InvoicesPage() {
-  const { invoices, counterparties } = useWarehouseStore();
+  const { invoices, counterparties, readOnly } = useWarehouseStore();
   const name = (id: string) => counterparties.find((c) => c.id === id)?.name ?? '—';
   const total = invoices.reduce((s, i) => s + invoiceTotals(i).gross, 0);
   const unpaid = invoices.filter((i) => i.status !== 'Платена').reduce((s, i) => s + invoiceTotals(i).gross, 0);
@@ -23,7 +23,7 @@ export default function InvoicesPage() {
         eyebrow="Склад / Фактури"
         title="Фактури"
         description="Входящи фактури от доставчици — снимани с телефона, качени като файл или въведени ръчно."
-        action={<PrimaryLink href="/sklad/fakturi/nova">Добави фактура</PrimaryLink>}
+        action={readOnly ? null : <PrimaryLink href="/sklad/fakturi/nova">Добави фактура</PrimaryLink>}
       />
 
       <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.07]">

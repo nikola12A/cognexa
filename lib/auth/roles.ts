@@ -84,8 +84,21 @@ export async function roleForCookie(cookie: string | undefined, p: Passwords): P
 const GUEST_PAGES = new Set(['/', '/chat', '/search']);
 const GUEST_API = new Set(['POST /api/chat', 'POST /api/search', 'POST /api/auth/logout']);
 
+/**
+ * Warehouse module: guests may VIEW it (owner's decision, 2026-11-25) but never
+ * change it. Screens whose only purpose is to change data stay closed, and every
+ * /api route outside GUEST_API — including /api/sklad/* — stays closed too.
+ */
+const SKLAD_EDIT_SEGMENTS = new Set(['nov', 'nova', 'izpisvane']);
+
+function guestMayViewSklad(path: string): boolean {
+  if (path !== '/sklad' && !path.startsWith('/sklad/')) return false;
+  return !path.split('/').some((seg) => SKLAD_EDIT_SEGMENTS.has(seg));
+}
+
 export function guestMayAccess(pathname: string, method: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (path.startsWith('/api/')) return GUEST_API.has(`${method.toUpperCase()} ${path}`);
-  return GUEST_PAGES.has(path);
+  if (method.toUpperCase() !== 'GET' && method.toUpperCase() !== 'HEAD') return GUEST_PAGES.has(path);
+  return GUEST_PAGES.has(path) || guestMayViewSklad(path);
 }

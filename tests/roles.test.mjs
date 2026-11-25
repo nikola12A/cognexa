@@ -64,3 +64,12 @@ test('guest may NOT manage documents or clients', () => {
     ['/some-future-page', 'GET'],
   ]) assert.equal(guestMayAccess(path, method), false, `${method} ${path}`);
 });
+
+test('guest may VIEW the warehouse module but not open its editing screens or APIs', () => {
+  for (const path of ['/sklad', '/sklad/skladove', '/sklad/nalichnosti', '/sklad/partidi', '/sklad/dostavki', '/sklad/dostavki/cp-1', '/sklad/fakturi', '/sklad/fakturi/inv-1', '/sklad/firmi/cp-1', '/sklad/artikuli'])
+    assert.equal(guestMayAccess(path, 'GET'), true, path);
+  for (const path of ['/sklad/fakturi/nova', '/sklad/firmi/nova', '/sklad/nalichnosti/izpisvane', '/skladx', '/sklad-admin'])
+    assert.equal(guestMayAccess(path, 'GET'), false, path);
+  assert.equal(guestMayAccess('/sklad/nalichnosti', 'POST'), false); // server actions / form posts
+  assert.equal(guestMayAccess('/api/sklad/extract', 'POST'), false);
+});

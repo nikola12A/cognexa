@@ -20,7 +20,7 @@ const FILTERS: { id: 'all' | ExpiryState; label: string }[] = [
 
 /** Партиди — every batch still in stock, soonest expiry first, with traceability to the supplier and invoice. */
 export default function BatchesPage() {
-  const { invoices, issues, articleById, counterparties, warehouses } = useWarehouseStore();
+  const { invoices, issues, articleById, counterparties, warehouses, readOnly } = useWarehouseStore();
   const [filter, setFilter] = useState<'all' | ExpiryState>('all');
   /** null = closed; '' = new batch of any article; an id = next batch of that article. */
   const [formFor, setFormFor] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export default function BatchesPage() {
         title="Партиди и срок на годност"
         description="Всяка партида в склада — първо тези с най-близък срок. Проследимост до доставчика и фактурата."
         action={
-          formFor === null ? (
+          formFor === null && !readOnly ? (
             <button type="button" onClick={() => setFormFor('')} className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
               <span aria-hidden="true" className="text-base leading-none">+</span> Нова партида
             </button>
@@ -60,7 +60,7 @@ export default function BatchesPage() {
         }
       />
 
-      {formFor !== null ? (
+      {formFor !== null && !readOnly ? (
         <NewBatchForm
           key={formFor}
           initialArticleId={formFor || undefined}
@@ -128,13 +128,14 @@ export default function BatchesPage() {
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <ExpiryBadge expiryDate={b.expiryDate} days={daysUntil(b.expiryDate)} state={state} />
-                {state === 'expired' ? (
+                {readOnly ? null : state === 'expired' ? (
                   <Link href={`/sklad/nalichnosti/izpisvane?article=${b.articleId}&reason=Брак`} className="text-sm font-semibold text-red-700 hover:underline">
                     Бракувай →
                   </Link>
                 ) : state === 'week' ? (
                   <span className="text-xs text-amber-800">Изпиши с предимство (FEFO)</span>
                 ) : null}
+                {readOnly ? null : (
                 <button
                   type="button"
                   onClick={() => { setFormFor(b.articleId); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
@@ -142,6 +143,7 @@ export default function BatchesPage() {
                 >
                   + Следваща партида
                 </button>
+                )}
               </div>
             </li>
           );

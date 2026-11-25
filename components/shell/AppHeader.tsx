@@ -32,10 +32,10 @@ export default async function AppHeader({ className }: { className?: string }) {
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-white/10 bg-surface/70 py-2 pr-2 pl-4 shadow-[0_10px_40px_-12px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.06)] backdrop-blur-xl sm:pl-5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Link href="/chat" aria-label="Cognexa — чат" className="rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
-            <Logo compact={role === 'admin'} />
+            <Logo compact />
           </Link>
-          {/* Warehouse module (prototype) — admin only; the middleware closes /sklad to guests. */}
-          {role === 'admin' ? <WarehouseMenu /> : null}
+          {/* Warehouse module. Guests get it read-only (middleware + readOnly store flag). */}
+          <WarehouseMenu />
         </div>
         {/* Guests see only what they can open; the middleware enforces the same
             rule, so hiding links here is presentation, not protection. */}

@@ -11,7 +11,7 @@ import {
 } from '@/lib/warehouse/types';
 
 export default function WarehousesPage() {
-  const { warehouses, companies, addWarehouse } = useWarehouseStore();
+  const { warehouses, companies, addWarehouse, readOnly } = useWarehouseStore();
   const [creating, setCreating] = useState(false);
   const companyName = (id: string) => companies.find((c) => c.id === id)?.name ?? '—';
 
@@ -22,7 +22,7 @@ export default function WarehousesPage() {
         title="Складове"
         description="Неограничен брой складове. За всеки — код, вид, предприятие, отговорно лице и разрешени операции."
         action={
-          creating ? null : (
+          creating || readOnly ? null : (
             <button type="button" onClick={() => setCreating(true)} className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
               <span aria-hidden="true" className="text-base leading-none">+</span> Нов склад
             </button>

@@ -11,7 +11,7 @@ import { Badge, Field, FieldGrid, INPUT, PageHeader, PrimaryLink } from '@/compo
  * under Доставчици.
  */
 export default function CompaniesPage() {
-  const { counterparties } = useWarehouseStore();
+  const { counterparties, readOnly } = useWarehouseStore();
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
   const shown = counterparties.filter(
@@ -24,7 +24,7 @@ export default function CompaniesPage() {
         eyebrow="Склад / Фирми"
         title="Фирми"
         description="Фирмите, от които купуваме — фирмени данни, регистрация и банкова сметка."
-        action={<PrimaryLink href="/sklad/firmi/nova">Нова фирма</PrimaryLink>}
+        action={readOnly ? null : <PrimaryLink href="/sklad/firmi/nova">Нова фирма</PrimaryLink>}
       />
 
       <input
