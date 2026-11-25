@@ -3,6 +3,7 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
+  isStepCount,
   streamText,
 } from 'ai';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -28,6 +29,27 @@ import {
   toHttpStatus,
   type ChatMessage,
 } from '@/lib/rag';
+import { isWarehouseQuestion, type WarehouseSnapshot } from '@/lib/warehouse/chat/query';
+import { warehouseTools, warehouseToolsSegment, type WarehouseSource } from '@/lib/warehouse/server/chat-tools';
+import { loadState } from '@/lib/warehouse/server/repo';
+
+/** Tool rounds before the answer must be written: enough for a retry with simpler words
+ *  plus a second tool, small enough that one question cannot loop. */
+const WAREHOUSE_MAX_STEPS = 5;
+
+/**
+ * The warehouse snapshot for this question, or null. A warehouse outage must never take
+ * the document chat down with it, so a failure is logged and the turn simply proceeds
+ * without the warehouse tools.
+ */
+async function loadWarehouse(): Promise<WarehouseSnapshot | null> {
+  try {
+    return await loadState();
+  } catch (err) {
+    console.error('[CHAT] warehouse snapshot unavailable', err);
+    return null;
+  }
+}
 
 // Edge is forbidden for RAG routes (project instructions): the service-role Postgres
 // path and the embeddings client both want the Node runtime.
@@ -177,13 +199,17 @@ export async function POST(request: NextRequest) {
     // D-03 / D-04: the retrieval constants are reused unchanged. The similarity floor
     // is left at the single project-wide value that searchChunks already applies, so
     // chat and /search cannot drift apart.
-    const { results } = await searchChunks({
-      query: question,
-      // The REQUEST's scope, always — never a constant this route chose, and no longer a
-      // fallback either. The field is required above.
-      clientScope,
-      topK: SEARCH_DEFAULT_TOP_K,
-    });
+    // The warehouse snapshot loads alongside retrieval, so it adds no latency of its own.
+    const [{ results }, warehouse] = await Promise.all([
+      searchChunks({
+        query: question,
+        // The REQUEST's scope, always — never a constant this route chose, and no longer a
+        // fallback either. The field is required above.
+        clientScope,
+        topK: SEARCH_DEFAULT_TOP_K,
+      }),
+      loadWarehouse(),
+    ]);
 
     // ---- GATE 1 (D-01 / CHAT-04 / REFUSE-02): can this context answer the question? ----
     //
@@ -207,8 +233,16 @@ export async function POST(request: NextRequest) {
     // the provider's credentials to be reachable. Making it depend on the key would
     // make Success Criterion 4 untestable in exactly the environment where it matters,
     // and 04-08 proved it live with no key present (200 + `x-cognexa-generation: skipped`).
+    //
+    // EXTENDED 2026-11-25 for the warehouse. The documents are no longer the only source:
+    // a question the warehouse may answer (by topic words or by naming one of its
+    // records — `isWarehouseQuestion`, pure and unit-tested) goes to the model WITH the
+    // read-only warehouse tools, and the model abstains through gate 2 if they hold
+    // nothing. A question about neither still returns here, above the model call site,
+    // exactly as before.
     const verdict = judgeRelevance(results, lexicalTerms(question));
-    if (!verdict.answerable) {
+    const warehouseOn = warehouse !== null && isWarehouseQuestion(question, warehouse);
+    if (!verdict.answerable && !warehouseOn) {
       // D-05: used here and only here. It never branches the prompt — no model is
       // involved at all and the only thing being chosen is a log field.
       const lang = detectLanguage(question) ?? 'bg';
@@ -252,7 +286,14 @@ export async function POST(request: NextRequest) {
       throw new RagError('GENERATION', MESSAGES.generationKeyMissing);
     }
 
-    const envelope = buildRagPrompt(question, results);
+    // Excerpts gate 1 judged irrelevant are not handed to the model when it is here only
+    // for the warehouse: they would be noise it is told to answer from.
+    const today = new Date().toISOString().slice(0, 10);
+    const envelope = buildRagPrompt(
+      question,
+      verdict.answerable ? results : [],
+      warehouseOn ? { tools: warehouseToolsSegment(today) } : {},
+    );
     // The whole in-session conversation goes to generation under the D-19 rail, which
     // is a MESSAGE COUNT — the generation model ships its own tokenizer, so a budget
     // computed with this repo's chunking encoder would not be the rail it claims to be.
@@ -302,6 +343,16 @@ export async function POST(request: NextRequest) {
         writer.write({ type: 'data-citations', data: envelope.citations });
         writer.write({ type: 'data-stage', data: { stage: 'generating' }, transient: true });
 
+        // Each warehouse page a tool read becomes a source chip. Written under one id, so
+        // every write replaces the previous list instead of adding a part.
+        const warehouseSources: WarehouseSource[] = [];
+        const onSource = (src: WarehouseSource) => {
+          if (warehouseSources.some((x) => x.href === src.href)) return;
+          warehouseSources.push(src);
+          writer.write({ type: 'data-warehouse', id: 'warehouse', data: { sources: [...warehouseSources] } });
+        };
+        const tools = warehouseOn && warehouse ? warehouseTools(warehouse, onSource) : undefined;
+
         const result = streamText({
           // `.chat()`, deliberately NOT the bare callable. The bare callable resolves to
           // the Responses API, whose provider-options schema types reasoningEffort as a
@@ -320,6 +371,7 @@ export async function POST(request: NextRequest) {
           // below is not merely a latency choice.
           maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
           maxRetries: 2,
+          ...(tools ? { tools, stopWhen: isStepCount(WAREHOUSE_MAX_STEPS) } : {}),
           providerOptions: {
             // 'none' — the documented no-reasoning value, and the replacement for the
             // vendor-specific thinking-disabled setting this route used to send. NOT
@@ -342,9 +394,11 @@ export async function POST(request: NextRequest) {
           console.warn('[CHAT] abstention marker seen after position 0 — prompt example may be needed');
         }
         console.info(
-          '[CHAT] gate=%s chunks=%d',
+          '[CHAT] gate=%s chunks=%d warehouse=%s sources=%d',
           outcome === 'refusal' ? 'abstained' : 'answered',
-          results.length,
+          verdict.answerable ? results.length : 0,
+          warehouseOn ? 'on' : 'off',
+          warehouseSources.length,
         );
         writer.write({ type: 'finish', messageMetadata: { generation: 'ran' } });
       },

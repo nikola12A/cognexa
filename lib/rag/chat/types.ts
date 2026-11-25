@@ -102,5 +102,11 @@ export type ChatMessage = UIMessage<
      */
     scope: { clientName: string | null };
     stage: { stage: 'retrieving' | 'generating' };
+    /**
+     * The warehouse pages the model's read-only tools consulted for this turn, as
+     * chips linking to them. Warehouse facts carry no [n] marker — those stay reserved
+     * for document excerpts — so this list is their provenance.
+     */
+    warehouse: { sources: { label: string; href: string }[] };
   }
 >;

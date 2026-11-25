@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { MESSAGES } from '@/lib/rag/messages';
 import RefusalCard from './RefusalCard';
@@ -183,6 +184,9 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
   }
 
   const citations = parts.find((p) => p.type === 'data-citations')?.data ?? [];
+  // The warehouse pages the read-only tools consulted. Its own provenance surface: warehouse
+  // facts carry no [n] marker, so these chips are where „откъде е това число" is answered.
+  const warehouseSources = parts.find((p) => p.type === 'data-warehouse')?.data.sources ?? [];
 
   // Case B — the generation died before a single token arrived. Replace the turn
   // outright; an empty card is never left on screen.
@@ -245,6 +249,24 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
                   }
                 />
               </div>
+            ))}
+          </div>
+        ) : null}
+
+        {warehouseSources.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-4">
+            <span className="text-xs text-neutral-600">Данни от склада:</span>
+            {warehouseSources.map((src) => (
+              <Link
+                key={src.href}
+                href={src.href}
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent ring-1 ring-accent/30 transition-colors hover:bg-accent/20"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5" aria-hidden="true">
+                  <path d="M3 9l9-5 9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" strokeLinejoin="round" />
+                </svg>
+                {src.label}
+              </Link>
             ))}
           </div>
         ) : null}
