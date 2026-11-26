@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Logo from './Logo';
 import NavLinks from './NavLinks';
 import WarehouseMenu from './WarehouseMenu';
+import RequestsButton from './RequestsButton';
 // Direct from the copy module, not the `@/lib/rag` barrel: the barrel re-exports
 // `server-only` code and this header is imported by the layout every client page
 // renders under. Every nav label is a `MESSAGES` key, never an inline string.
@@ -36,6 +37,8 @@ export default async function AppHeader({ className }: { className?: string }) {
           </Link>
           {/* Warehouse module. Guests get it read-only (middleware + readOnly store flag). */}
           <WarehouseMenu />
+          {/* Purchase requests waiting for a decision — the admin's inbox. */}
+          {role === 'admin' ? <RequestsButton /> : null}
         </div>
         {/* Guests see only what they can open; the middleware enforces the same
             rule, so hiding links here is presentation, not protection. */}

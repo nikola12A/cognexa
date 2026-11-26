@@ -82,7 +82,14 @@ export async function roleForCookie(cookie: string | undefined, p: Passwords): P
  * APIs: asking (chat), searching, and signing out.
  */
 const GUEST_PAGES = new Set(['/', '/chat', '/search']);
-const GUEST_API = new Set(['POST /api/chat', 'POST /api/search', 'POST /api/auth/logout']);
+const GUEST_API = new Set([
+  'POST /api/chat',
+  'POST /api/search',
+  'POST /api/auth/logout',
+  // The one warehouse write open to guests (owner's decision, 2026-11-26): sending a
+  // purchase request. It moves no stock; only an admin can act on it.
+  'POST /api/sklad/requests',
+]);
 
 /**
  * Warehouse module: guests may VIEW it (owner's decision, 2026-11-25) but never

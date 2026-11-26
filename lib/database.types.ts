@@ -434,6 +434,95 @@ export type Database = {
           },
         ]
       }
+      wh_purchase_requests: {
+        Row: {
+          article_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string
+          expected_date: string | null
+          id: string
+          note: string
+          ordered_quantity: number | null
+          quantity: number
+          received_at: string | null
+          requested_by: string
+          requested_role: string
+          status: string
+          supplier_id: string | null
+          tenant_id: string
+          updated_at: string
+          warehouse_id: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          expected_date?: string | null
+          id?: string
+          note?: string
+          ordered_quantity?: number | null
+          quantity: number
+          received_at?: string | null
+          requested_by: string
+          requested_role: string
+          status?: string
+          supplier_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          warehouse_id: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string
+          expected_date?: string | null
+          id?: string
+          note?: string
+          ordered_quantity?: number | null
+          quantity?: number
+          received_at?: string | null
+          requested_by?: string
+          requested_role?: string
+          status?: string
+          supplier_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_purchase_requests_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "wh_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_purchase_requests_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "wh_counterparties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_purchase_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_purchase_requests_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "wh_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wh_receipt_lines: {
         Row: {
           article_id: string

@@ -1,0 +1,32 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { currentRole } from '@/lib/auth/session';
+import { countPendingRequests, createRequest } from '@/lib/warehouse/server/repo';
+import { RequestBody } from '@/lib/warehouse/server/schemas';
+import { errorResponse, parseJson } from '@/lib/warehouse/server/http';
+
+/**
+ * POST — a new purchase request. The ONE warehouse write a guest may make (owner's
+ * decision, 2026-11-26): a storekeeper on the guest login flags what is running out.
+ * It changes no stock; an admin decides on it. The role is recorded from the
+ * middleware-verified header.
+ */
+export const runtime = 'nodejs';
+
+export async function POST(req: NextRequest) {
+  const body = await parseJson(req, RequestBody);
+  if (body instanceof NextResponse) return body;
+  try {
+    return NextResponse.json({ id: await createRequest(body, await currentRole()) }, { status: 201 });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/** GET — the number of requests waiting for a decision (admin header badge; guests are closed out by the middleware). */
+export async function GET() {
+  try {
+    return NextResponse.json({ pending: await countPendingRequests() }, { headers: { 'cache-control': 'no-store' } });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}

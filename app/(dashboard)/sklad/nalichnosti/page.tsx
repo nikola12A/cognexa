@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
+import RequestButton from '@/components/warehouse/RequestButton';
 import { ExpiryBadge, INPUT, PageHeader, PrimaryLink, StockLevelBadge, batchLabel } from '@/components/warehouse/ui';
 import { computeBatches, daysUntil, expiryState, stockByArticle, stockLevel, type Batch } from '@/lib/warehouse/stock';
 import { formatQty } from '@/lib/warehouse/supplies';
@@ -194,6 +195,7 @@ export default function StockPage() {
             ) : (
               <p className="border-t border-white/[0.06] px-5 py-3 text-sm text-neutral-500 sm:px-6">Няма наличност.</p>
             )}
+            <RequestButton article={a} sellable={sellable} defaultWarehouseId={warehouseId || s?.batches[0]?.warehouseId || ''} />
           </article>
         ))}
         {rows.length === 0 ? <p className="surface p-8 text-center text-sm text-neutral-500">Нищо не отговаря на търсенето.</p> : null}

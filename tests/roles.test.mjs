@@ -84,3 +84,15 @@ test('guest may READ the warehouse API (state, receipt files) but never write to
     ['/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'DELETE'],
   ]) assert.equal(guestMayAccess(path, method), false, `${method} ${path}`);
 });
+
+test('guest may SEND a purchase request, and see the requests page — but never decide one', () => {
+  assert.equal(guestMayAccess('/api/sklad/requests', 'POST'), true);
+  assert.equal(guestMayAccess('/sklad/zayavki', 'GET'), true);
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  assert.equal(guestMayAccess(`/api/sklad/requests/${id}`, 'PATCH'), false);
+  assert.equal(guestMayAccess(`/api/sklad/requests/${id}`, 'POST'), false);
+  assert.equal(guestMayAccess('/api/sklad/requests', 'GET'), false, 'the admin badge count stays admin-only');
+  // Sending a request opened no other warehouse write.
+  for (const p of ['/api/sklad/issues', '/api/sklad/receipts', '/api/sklad/articles', '/api/sklad/warehouses', '/api/sklad/counterparties'])
+    assert.equal(guestMayAccess(p, 'POST'), false, p);
+});

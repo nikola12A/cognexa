@@ -199,3 +199,36 @@ export function invoiceTotals(inv: Pick<Invoice, 'lines' | 'vatRate'>) {
 export function formatMoney(value: number, currency = 'EUR'): string {
   return new Intl.NumberFormat('bg-BG', { style: 'currency', currency }).format(value);
 }
+
+/* ---------- Purchase requests (заявки) ---------- */
+
+/** Чакаща → Поръчана → Получена, or Чакаща → Отхвърлена. */
+export const REQUEST_STATUSES = ['Чакаща', 'Поръчана', 'Отхвърлена', 'Получена'] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+/** A storekeeper's request to re-order an article; an admin orders it or rejects it. */
+export type PurchaseRequest = {
+  id: string;
+  articleId: string;
+  warehouseId: string;
+  quantity: number;
+  note: string;
+  requestedBy: string;
+  requestedRole: 'admin' | 'guest';
+  status: RequestStatus;
+  supplierId: string; // '' until ordered
+  orderedQuantity: number | null;
+  expectedDate: string; // '' = not given
+  decisionNote: string;
+  createdAt: string; // ISO timestamp
+  decidedAt: string; // '' until decided
+  receivedAt: string; // '' until received
+};
+
+/** Which decisions are allowed from which status. The server enforces the same table. */
+export const REQUEST_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
+  'Чакаща': ['Поръчана', 'Отхвърлена'],
+  'Поръчана': ['Получена'],
+  'Отхвърлена': [],
+  'Получена': [],
+};

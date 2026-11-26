@@ -48,3 +48,16 @@ export const ReceiptBody = z.strictObject({
     batch: text(60), expiryDate: z.union([isoDate, z.literal('')]),
   })).min(1).max(300),
 });
+
+/** A new request (guests may send this one). */
+export const RequestBody = z.strictObject({
+  articleId: uuid, warehouseId: uuid, quantity: z.number().positive().max(1e9),
+  requestedBy: text(80).min(1), note: text(500),
+});
+
+/** An admin's decision on a request. */
+export const RequestDecisionBody = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('Поръчана'), supplierId: uuid, orderedQuantity: z.number().positive().max(1e9), expectedDate: z.union([isoDate, z.literal('')]), decisionNote: text(500) }),
+  z.strictObject({ status: z.literal('Отхвърлена'), decisionNote: text(500).min(1) }),
+  z.strictObject({ status: z.literal('Получена') }),
+]);

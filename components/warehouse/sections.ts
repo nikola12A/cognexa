@@ -7,4 +7,5 @@ export const WAREHOUSE_SECTIONS = [
   { href: '/sklad/firmi', label: 'Фирми', hint: 'Фирмени данни: ЕИК, ДДС, адрес, банка' },
   { href: '/sklad/dostavki', label: 'Доставки', hint: 'Какво ни е доставено, кога, от кого и на каква цена' },
   { href: '/sklad/fakturi', label: 'Фактури', hint: 'Снимка, файл или ръчно въвеждане' },
+  { href: '/sklad/zayavki', label: 'Заявки', hint: 'Какво е заявено за поръчка и докъде е стигнало' },
 ] as const;

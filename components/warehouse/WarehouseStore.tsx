@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Article, Company, Counterparty, Invoice, StockIssue, Warehouse } from '@/lib/warehouse/types';
+import type { Article, Company, Counterparty, Invoice, PurchaseRequest, StockIssue, Warehouse } from '@/lib/warehouse/types';
 
 /**
  * Warehouse data, from the server (Supabase, via /api/sklad/*). Every screen reads
@@ -18,6 +18,7 @@ type State = {
   invoices: Invoice[];
   articles: Article[];
   issues: StockIssue[];
+  requests: PurchaseRequest[];
 };
 
 type Store = State & {
@@ -28,6 +29,16 @@ type Store = State & {
   addIssues: (rows: Omit<StockIssue, 'id'>[]) => Promise<void>;
   /** Saves a receiving document (and its original file). `fileWarning` if only the file failed. */
   addInvoice: (i: Omit<Invoice, 'id' | 'previewUrl'>, file?: File | null) => Promise<{ id: string; fileWarning?: string }>;
+  /** A purchase request — the one write guests may make. */
+  addRequest: (r: { articleId: string; warehouseId: string; quantity: number; requestedBy: string; note: string }) => Promise<string>;
+  /** Admin: order (with supplier), reject (with reason) or mark received. */
+  decideRequest: (
+    id: string,
+    d:
+      | { status: 'Поръчана'; supplierId: string; orderedQuantity: number; expectedDate: string; decisionNote: string }
+      | { status: 'Отхвърлена'; decisionNote: string }
+      | { status: 'Получена' },
+  ) => Promise<void>;
   refresh: () => Promise<void>;
   /** Read-only view: hides every editing control (guests). */
   readOnly: boolean;
@@ -87,6 +98,15 @@ export function WarehouseStoreProvider({ children, readOnly = false }: { childre
       addArticle: async (a) => (await write<{ id: string }>('/api/sklad/articles', json(a))).id,
       addIssues: async (rows) => {
         await write('/api/sklad/issues', json({ rows }));
+      },
+      addRequest: async (r) => {
+        const { id } = await write<{ id: string }>('/api/sklad/requests', json(r));
+        window.dispatchEvent(new Event('cognexa:requests-changed'));
+        return id;
+      },
+      decideRequest: async (id, d) => {
+        await write(`/api/sklad/requests/${id}`, { ...json(d), method: 'PATCH' });
+        window.dispatchEvent(new Event('cognexa:requests-changed'));
       },
       addInvoice: async (i, file) => {
         const form = new FormData();

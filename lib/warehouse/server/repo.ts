@@ -4,9 +4,10 @@ import type { Database } from '@/lib/database.types';
 import { getTenantId } from '@/lib/rag/tenant';
 import type {
   Article, ArticleCategory, Company, Counterparty, CounterpartyRole, Invoice, InvoiceSource, InvoiceStatus,
-  IssueReason, PaymentMethod, PersonType, ReceiptDocType, StockIssue, StorageClass, Warehouse, WarehouseKind,
-  WarehouseOperation,
+  IssueReason, PaymentMethod, PersonType, PurchaseRequest, ReceiptDocType, RequestStatus, StockIssue, StorageClass,
+  Warehouse, WarehouseKind, WarehouseOperation,
 } from '../types';
+import { REQUEST_TRANSITIONS } from '../types';
 
 /**
  * The warehouse module's only door to the database. Service role, server only —
@@ -56,12 +57,13 @@ export type WarehouseState = {
   articles: Article[];
   invoices: Invoice[];
   issues: StockIssue[];
+  requests: PurchaseRequest[];
 };
 
 export async function loadState(): Promise<WarehouseState> {
   const t = await getTenantId();
   const c = db();
-  const [co, wh, cp, ar, rc, ln, is] = await Promise.all([
+  const [co, wh, cp, ar, rc, ln, is, rq] = await Promise.all([
     c.from('wh_companies').select('*').eq('tenant_id', t).order('name'),
     c.from('wh_warehouses').select('*').eq('tenant_id', t).order('code'),
     c.from('wh_counterparties').select('*').eq('tenant_id', t).order('name'),
@@ -69,8 +71,9 @@ export async function loadState(): Promise<WarehouseState> {
     c.from('wh_receipts').select('*').eq('tenant_id', t).order('doc_date', { ascending: false }),
     c.from('wh_receipt_lines').select('*').eq('tenant_id', t).order('line_no'),
     c.from('wh_stock_issues').select('*').eq('tenant_id', t).order('issue_date'),
+    c.from('wh_purchase_requests').select('*').eq('tenant_id', t).order('created_at', { ascending: false }),
   ]);
-  for (const [name, r] of [['companies', co], ['warehouses', wh], ['counterparties', cp], ['articles', ar], ['receipts', rc], ['lines', ln], ['issues', is]] as const) {
+  for (const [name, r] of [['companies', co], ['warehouses', wh], ['counterparties', cp], ['articles', ar], ['receipts', rc], ['lines', ln], ['issues', is], ['requests', rq]] as const) {
     if (r.error) fail(`load ${name}`, r.error);
   }
 
@@ -115,6 +118,13 @@ export async function loadState(): Promise<WarehouseState> {
     issues: (is.data ?? []).map((r) => ({
       id: r.id, date: r.issue_date, warehouseId: r.warehouse_id, articleId: r.article_id, batch: r.batch,
       quantity: num(r.quantity), reason: r.reason as IssueReason, note: r.note,
+    })),
+    requests: (rq.data ?? []).map((r) => ({
+      id: r.id, articleId: r.article_id, warehouseId: r.warehouse_id, quantity: num(r.quantity), note: r.note,
+      requestedBy: r.requested_by, requestedRole: r.requested_role as 'admin' | 'guest', status: r.status as RequestStatus,
+      supplierId: r.supplier_id ?? '', orderedQuantity: r.ordered_quantity === null ? null : num(r.ordered_quantity),
+      expectedDate: r.expected_date ?? '', decisionNote: r.decision_note, createdAt: r.created_at,
+      decidedAt: r.decided_at ?? '', receivedAt: r.received_at ?? '',
     })),
   };
 }
@@ -229,4 +239,67 @@ export async function receiptFileUrl(receiptId: string): Promise<string> {
   const signed = await c.storage.from(INVOICE_BUCKET).createSignedUrl(data.file_path, 60);
   if (signed.error || !signed.data) fail('sign receipt file', signed.error ?? {});
   return signed.data.signedUrl;
+}
+
+/* ------------------------------------------------------------------ requests */
+
+/** A new request. The role comes from the middleware-verified header, never the body. */
+export async function createRequest(
+  r: { articleId: string; warehouseId: string; quantity: number; requestedBy: string; note: string },
+  role: 'admin' | 'guest',
+): Promise<string> {
+  const t = await getTenantId();
+  const c = db();
+  const [w, a] = await Promise.all([
+    c.from('wh_warehouses').select('id').eq('tenant_id', t).eq('id', r.warehouseId).maybeSingle(),
+    c.from('wh_articles').select('id').eq('tenant_id', t).eq('id', r.articleId).maybeSingle(),
+  ]);
+  if (w.error) fail('check warehouse', w.error);
+  if (a.error) fail('check article', a.error);
+  if (!w.data || !a.data) throw new WarehouseError('INVALID', 'Свързан запис (склад или артикул) не е намерен.');
+  const { data, error } = await c.from('wh_purchase_requests').insert({
+    tenant_id: t, article_id: r.articleId, warehouse_id: r.warehouseId, quantity: r.quantity,
+    requested_by: r.requestedBy, requested_role: role, note: r.note,
+  }).select('id').single();
+  if (error) fail('create request', error);
+  return data.id;
+}
+
+export type RequestDecision =
+  | { status: 'Поръчана'; supplierId: string; orderedQuantity: number; expectedDate: string; decisionNote: string }
+  | { status: 'Отхвърлена'; decisionNote: string }
+  | { status: 'Получена' };
+
+/**
+ * Move a request along its procedure. The update is conditional on the status the
+ * transition starts from, so two admins deciding at once cannot both win, and a
+ * decided request cannot be decided again.
+ */
+export async function decideRequest(id: string, d: RequestDecision): Promise<void> {
+  const t = await getTenantId();
+  const c = db();
+  const from = (Object.keys(REQUEST_TRANSITIONS) as RequestStatus[]).filter((s) => REQUEST_TRANSITIONS[s].includes(d.status));
+  const now = new Date().toISOString();
+  let patch: Database['public']['Tables']['wh_purchase_requests']['Update'];
+  if (d.status === 'Поръчана') {
+    const sup = await c.from('wh_counterparties').select('id').eq('tenant_id', t).eq('id', d.supplierId).maybeSingle();
+    if (sup.error) fail('check supplier', sup.error);
+    if (!sup.data) throw new WarehouseError('INVALID', 'Доставчикът не е намерен.');
+    patch = { status: d.status, supplier_id: d.supplierId, ordered_quantity: d.orderedQuantity, expected_date: d.expectedDate || null, decision_note: d.decisionNote, decided_at: now };
+  } else if (d.status === 'Отхвърлена') {
+    patch = { status: d.status, decision_note: d.decisionNote, decided_at: now };
+  } else {
+    patch = { status: d.status, received_at: now };
+  }
+  const { data, error } = await c.from('wh_purchase_requests').update(patch).eq('tenant_id', t).eq('id', id).in('status', from).select('id');
+  if (error) fail('decide request', error);
+  if (!data?.length) throw new WarehouseError('CONFLICT', 'Заявката вече е обработена или не съществува — обновете страницата.');
+}
+
+/** How many requests wait for a decision — the admin header badge. */
+export async function countPendingRequests(): Promise<number> {
+  const t = await getTenantId();
+  const { count, error } = await db().from('wh_purchase_requests').select('id', { count: 'exact', head: true }).eq('tenant_id', t).eq('status', 'Чакаща');
+  if (error) fail('count requests', error);
+  return count ?? 0;
 }
