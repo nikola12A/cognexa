@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import CodeReveal from '@/components/accounts/CodeReveal';
 import { INPUT, Label } from '@/components/warehouse/ui';
+import { PLANS, planStatus, type PlanId } from '@/lib/billing/plans';
 
 /**
  * Платформа — the platform owner's console. Every firm on Cognexa, and a new one:
@@ -14,6 +15,7 @@ type FirmAdmin = { id: string; name: string; codeHint: string; lastLoginAt: stri
 type Firm = {
   id: string; name: string; createdAt: string; active: boolean; source: 'owner' | 'self' | 'system';
   businessType: string; contactName: string; contactEmail: string; contactPhone: string; people: number; admins: FirmAdmin[];
+  plan: PlanId; trialEndsAt: string; paidUntil: string | null; chatUsed: number; extractUsed: number;
 };
 
 export default function PlatformPage() {
@@ -26,8 +28,8 @@ export default function PlatformPage() {
   const [acting, setActing] = useState<string | null>(null);
   const [own, setOwn] = useState('');
 
-  async function act(f: Firm, body: Record<string, string>, confirmText: string, who?: string) {
-    if (acting || !window.confirm(confirmText)) return;
+  async function act(f: Firm, body: Record<string, string | number>, confirmText: string, who?: string) {
+    if (acting || (confirmText && !window.confirm(confirmText))) return;
     setActing(f.id);
     setError(null);
     try {
@@ -119,6 +121,7 @@ export default function PlatformPage() {
                 {f.people} {f.people === 1 ? 'човек' : 'души'} · създадена {new Date(f.createdAt).toLocaleDateString('bg-BG')}
                 {f.contactEmail || f.contactPhone ? <> · контакт: {[f.contactName, f.contactPhone, f.contactEmail].filter(Boolean).join(', ')}</> : null}
               </p>
+              <FirmPlan f={f} busy={acting === f.id} onAct={(body, confirmText) => act(f, body, confirmText)} />
               <div className="flex flex-wrap items-center gap-2">
                 {f.admins.map((a) => (
                   <button
@@ -140,6 +143,31 @@ export default function PlatformPage() {
             </li>
           ))}
         </ul>
+      </div>
+    </div>
+  );
+}
+
+/** The owner's plan controls for one firm: status, this month's usage, and the manual levers until online payment exists. */
+function FirmPlan({ f, busy, onAct }: { f: Firm; busy: boolean; onAct: (body: Record<string, string | number>, confirmText: string) => void }) {
+  const st = planStatus({ plan: f.plan, trialEndsAt: f.trialEndsAt, paidUntil: f.paidUntil });
+  const p = PLANS[f.plan];
+  const btn = 'rounded-full px-3 py-1 text-xs font-semibold text-neutral-700 ring-1 ring-white/10 hover:text-neutral-900 disabled:opacity-50';
+  return (
+    <div className="space-y-2 rounded-xl bg-white/[0.03] px-3 py-2.5 ring-1 ring-white/[0.06]">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-semibold text-neutral-900">{p.label}</span>
+        <span className={st.active ? 'text-[#4ade80]' : 'text-red-700'}>{st.active ? 'активен' : 'неактивен'}</span>
+        {f.plan === 'trial' ? <span className="text-neutral-500">до {new Date(f.trialEndsAt).toLocaleDateString('bg-BG')}{st.active ? ` (${st.daysLeft} дни)` : ''}</span> : null}
+        {f.plan === 'start' || f.plan === 'pro' ? <span className="text-neutral-500">платен до {f.paidUntil ? new Date(f.paidUntil).toLocaleDateString('bg-BG') : '—'}</span> : null}
+        <span className="text-neutral-500">· AI {f.chatUsed}{p.chat === null ? '' : `/${p.chat}`} · фактури {f.extractUsed}{p.extract === null ? '' : `/${p.extract}`}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <select aria-label="План" disabled={busy} value={f.plan} onChange={(e) => onAct({ action: 'set-plan', plan: e.target.value }, `Смяна на плана на „${f.name}“ на „${PLANS[e.target.value as PlanId].label}“?`)} className="rounded-full bg-transparent px-3 py-1 text-xs text-neutral-800 ring-1 ring-white/10">
+          {(Object.keys(PLANS) as PlanId[]).map((id) => <option key={id} value={id}>{PLANS[id].label}</option>)}
+        </select>
+        {f.plan === 'trial' ? <button type="button" disabled={busy} onClick={() => onAct({ action: 'extend-trial', days: 14 }, '')} className={btn}>+14 дни пробен</button> : null}
+        {f.plan === 'start' || f.plan === 'pro' ? <button type="button" disabled={busy} onClick={() => onAct({ action: 'mark-paid', months: 1 }, `Отбелязваш ли 1 платен месец за „${f.name}“?`)} className={btn}>+1 месец платен</button> : null}
       </div>
     </div>
   );

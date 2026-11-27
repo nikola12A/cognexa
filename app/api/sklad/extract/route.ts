@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { extractDocument, ExtractionError } from '@/lib/warehouse/extract';
+import { BillingError, takeAi } from '@/lib/billing/usage';
 
 /**
  * POST /api/sklad/extract — multipart form with one `file` (photo or PDF of a
@@ -30,6 +31,13 @@ export async function POST(req: NextRequest) {
   if (file.size > MAX_BYTES) return NextResponse.json({ error: 'Файлът е над 4 MB. За PDF — разделете го; снимките се смаляват автоматично.' }, { status: 413 });
 
   try {
+    // The firm's plan and monthly limit for invoice readings — only a valid file is counted.
+    try {
+      await takeAi('extract');
+    } catch (err) {
+      if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
+      throw err;
+    }
     const doc = await extractDocument({ data: new Uint8Array(await file.arrayBuffer()), mediaType: file.type, filename: file.name || 'document' });
     return NextResponse.json({ document: doc });
   } catch (err) {

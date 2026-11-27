@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { resetCode, setActive } from '@/lib/auth/accounts';
 import { accountError, requireAdmin } from '@/lib/auth/http';
+import { BillingError, assertCanAddPerson } from '@/lib/billing/usage';
 
 /** A new code (returned ONCE), or stop / restore access — only for people of the admin's own firm. */
 export const runtime = 'nodejs';
@@ -20,9 +21,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       const code = await resetCode(id, me.tenantId, me.userId);
       return NextResponse.json({ code }, { headers: { 'cache-control': 'no-store' } });
     }
+    if (parsed.data.action === 'activate') await assertCanAddPerson(me.tenantId);
     await setActive(id, me.tenantId, parsed.data.action === 'activate', me.userId);
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
     return accountError(err);
   }
 }

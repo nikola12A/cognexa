@@ -149,14 +149,16 @@ export type Firm = {
   id: string; name: string; createdAt: string; active: boolean; source: 'owner' | 'self' | 'system';
   businessType: string; contactName: string; contactEmail: string; contactPhone: string;
   people: number; admins: FirmAdmin[];
+  plan: string; trialEndsAt: string; paidUntil: string | null; chatUsed: number; extractUsed: number;
 };
 
 /** Every firm except internal ones (the evaluation tenant), newest first. */
 export async function listFirms(): Promise<Firm[]> {
   const c = db();
-  const [t, u] = await Promise.all([
-    c.from('tenants').select('id, name, created_at, active, signup_source, business_type, contact_name, contact_email, contact_phone').neq('signup_source', 'system').order('created_at', { ascending: false }),
+  const [t, u, use] = await Promise.all([
+    c.from('tenants').select('id, name, created_at, active, signup_source, business_type, contact_name, contact_email, contact_phone, plan, trial_ends_at, paid_until').neq('signup_source', 'system').order('created_at', { ascending: false }),
     c.from('app_users').select('id, tenant_id, name, role, code_hint, last_login_at').order('created_at'),
+    c.from('ai_usage').select('tenant_id, kind, used').eq('period', new Date().toISOString().slice(0, 7)),
   ]);
   if (t.error || u.error) throw new AccountError(500, 'Грешка при зареждане на фирмите.');
   return (t.data ?? []).map((f) => {
@@ -166,6 +168,9 @@ export async function listFirms(): Promise<Firm[]> {
       businessType: f.business_type, contactName: f.contact_name, contactEmail: f.contact_email, contactPhone: f.contact_phone,
       people: ppl.length,
       admins: ppl.filter((x) => x.role !== 'staff').map((x) => ({ id: x.id, name: x.name, codeHint: x.code_hint, lastLoginAt: x.last_login_at })),
+      plan: f.plan, trialEndsAt: f.trial_ends_at, paidUntil: f.paid_until,
+      chatUsed: (use.data ?? []).find((x) => x.tenant_id === f.id && x.kind === 'chat')?.used ?? 0,
+      extractUsed: (use.data ?? []).find((x) => x.tenant_id === f.id && x.kind === 'extract')?.used ?? 0,
     };
   });
 }

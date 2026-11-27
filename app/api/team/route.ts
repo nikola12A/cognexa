@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createPerson, listPeople } from '@/lib/auth/accounts';
 import { accountError, requireAdmin } from '@/lib/auth/http';
+import { BillingError, assertCanAddPerson } from '@/lib/billing/usage';
 
 /** The admin's own firm's people: list, and add one (the new code is returned ONCE). */
 export const runtime = 'nodejs';
@@ -13,6 +14,7 @@ export async function GET() {
   try {
     return NextResponse.json({ people: await listPeople(me.tenantId), me: me.userId }, { headers: { 'cache-control': 'no-store' } });
   } catch (err) {
+    if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
     return accountError(err);
   }
 }
@@ -25,9 +27,11 @@ export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Въведете име и роля.' }, { status: 400 });
   try {
+    await assertCanAddPerson(me.tenantId);
     const { person, code } = await createPerson(me.tenantId, parsed.data.name, parsed.data.role, me.userId);
     return NextResponse.json({ person, code }, { status: 201, headers: { 'cache-control': 'no-store' } });
   } catch (err) {
+    if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
     return accountError(err);
   }
 }

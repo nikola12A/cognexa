@@ -33,6 +33,7 @@ import { isWarehouseQuestion, type WarehouseSnapshot } from '@/lib/warehouse/cha
 import { warehouseTools, warehouseToolsSegment, type WarehouseSource } from '@/lib/warehouse/server/chat-tools';
 import { loadState } from '@/lib/warehouse/server/repo';
 import { redactForStaff } from '@/lib/warehouse/redact';
+import { BillingError, takeAi } from '@/lib/billing/usage';
 import { currentRole } from '@/lib/auth/session';
 
 /** Tool rounds before the answer must be written: enough for a retry with simpler words
@@ -289,6 +290,15 @@ export async function POST(request: NextRequest) {
     // embeddings accepted and generation refused (billing, scope, or a spend cap).
     if (!process.env.OPENAI_API_KEY) {
       throw new RagError('GENERATION', MESSAGES.generationKeyMissing);
+    }
+
+    // The firm's plan and monthly AI limit. Here, after gate 1, so a question refused
+    // without the model is never counted against the firm.
+    try {
+      await takeAi('chat');
+    } catch (err) {
+      if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
+      throw err;
     }
 
     // Excerpts gate 1 judged irrelevant are not handed to the model when it is here only

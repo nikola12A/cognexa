@@ -9,6 +9,35 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          kind: string
+          period: string
+          tenant_id: string
+          used: number
+        }
+        Insert: {
+          kind: string
+          period: string
+          tenant_id: string
+          used?: number
+        }
+        Update: {
+          kind?: string
+          period?: string
+          tenant_id?: string
+          used?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_users: {
         Row: {
           active: boolean
@@ -320,7 +349,10 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          paid_until: string | null
+          plan: string
           signup_source: string
+          trial_ends_at: string
         }
         Insert: {
           active?: boolean
@@ -331,7 +363,10 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          paid_until?: string | null
+          plan?: string
           signup_source?: string
+          trial_ends_at?: string
         }
         Update: {
           active?: boolean
@@ -342,7 +377,10 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          paid_until?: string | null
+          plan?: string
           signup_source?: string
+          trial_ends_at?: string
         }
         Relationships: []
       }
@@ -932,6 +970,15 @@ export type Database = {
       }
     }
     Functions: {
+      ai_usage_take: {
+        Args: {
+          p_kind: string
+          p_limit: number
+          p_period: string
+          p_tenant_id: string
+        }
+        Returns: number
+      }
       search_chunks_scoped: {
         Args: {
           p_client_ids: string[]
