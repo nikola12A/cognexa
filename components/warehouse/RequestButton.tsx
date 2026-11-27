@@ -1,14 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useWarehouseStore } from './WarehouseStore';
 import { Badge, INPUT, Label } from './ui';
 import { formatQty } from '@/lib/warehouse/supplies';
 import type { Article } from '@/lib/warehouse/types';
 import { suggestedQuantity } from '@/lib/warehouse/requests';
-
-const NAME_KEY = 'cognexa:requester-name';
 
 /**
  * „Заявка" on an article: the storekeeper sees something running out and asks the
@@ -25,35 +23,20 @@ export default function RequestButton({ article, sellable, defaultWarehouseId }:
   const suggested = suggestedQuantity(article.minStock, sellable);
   const [quantity, setQuantity] = useState(String(suggested));
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId || warehouses.find((w) => w.active)?.id || '');
-  const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    try {
-      setName(localStorage.getItem(NAME_KEY) ?? '');
-    } catch {
-      /* private mode: the field just starts empty */
-    }
-  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     const q = Number(quantity);
     if (!(q > 0)) return setError('Въведете количество, по-голямо от 0.');
-    if (!name.trim()) return setError('Въведете вашето име — админът трябва да знае кой заявява.');
     if (!warehouseId) return setError('Изберете склад.');
     setBusy(true);
     setError(null);
     try {
-      await addRequest({ articleId: article.id, warehouseId, quantity: q, requestedBy: name.trim(), note: note.trim() });
-      try {
-        localStorage.setItem(NAME_KEY, name.trim());
-      } catch {
-        /* ignore */
-      }
+      await addRequest({ articleId: article.id, warehouseId, quantity: q, note: note.trim() });
       setEditing(false);
       setDone(true);
       setNote('');
@@ -106,10 +89,6 @@ export default function RequestButton({ article, sellable, defaultWarehouseId }:
               <select id={`rq-w-${article.id}`} className={INPUT} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
                 {warehouses.filter((w) => w.active).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
               </select>
-            </div>
-            <div>
-              <Label htmlFor={`rq-n-${article.id}`} required>Вашето име</Label>
-              <input id={`rq-n-${article.id}`} className={INPUT} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="напр. Иван (склад)" autoComplete="name" />
             </div>
             <div>
               <Label htmlFor={`rq-note-${article.id}`}>Бележка</Label>

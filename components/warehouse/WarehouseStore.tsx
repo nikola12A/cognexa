@@ -30,7 +30,7 @@ type Store = State & {
   /** Saves a receiving document (and its original file). `fileWarning` if only the file failed. */
   addInvoice: (i: Omit<Invoice, 'id' | 'previewUrl'>, file?: File | null) => Promise<{ id: string; fileWarning?: string }>;
   /** A purchase request — the one write guests may make. */
-  addRequest: (r: { articleId: string; warehouseId: string; quantity: number; requestedBy: string; note: string }) => Promise<string>;
+  addRequest: (r: { articleId: string; warehouseId: string; quantity: number; note: string }) => Promise<string>;
   /** Admin: order (with supplier), reject (with reason) or mark received. */
   decideRequest: (
     id: string,

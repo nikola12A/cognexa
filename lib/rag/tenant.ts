@@ -1,16 +1,31 @@
 import { RagError } from './errors';
+import { TENANT_HEADER } from '../auth/roles';
 
 /**
- * Resolves the current tenant id. THE Milestone-2 seam.
+ * Resolves the current tenant (firm) id. THE multi-tenancy seam.
  *
- * This is the ONLY file in the repository allowed to read DEFAULT_TENANT_ID.
+ * Inside a request: the firm of the signed-in person, set by the middleware from a
+ * verified session and the person's live row (TENANT_HEADER — always overwritten, so
+ * never client-controlled). A request with no such header is refused rather than
+ * defaulted: falling back to a fixed firm inside a request is exactly how one firm
+ * would come to see another's data.
  *
- * It is `async` even though Milestone 1 needs no await: Milestone 2 replaces the
- * body with `supabase.auth.getUser()`, which is asynchronous. Paying the tax now
- * means that change is confined to this file instead of rippling through every
- * call site (ARCHITECTURE.md Pattern 1).
+ * Outside a request (operator scripts, evaluation runs): DEFAULT_TENANT_ID. This file
+ * stays the only reader of that variable.
  */
 export async function getTenantId(): Promise<string> {
+  let requestHeaders: Headers | null = null;
+  try {
+    const { headers } = await import('next/headers');
+    requestHeaders = await headers();
+  } catch {
+    requestHeaders = null; // not inside a Next.js request
+  }
+  if (requestHeaders) {
+    const id = requestHeaders.get(TENANT_HEADER);
+    if (!id) throw new RagError('CONFIG', 'No signed-in firm for this request');
+    return id;
+  }
   const id = process.env.DEFAULT_TENANT_ID;
   if (!id) throw new RagError('CONFIG', 'DEFAULT_TENANT_ID is not set');
   return id;
@@ -18,14 +33,7 @@ export async function getTenantId(): Promise<string> {
 
 /**
  * D-03. Resolves a tenant a caller named explicitly, falling back to the ambient one.
- *
- * The evaluation seam. An evaluation run points at its own tenant so that a demo
- * upload into the UI's tenant cannot move a baseline, and so that a corpus rebuild
- * cannot delete a document the user is about to show a prospect. Passing `undefined`
- * is the ordinary product path and behaves exactly as before.
- *
- * Keeping the fallback HERE, rather than at each call site, is what preserves this
- * file's standing as the only reader of the environment variable naming the tenant.
+ * The evaluation seam: an evaluation run points at its own tenant.
  */
 export async function resolveTenantId(explicit?: string): Promise<string> {
   if (explicit) return explicit;

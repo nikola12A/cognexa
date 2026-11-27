@@ -9,6 +9,84 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      app_users: {
+        Row: {
+          active: boolean
+          code_hash: string
+          code_hint: string
+          created_at: string
+          created_by: string | null
+          id: string
+          last_login_at: string | null
+          name: string
+          role: string
+          session_epoch: number
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          code_hash: string
+          code_hint?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_login_at?: string | null
+          name: string
+          role: string
+          session_epoch?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code_hash?: string
+          code_hint?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_login_at?: string | null
+          name?: string
+          role?: string
+          session_epoch?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_users_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "app_users_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      auth_failures: {
+        Row: {
+          created_at: string
+          id: number
+          key_hash: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          key_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          key_hash?: string
+        }
+        Relationships: []
+      }
       chunks: {
         Row: {
           char_end: number | null

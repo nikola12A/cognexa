@@ -25,7 +25,7 @@ export default function LoginPage() {
         return;
       }
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? 'Грешна парола / Wrong password');
+      setError(data?.error ?? 'Грешен код за достъп / Wrong access code');
     } catch {
       setError('Възникна грешка. Опитайте отново.');
     } finally {
@@ -77,7 +77,7 @@ export default function LoginPage() {
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="password" className="block text-sm font-medium text-neutral-700">
-                Парола
+                Код за достъп
               </label>
               <input
                 id="password"

@@ -1,77 +1,39 @@
 /**
- * Two-password access: an ADMIN password (`APP_PASSWORD`, the original gate) and an
- * optional GUEST password (`GUEST_PASSWORD`).
+ * Who may do what. Pure and runtime-agnostic: imported by the middleware, the header
+ * and the tests. Never import `server-only` here.
  *
- * - admin: everything.
- * - guest: ask questions and search — nothing that uploads, edits, deletes or
- *   manages clients. Meant for demos and for handing a read-only login to someone.
+ * Since 2026-11-27 people sign in with personal access codes (lib/auth/codes.ts), each
+ * tied to a firm and a role. The PERMISSION model underneath is unchanged and has two
+ * levels:
  *
- * The session cookie holds a role-specific SHA-256 token derived from the
- * password, so the cookie alone says which role it is, and changing either
- * password signs out everyone holding that role. The admin token keeps the
- * original `cognexa-v1:` derivation, so sessions issued before roles existed stay
- * valid as admin sessions.
+ * - admin: everything inside their firm (account roles `owner` and `admin`);
+ * - guest: ask, search, view the warehouse, send requests — nothing that uploads,
+ *   edits, deletes or manages people (account role `staff`, shown as „Служител").
  *
- * Pure and runtime-agnostic (Web Crypto only): imported by the middleware, the
- * login route, the header, and the tests. Never import `server-only` here.
+ * `owner` additionally runs the platform (creates firms) — see `ownerOnlyPath`.
  */
 
 export type Role = 'admin' | 'guest';
+export type AccountRole = 'owner' | 'admin' | 'staff';
+
+export const permissionLevel = (r: AccountRole): Role => (r === 'staff' ? 'guest' : 'admin');
 
 /**
- * Request header carrying the caller's verified role from the middleware to server
- * components. The middleware ALWAYS overwrites it, so a client cannot forge it.
+ * Request headers carrying the verified identity from the middleware to server code.
+ * The middleware ALWAYS overwrites every one of them, so a client cannot forge them.
+ * Names are URI-encoded (header values are ASCII).
  */
 export const ROLE_HEADER = 'x-cognexa-role';
+export const TENANT_HEADER = 'x-cognexa-tenant';
+export const USER_HEADER = 'x-cognexa-user';
+export const OWNER_HEADER = 'x-cognexa-owner';
+export const USER_NAME_HEADER = 'x-cognexa-user-name';
+export const TENANT_NAME_HEADER = 'x-cognexa-tenant-name';
+export const IDENTITY_HEADERS = [ROLE_HEADER, TENANT_HEADER, USER_HEADER, OWNER_HEADER, USER_NAME_HEADER, TENANT_NAME_HEADER];
 
-async function sha256Hex(input: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-/** The cookie value for a role. Admin keeps the pre-roles derivation. */
-export function roleToken(role: Role, password: string): Promise<string> {
-  return sha256Hex(role === 'admin' ? `cognexa-v1:${password}` : `cognexa-guest-v1:${password}`);
-}
-
-/** Length-independent, value-constant-time string compare. */
-export function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-export type Passwords = { admin: string | undefined; guest: string | undefined };
-
-/**
- * The guest password is honoured only when it is set AND differs from the admin
- * password: if both were equal, one password would map to two roles.
- */
-function guestEnabled(p: Passwords): p is { admin: string; guest: string } {
-  return Boolean(p.admin && p.guest && p.guest !== p.admin);
-}
-
-/** Which role a typed password grants, or null. Admin is checked first. */
-export async function roleForPassword(presented: string, p: Passwords): Promise<Role | null> {
-  if (!p.admin || !presented) return null;
-  const typedAdmin = await roleToken('admin', presented);
-  if (timingSafeEqual(typedAdmin, await roleToken('admin', p.admin))) return 'admin';
-  if (guestEnabled(p)) {
-    const typedGuest = await roleToken('guest', presented);
-    if (timingSafeEqual(typedGuest, await roleToken('guest', p.guest))) return 'guest';
-  }
-  return null;
-}
-
-/** Which role a session cookie carries, or null for no/invalid session. */
-export async function roleForCookie(cookie: string | undefined, p: Passwords): Promise<Role | null> {
-  if (!cookie || !p.admin) return null;
-  if (timingSafeEqual(cookie, await roleToken('admin', p.admin))) return 'admin';
-  if (guestEnabled(p) && timingSafeEqual(cookie, await roleToken('guest', p.guest))) return 'guest';
-  return null;
+/** The platform console: creating firms. Owner only, whatever the permission level. */
+export function ownerOnlyPath(pathname: string): boolean {
+  return pathname === '/platforma' || pathname.startsWith('/platforma/') || pathname.startsWith('/api/platform/') || pathname === '/api/platform';
 }
 
 /**

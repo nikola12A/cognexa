@@ -7,7 +7,7 @@ import RequestsButton from './RequestsButton';
 // `server-only` code and this header is imported by the layout every client page
 // renders under. Every nav label is a `MESSAGES` key, never an inline string.
 import { MESSAGES } from '@/lib/rag/messages';
-import { currentRole } from '@/lib/auth/session';
+import { currentIdentity } from '@/lib/auth/session';
 
 /**
  * The signed-in shell's header, extracted from app/(dashboard)/layout.tsx so the
@@ -22,7 +22,8 @@ import { currentRole } from '@/lib/auth/session';
  * and the sign-out button. The role comes from the middleware-verified header.
  */
 export default async function AppHeader({ className }: { className?: string }) {
-  const role = await currentRole();
+  const me = await currentIdentity();
+  const role = me?.role ?? 'guest';
   // „Чат" is first because /chat is the landing screen (D-18). „Клиенти" (Phase 6,
   // D-02) sits beside „Документи" because those two are the management screens.
   // The header's height must stay fixed: /chat's dvh-sized layout depends on it.
@@ -43,7 +44,7 @@ export default async function AppHeader({ className }: { className?: string }) {
         {/* Guests see only what they can open; the middleware enforces the same
             rule, so hiding links here is presentation, not protection. */}
         <NavLinks
-          role={role}
+          account={{ name: me?.name ?? '', tenantName: me?.tenantName ?? '', role, owner: me?.owner ?? false }}
           items={[
             { href: '/chat', label: 'Чат', icon: 'chat' },
             ...(role === 'admin'

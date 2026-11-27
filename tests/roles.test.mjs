@@ -1,51 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guestMayAccess, roleForCookie, roleForPassword, roleToken } from '../lib/auth/roles.ts';
+import { guestMayAccess } from '../lib/auth/roles.ts';
 
-const P = { admin: 'admin-pass', guest: 'guest-pass' };
-
-test('admin token keeps the pre-roles derivation, so old sessions stay admin', async () => {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cognexa-v1:admin-pass'));
-  const legacy = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  assert.equal(await roleToken('admin', 'admin-pass'), legacy);
-  assert.equal(await roleForCookie(legacy, P), 'admin');
-});
-
-test('guest and admin tokens differ even for the same password', async () => {
-  assert.notEqual(await roleToken('admin', 'x'), await roleToken('guest', 'x'));
-});
-
-test('the typed password decides the role', async () => {
-  assert.equal(await roleForPassword('admin-pass', P), 'admin');
-  assert.equal(await roleForPassword('guest-pass', P), 'guest');
-  assert.equal(await roleForPassword('nope', P), null);
-  assert.equal(await roleForPassword('', P), null);
-});
-
-test('no guest password configured: the guest role does not exist', async () => {
-  const onlyAdmin = { admin: 'admin-pass', guest: undefined };
-  assert.equal(await roleForPassword('guest-pass', onlyAdmin), null);
-  assert.equal(await roleForCookie(await roleToken('guest', 'guest-pass'), onlyAdmin), null);
-});
-
-test('guest password equal to admin password grants admin, never two roles', async () => {
-  const same = { admin: 'same', guest: 'same' };
-  assert.equal(await roleForPassword('same', same), 'admin');
-  assert.equal(await roleForCookie(await roleToken('guest', 'same'), same), null);
-});
-
-test('no admin password configured: nobody gets in', async () => {
-  const none = { admin: undefined, guest: 'guest-pass' };
-  assert.equal(await roleForPassword('guest-pass', none), null);
-  assert.equal(await roleForCookie(await roleToken('guest', 'guest-pass'), none), null);
-});
-
-test('cookies: valid guest, rotated password, garbage', async () => {
-  assert.equal(await roleForCookie(await roleToken('guest', 'guest-pass'), P), 'guest');
-  assert.equal(await roleForCookie(await roleToken('guest', 'old-guest'), P), null);
-  assert.equal(await roleForCookie('garbage', P), null);
-  assert.equal(await roleForCookie(undefined, P), null);
-});
 
 test('guest may open the chat and search pages, and ask and search', () => {
   for (const [path, method] of [

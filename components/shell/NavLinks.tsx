@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import type { Role } from '@/lib/auth/roles';
+import AccountMenu, { type AccountMenuProps } from './AccountMenu';
 
 /**
  * The header nav as a segmented pill control. A client component only because the
@@ -49,19 +48,8 @@ const NAV_ICONS = {
   ),
 };
 
-export default function NavLinks({ items, role }: { items: readonly NavItem[]; role: Role }) {
+export default function NavLinks({ items, account }: { items: readonly NavItem[]; account: AccountMenuProps }) {
   const pathname = usePathname();
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function signOut() {
-    setSigningOut(true);
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      // A full navigation, so no client cache of an admin-only page survives.
-      window.location.href = '/login';
-    }
-  }
 
   return (
     <nav className="flex items-center gap-1">
@@ -83,21 +71,7 @@ export default function NavLinks({ items, role }: { items: readonly NavItem[]; r
           </Link>
         );
       })}
-      {role === 'guest' ? (
-        <span className="ml-1 hidden rounded-full bg-amber-50 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-widest text-amber-800 uppercase ring-1 ring-amber-800/30 sm:inline">
-          Гост
-        </span>
-      ) : null}
-      <button
-        type="button"
-        onClick={signOut}
-        disabled={signingOut}
-        aria-label="Изход"
-        title="Изход"
-        className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
-      >
-        {NAV_ICONS.logout}
-      </button>
+      <AccountMenu {...account} />
     </nav>
   );
 }

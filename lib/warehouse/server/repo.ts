@@ -247,7 +247,7 @@ export async function receiptFileUrl(receiptId: string): Promise<string> {
 
 /** A new request. The role comes from the middleware-verified header, never the body. */
 export async function createRequest(
-  r: { articleId: string; warehouseId: string; quantity: number; requestedBy: string; note: string },
+  r: { articleId: string; warehouseId: string; quantity: number; requestedBy?: string; note: string },
   role: 'admin' | 'guest',
 ): Promise<string> {
   const t = await getTenantId();
@@ -261,7 +261,7 @@ export async function createRequest(
   if (!w.data || !a.data) throw new WarehouseError('INVALID', 'Свързан запис (склад или артикул) не е намерен.');
   const { data, error } = await c.from('wh_purchase_requests').insert({
     tenant_id: t, article_id: r.articleId, warehouse_id: r.warehouseId, quantity: r.quantity,
-    requested_by: r.requestedBy, requested_role: role, note: r.note,
+    requested_by: (r.requestedBy ?? '').trim() || 'Неизвестен', requested_role: role, note: r.note,
   }).select('id').single();
   if (error) fail('create request', error);
   return data.id;

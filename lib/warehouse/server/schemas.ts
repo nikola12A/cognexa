@@ -52,7 +52,8 @@ export const ReceiptBody = z.strictObject({
 /** A new request (guests may send this one). */
 export const RequestBody = z.strictObject({
   articleId: uuid, warehouseId: uuid, quantity: z.number().positive().max(1e9),
-  requestedBy: text(80).min(1), note: text(500),
+  /** Ignored when the request comes from a signed-in person — their name is used. */
+  requestedBy: text(80).optional(), note: text(500),
 });
 
 /** An admin's decision on a request. */

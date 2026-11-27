@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { currentRole } from '@/lib/auth/session';
+import { currentIdentity, currentRole } from '@/lib/auth/session';
 import { countPendingRequests, createRequest, syncLowStockRequests } from '@/lib/warehouse/server/repo';
 import { RequestBody } from '@/lib/warehouse/server/schemas';
 import { errorResponse, parseJson } from '@/lib/warehouse/server/http';
@@ -16,7 +16,10 @@ export async function POST(req: NextRequest) {
   const body = await parseJson(req, RequestBody);
   if (body instanceof NextResponse) return body;
   try {
-    return NextResponse.json({ id: await createRequest(body, await currentRole()) }, { status: 201 });
+    // The signed-in person's own name, never a typed one: a request says who really sent it.
+    const me = await currentIdentity();
+    const requestedBy = me?.name || body.requestedBy;
+    return NextResponse.json({ id: await createRequest({ ...body, requestedBy }, await currentRole()) }, { status: 201 });
   } catch (err) {
     return errorResponse(err);
   }
