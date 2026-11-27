@@ -11,7 +11,7 @@ const Body = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('deactivate') }),
   z.strictObject({ action: z.literal('activate') }),
   z.strictObject({ action: z.literal('reset-admin'), userId: z.string().uuid() }),
-  z.strictObject({ action: z.literal('set-plan'), plan: z.enum(['trial', 'start', 'pro', 'internal']) }),
+  z.strictObject({ action: z.literal('set-plan'), plan: z.enum(['trial', 'start', 'pro', 'max', 'internal']) }),
   z.strictObject({ action: z.literal('extend-trial'), days: z.number().int().min(1).max(90) }),
   z.strictObject({ action: z.literal('mark-paid'), months: z.number().int().min(1).max(24) }),
 ]);

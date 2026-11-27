@@ -82,10 +82,10 @@ export default function BillingPage() {
 
             <section className="space-y-3">
               <h2 className="font-display text-lg font-semibold text-neutral-900">Планове</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {([PLANS.start, PLANS.pro] as Plan[]).map((p) => (
-                  <div key={p.id} className={`surface space-y-2 p-5 ${plan.id === p.id ? 'ring-1 ring-accent' : ''}`}>
-                    <p className="font-semibold text-neutral-900">{p.label}</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {([PLANS.start, PLANS.pro, PLANS.max] as Plan[]).map((p) => (
+                  <div key={p.id} className={`surface space-y-2 p-5 ${plan.id === p.id ? 'ring-1 ring-accent' : ''} ${p.id === 'max' ? 'bg-[linear-gradient(160deg,rgb(124_92_255/0.18),transparent_60%)]' : ''}`}>
+                    <p className="flex items-center gap-2 font-semibold text-neutral-900">{p.label}{p.id === 'max' ? <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-accent uppercase ring-1 ring-accent/30">за големи фирми</span> : null}</p>
                     <p className="font-display text-2xl font-bold text-neutral-900">{p.priceEur} € <span className="text-sm font-normal text-neutral-500">/ месец без ДДС</span></p>
                     <ul className="space-y-1 text-sm text-neutral-600">
                       <li>• {p.chat} AI въпроса на месец</li>

@@ -30,6 +30,7 @@ test('internal firms have no limits and never expire', () => {
 
 test('limits grow with the plan; the trial is the smallest', () => {
   assert.ok(PLANS.trial.chat < PLANS.start.chat && PLANS.start.chat < PLANS.pro.chat);
-  assert.ok(PLANS.start.priceEur < PLANS.pro.priceEur);
+  assert.ok(PLANS.pro.chat < PLANS.max.chat && PLANS.pro.extract < PLANS.max.extract && PLANS.pro.users < PLANS.max.users);
+  assert.ok(PLANS.start.priceEur < PLANS.pro.priceEur && PLANS.pro.priceEur < PLANS.max.priceEur);
   assert.equal(currentPeriod(NOW), '2026-11');
 });

@@ -6,7 +6,7 @@
  * invoice readings. Counted per firm per calendar month.
  */
 
-export type PlanId = 'trial' | 'start' | 'pro' | 'internal';
+export type PlanId = 'trial' | 'start' | 'pro' | 'max' | 'internal';
 
 export type Plan = {
   id: PlanId;
@@ -24,6 +24,9 @@ export const PLANS: Record<PlanId, Plan> = {
   trial: { id: 'trial', label: 'Пробен период', priceEur: null, chat: 200, extract: 20, users: 5 },
   start: { id: 'start', label: 'Старт', priceEur: 9, chat: 500, extract: 50, users: 5 },
   pro: { id: 'pro', label: 'Про', priceEur: 19, chat: 3000, extract: 300, users: 25 },
+  // For larger firms. Limits chosen to stay profitable even if an answer costs more
+  // than estimated — to be re-checked against measured cost per answer.
+  max: { id: 'max', label: 'Макс', priceEur: 79, chat: 6000, extract: 1000, users: 100 },
   internal: { id: 'internal', label: 'Вътрешен', priceEur: null, chat: null, extract: null, users: null },
 };
 

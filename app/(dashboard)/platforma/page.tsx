@@ -159,7 +159,7 @@ function FirmPlan({ f, busy, onAct }: { f: Firm; busy: boolean; onAct: (body: Re
         <span className="font-semibold text-neutral-900">{p.label}</span>
         <span className={st.active ? 'text-[#4ade80]' : 'text-red-700'}>{st.active ? 'активен' : 'неактивен'}</span>
         {f.plan === 'trial' ? <span className="text-neutral-500">до {new Date(f.trialEndsAt).toLocaleDateString('bg-BG')}{st.active ? ` (${st.daysLeft} дни)` : ''}</span> : null}
-        {f.plan === 'start' || f.plan === 'pro' ? <span className="text-neutral-500">платен до {f.paidUntil ? new Date(f.paidUntil).toLocaleDateString('bg-BG') : '—'}</span> : null}
+        {f.plan === 'start' || f.plan === 'pro' || f.plan === 'max' ? <span className="text-neutral-500">платен до {f.paidUntil ? new Date(f.paidUntil).toLocaleDateString('bg-BG') : '—'}</span> : null}
         <span className="text-neutral-500">· AI {f.chatUsed}{p.chat === null ? '' : `/${p.chat}`} · фактури {f.extractUsed}{p.extract === null ? '' : `/${p.extract}`}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -167,7 +167,7 @@ function FirmPlan({ f, busy, onAct }: { f: Firm; busy: boolean; onAct: (body: Re
           {(Object.keys(PLANS) as PlanId[]).map((id) => <option key={id} value={id}>{PLANS[id].label}</option>)}
         </select>
         {f.plan === 'trial' ? <button type="button" disabled={busy} onClick={() => onAct({ action: 'extend-trial', days: 14 }, '')} className={btn}>+14 дни пробен</button> : null}
-        {f.plan === 'start' || f.plan === 'pro' ? <button type="button" disabled={busy} onClick={() => onAct({ action: 'mark-paid', months: 1 }, `Отбелязваш ли 1 платен месец за „${f.name}“?`)} className={btn}>+1 месец платен</button> : null}
+        {f.plan === 'start' || f.plan === 'pro' || f.plan === 'max' ? <button type="button" disabled={busy} onClick={() => onAct({ action: 'mark-paid', months: 1 }, `Отбелязваш ли 1 платен месец за „${f.name}“?`)} className={btn}>+1 месец платен</button> : null}
       </div>
     </div>
   );
