@@ -214,7 +214,10 @@ export type PurchaseRequest = {
   quantity: number;
   note: string;
   requestedBy: string;
-  requestedRole: 'admin' | 'guest';
+  /** 'system' = filed automatically because the article fell below its minimum. */
+  requestedRole: 'admin' | 'guest' | 'system';
+  /** For automatic requests: the sellable stock that triggered it. */
+  triggerStock: number | null;
   status: RequestStatus;
   supplierId: string; // '' until ordered
   orderedQuantity: number | null;

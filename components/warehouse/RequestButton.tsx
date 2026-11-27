@@ -6,6 +6,7 @@ import { useWarehouseStore } from './WarehouseStore';
 import { Badge, INPUT, Label } from './ui';
 import { formatQty } from '@/lib/warehouse/supplies';
 import type { Article } from '@/lib/warehouse/types';
+import { suggestedQuantity } from '@/lib/warehouse/requests';
 
 const NAME_KEY = 'cognexa:requester-name';
 
@@ -21,7 +22,7 @@ export default function RequestButton({ article, sellable, defaultWarehouseId }:
   const [done, setDone] = useState(false);
 
   // Suggest topping up to twice the minimum; at least one unit.
-  const suggested = Math.max(1, Math.ceil(Math.max(article.minStock * 2 - Math.max(sellable, 0), article.minStock - sellable)));
+  const suggested = suggestedQuantity(article.minStock, sellable);
   const [quantity, setQuantity] = useState(String(suggested));
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId || warehouses.find((w) => w.active)?.id || '');
   const [name, setName] = useState('');

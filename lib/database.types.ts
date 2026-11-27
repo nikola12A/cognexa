@@ -451,6 +451,7 @@ export type Database = {
           status: string
           supplier_id: string | null
           tenant_id: string
+          trigger_stock: number | null
           updated_at: string
           warehouse_id: string
         }
@@ -470,6 +471,7 @@ export type Database = {
           status?: string
           supplier_id?: string | null
           tenant_id: string
+          trigger_stock?: number | null
           updated_at?: string
           warehouse_id: string
         }
@@ -489,6 +491,7 @@ export type Database = {
           status?: string
           supplier_id?: string | null
           tenant_id?: string
+          trigger_stock?: number | null
           updated_at?: string
           warehouse_id?: string
         }

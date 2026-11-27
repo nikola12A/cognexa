@@ -52,7 +52,7 @@ export default function RequestsPage() {
         description={
           readOnly
             ? 'Тук виждате докъде е стигнала всяка заявка. Нова заявка се прави от бутона „Заявка" на артикула в Наличности.'
-            : 'Склададжиите заявяват какво свършва. Одобрете заявката и изберете доставчик, за да се поръча, или я отхвърлете с причина.'
+            : 'Склададжиите заявяват какво свършва, а артикулите под минимума се заявяват сами (⚡ Автоматична). Одобрете заявката и изберете доставчик, за да се поръча, или я отхвърлете с причина.'
         }
         action={
           <Link href="/sklad/nalichnosti" className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm">
@@ -151,11 +151,14 @@ function RequestCard({
           <h2 className="font-semibold text-neutral-900">{article.name}</h2>
           <p className="mt-1 text-xs text-neutral-500">
             Заявил: <strong className="text-neutral-700">{r.requestedBy}</strong>
-            {r.requestedRole === 'guest' ? ' (склад)' : ' (админ)'} · {bgDateTime(r.createdAt)} · {warehouse ? `${warehouse.code} ${warehouse.name}` : '—'}
+            {r.requestedRole === 'guest' ? ' (склад)' : r.requestedRole === 'admin' ? ' (админ)' : ''} · {bgDateTime(r.createdAt)} · {warehouse ? `${warehouse.code} ${warehouse.name}` : '—'}
           </p>
         </div>
         <div className="ml-auto text-right">
-          <Badge tone={TONE[r.status]}>{r.status}</Badge>
+          <span className="flex flex-wrap justify-end gap-1.5">
+            {r.requestedRole === 'system' ? <Badge tone="amber">⚡ Автоматична</Badge> : null}
+            <Badge tone={TONE[r.status]}>{r.status}</Badge>
+          </span>
           <p className="mt-1.5 font-display text-xl font-bold text-neutral-900">
             {formatQty(qty)} <span className="text-sm font-normal text-neutral-500">{article.unit}</span>
           </p>

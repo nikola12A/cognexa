@@ -8,6 +8,7 @@ import type {
   Warehouse, WarehouseKind, WarehouseOperation,
 } from '../types';
 import { REQUEST_TRANSITIONS } from '../types';
+import { AUTO_REQUESTER, lowStockCandidates } from '../requests';
 
 /**
  * The warehouse module's only door to the database. Service role, server only —
@@ -121,7 +122,8 @@ export async function loadState(): Promise<WarehouseState> {
     })),
     requests: (rq.data ?? []).map((r) => ({
       id: r.id, articleId: r.article_id, warehouseId: r.warehouse_id, quantity: num(r.quantity), note: r.note,
-      requestedBy: r.requested_by, requestedRole: r.requested_role as 'admin' | 'guest', status: r.status as RequestStatus,
+      requestedBy: r.requested_by, requestedRole: r.requested_role as PurchaseRequest['requestedRole'], status: r.status as RequestStatus,
+      triggerStock: r.trigger_stock === null ? null : num(r.trigger_stock),
       supplierId: r.supplier_id ?? '', orderedQuantity: r.ordered_quantity === null ? null : num(r.ordered_quantity),
       expectedDate: r.expected_date ?? '', decisionNote: r.decision_note, createdAt: r.created_at,
       decidedAt: r.decided_at ?? '', receivedAt: r.received_at ?? '',
@@ -302,4 +304,36 @@ export async function countPendingRequests(): Promise<number> {
   const { count, error } = await db().from('wh_purchase_requests').select('id', { count: 'exact', head: true }).eq('tenant_id', t).eq('status', 'Чакаща');
   if (error) fail('count requests', error);
   return count ?? 0;
+}
+
+/**
+ * File automatic requests for every article below its minimum (rules: ../requests.ts).
+ * Idempotent — safe to run on every admin visit and after every stock movement; the
+ * partial unique index turns a race between two runs into a skipped duplicate.
+ * Returns how many were filed. Never throws: a failure here must not fail the write or
+ * the page that triggered it.
+ */
+export async function syncLowStockRequests(state?: WarehouseState): Promise<number> {
+  try {
+    const s = state ?? (await loadState());
+    const candidates = lowStockCandidates(s);
+    if (!candidates.length) return 0;
+    const t = await getTenantId();
+    const c = db();
+    let filed = 0;
+    for (const x of candidates) {
+      const { error } = await c.from('wh_purchase_requests').insert({
+        tenant_id: t, article_id: x.articleId, warehouse_id: x.warehouseId, quantity: x.quantity,
+        requested_by: AUTO_REQUESTER, requested_role: 'system', trigger_stock: x.sellable,
+        note: `Наличност ${x.sellable} при минимум ${x.minStock}.`,
+      });
+      if (!error) filed += 1;
+      else if (error.code !== '23505') console.error('[SKLAD] auto request', error);
+    }
+    if (filed) console.info('[SKLAD] auto requests filed=%d', filed);
+    return filed;
+  } catch (err) {
+    console.error('[SKLAD] auto request sync failed', err);
+    return 0;
+  }
 }

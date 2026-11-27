@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { currentRole } from '@/lib/auth/session';
-import { countPendingRequests, createRequest } from '@/lib/warehouse/server/repo';
+import { countPendingRequests, createRequest, syncLowStockRequests } from '@/lib/warehouse/server/repo';
 import { RequestBody } from '@/lib/warehouse/server/schemas';
 import { errorResponse, parseJson } from '@/lib/warehouse/server/http';
 
@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
 /** GET — the number of requests waiting for a decision (admin header badge; guests are closed out by the middleware). */
 export async function GET() {
   try {
+    await syncLowStockRequests();
     return NextResponse.json({ pending: await countPendingRequests() }, { headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     return errorResponse(err);
