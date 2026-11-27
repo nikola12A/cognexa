@@ -76,7 +76,7 @@ function chunks() {
       // The firm-wide tier, which is a real client row and carries a real name — not
       // a null and not an empty string, which is why no component special-cases it.
       clientId: 'ffff9999-eeee-8888-dddd-777777777777',
-      clientName: 'Общи документи на кантората',
+      clientName: 'Общи документи на фирмата',
       chunkIndex: 2,
       content: 'The Provider shall deliver the Services in accordance with Schedule 1.',
       headingPath: null,
@@ -192,7 +192,7 @@ test('buildCitations carries the owning client onto every citation (SCOPE-13)', 
   // what a client-scoped search returns once the shared tier is folded in.
   assert.equal(citations[0].clientName, 'ЕТ Иванов');
   assert.equal(citations[1].clientName, 'ЕТ Иванов');
-  assert.equal(citations[2].clientName, 'Общи документи на кантората');
+  assert.equal(citations[2].clientName, 'Общи документи на фирмата');
   assert.equal(new Set(citations.map((c) => c.clientId)).size, 2);
   // The firm-wide tier is a real named row, never an absence — a chip must never have
   // to render "no client" for a document that has one.

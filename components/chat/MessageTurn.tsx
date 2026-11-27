@@ -179,7 +179,8 @@ export default function MessageTurn({ message, question, failure, onRetry }: Mes
   if (refusal) {
     return (
       <AssistantTurn scope={scope}>
-        <RefusalCard question={question} />
+        {/* The warehouse was searched too when the route opened its source list for this turn. */}
+        <RefusalCard question={question} warehouse={parts.some((p) => p.type === 'data-warehouse')} />
       </AssistantTurn>
     );
   }

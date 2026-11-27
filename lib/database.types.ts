@@ -281,21 +281,68 @@ export type Database = {
           },
         ]
       }
-      tenants: {
+      signup_log: {
         Row: {
           created_at: string
-          id: string
-          name: string
+          id: number
+          key_hash: string
+          tenant_id: string | null
         }
         Insert: {
           created_at?: string
-          id?: string
-          name: string
+          id?: never
+          key_hash: string
+          tenant_id?: string | null
         }
         Update: {
           created_at?: string
+          id?: never
+          key_hash?: string
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signup_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          active: boolean
+          business_type: string
+          contact_email: string
+          contact_name: string
+          contact_phone: string
+          created_at: string
+          id: string
+          name: string
+          signup_source: string
+        }
+        Insert: {
+          active?: boolean
+          business_type?: string
+          contact_email?: string
+          contact_name?: string
+          contact_phone?: string
+          created_at?: string
+          id?: string
+          name: string
+          signup_source?: string
+        }
+        Update: {
+          active?: boolean
+          business_type?: string
+          contact_email?: string
+          contact_name?: string
+          contact_phone?: string
+          created_at?: string
           id?: string
           name?: string
+          signup_source?: string
         }
         Relationships: []
       }

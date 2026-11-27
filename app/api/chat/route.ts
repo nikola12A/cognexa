@@ -356,6 +356,9 @@ export async function POST(request: NextRequest) {
           warehouseSources.push(src);
           writer.write({ type: 'data-warehouse', id: 'warehouse', data: { sources: [...warehouseSources] } });
         };
+        // Marks the turn as one that searched the warehouse too, before any tool runs —
+        // so a refusal can say "documents and warehouse" and not only "documents".
+        if (warehouseOn) writer.write({ type: 'data-warehouse', id: 'warehouse', data: { sources: [] } });
         const tools = warehouseOn && warehouse ? warehouseTools(warehouse, onSource, { staff: (await currentRole()) !== 'admin' }) : undefined;
 
         const result = streamText({

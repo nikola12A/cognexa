@@ -72,7 +72,7 @@ export default function LoginPage() {
         <div className="surface w-full p-7 sm:p-8 lg:justify-self-end lg:max-w-sm">
           <p className="eyebrow">Вход</p>
           <h2 className="mt-3 text-xl font-semibold text-neutral-900">Добре дошли</h2>
-          <p className="mt-1.5 text-sm text-neutral-500">Въведете паролата за достъп.</p>
+          <p className="mt-1.5 text-sm text-neutral-500">Въведете вашия код за достъп.</p>
 
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div className="space-y-1.5">
@@ -85,6 +85,8 @@ export default function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 autoFocus
+                autoCapitalize="characters"
+                placeholder="XXXX-XXXX-XXXX"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="field w-full px-4 py-3 text-base sm:text-sm"
@@ -110,7 +112,10 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-          <p className="mt-6 text-center font-mono text-[11px] tracking-widest text-neutral-400 uppercase">BG · EN</p>
+          <p className="mt-6 text-center text-sm text-neutral-600">
+            Нямате акаунт?{' '}
+            <a href="/registracia" className="font-semibold text-accent hover:underline">Регистрирайте фирмата си</a>
+          </p>
         </div>
       </div>
     </main>

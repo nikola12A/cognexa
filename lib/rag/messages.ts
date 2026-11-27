@@ -48,6 +48,12 @@ export const MESSAGES = {
   chatRefusalRephraseHint:
     'Опитайте да преформулирате въпроса с думите, които се използват в самия документ — например точния термин или заглавието на раздела.',
   chatRefusalSearchLink: 'Потърси сам в документите',
+  // When the warehouse was searched too (2026-11-27): the refusal says so.
+  chatRefusalTitleWarehouse: 'Не открих това в документите и склада',
+  chatRefusalBodyWarehouse:
+    'Нито документите, нито данните на склада съдържат отговор на този въпрос, затова няма да отговоря по памет.',
+  chatRefusalRephraseHintWarehouse:
+    'Опитайте с точното име или кода на артикула, доставчика или склада — или с думите от самия документ.',
   chatSourceUncited: 'не е цитиран',
   chatCitationExpand: 'Покажи цялата',
   chatCitationCollapse: 'Скрий',
@@ -84,12 +90,12 @@ export const MESSAGES = {
   // that it is also the `name` of the sentinel row `0004_clients.sql` seeded, so nearly
   // every surface reads it out of the data rather than from this key — the key exists for
   // the surfaces that have no client row in hand.
-  sharedClientName: 'Общи документи на кантората',
+  sharedClientName: 'Общи документи на фирмата',
   chatClientFilterLabel: 'Клиент',
   // `{clientName}` is interpolated at the call site, the same way chatComposerHintSuffix
   // and chatSourcesLabelPrefix already are. The wording still lives only here.
   chatScopeBadgeClient: 'Търсено в: {clientName} + общи документи',
-  chatScopeBadgeShared: 'Търсено в: Общи документи на кантората',
+  chatScopeBadgeShared: 'Търсено в: Общи документи на фирмата',
   clientsNavLink: 'Клиенти',
   clientsTitle: 'Клиенти',
   clientsSubtitle:
@@ -111,7 +117,7 @@ export const MESSAGES = {
   clientsNoDocuments: 'Няма документи',
   clientsEmptyHeading: 'Все още няма клиенти',
   clientsEmptyBody:
-    'Добавете първия клиент, за да разпределите документите по фирми. Дотогава всичко живее в „Общи документи на кантората“.',
+    'Добавете първия клиент, за да разпределите документите по фирми. Дотогава всичко живее в „Общи документи на фирмата“.',
   clientsSavingBusy: 'Запазване…',
   clientsArchivingBusy: 'Архивиране…',
   clientsRestoringBusy: 'Възстановяване…',

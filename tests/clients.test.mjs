@@ -123,7 +123,7 @@ test('the frozen shared-tier string is present verbatim', () => {
   // SCOPE-03 freezes this string. It is ALSO the `name` of the sentinel row 0004 seeded,
   // so most surfaces read it out of the data; the key exists for the surfaces that have
   // no row in hand.
-  assert.equal(MESSAGES.sharedClientName, 'Общи документи на кантората');
+  assert.equal(MESSAGES.sharedClientName, 'Общи документи на фирмата');
 });
 
 test('every Bulgarian string the three wave-6 UI plans need already exists as a key', () => {
@@ -132,7 +132,7 @@ test('every Bulgarian string the three wave-6 UI plans need already exists as a 
   const expected = {
     chatClientFilterLabel: 'Клиент',
     chatScopeBadgeClient: 'Търсено в: {clientName} + общи документи',
-    chatScopeBadgeShared: 'Търсено в: Общи документи на кантората',
+    chatScopeBadgeShared: 'Търсено в: Общи документи на фирмата',
     clientsNavLink: 'Клиенти',
     clientsTitle: 'Клиенти',
     clientsSubtitle:
@@ -152,7 +152,7 @@ test('every Bulgarian string the three wave-6 UI plans need already exists as a 
     clientsNoDocuments: 'Няма документи',
     clientsEmptyHeading: 'Все още няма клиенти',
     clientsEmptyBody:
-      'Добавете първия клиент, за да разпределите документите по фирми. Дотогава всичко живее в „Общи документи на кантората“.',
+      'Добавете първия клиент, за да разпределите документите по фирми. Дотогава всичко живее в „Общи документи на фирмата“.',
     clientsSavingBusy: 'Запазване…',
     clientsArchivingBusy: 'Архивиране…',
     clientsRestoringBusy: 'Възстановяване…',

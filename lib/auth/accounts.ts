@@ -34,6 +34,8 @@ export type Person = {
   id: string;
   tenantId: string;
   tenantName: string;
+  /** False when the platform owner has stopped the whole firm. */
+  firmActive: boolean;
   name: string;
   role: AccountRole;
   active: boolean;
@@ -43,12 +45,12 @@ export type Person = {
   createdAt: string;
 };
 
-type Row = Database['public']['Tables']['app_users']['Row'] & { tenants?: { name: string } | null };
+type Row = Database['public']['Tables']['app_users']['Row'] & { tenants?: { name: string; active: boolean } | null };
 const toPerson = (r: Row): Person => ({
-  id: r.id, tenantId: r.tenant_id, tenantName: r.tenants?.name ?? '', name: r.name, role: r.role as AccountRole,
+  id: r.id, tenantId: r.tenant_id, tenantName: r.tenants?.name ?? '', firmActive: r.tenants?.active !== false, name: r.name, role: r.role as AccountRole,
   active: r.active, sessionEpoch: r.session_epoch, codeHint: r.code_hint, lastLoginAt: r.last_login_at, createdAt: r.created_at,
 });
-const SELECT = 'id, tenant_id, name, role, active, session_epoch, code_hint, last_login_at, created_at, code_hash, created_by, updated_at, tenants(name)';
+const SELECT = 'id, tenant_id, name, role, active, session_epoch, code_hint, last_login_at, created_at, code_hash, created_by, updated_at, tenants(name, active)';
 
 /* ------------------------------------------------------------------ sign-in */
 
@@ -140,44 +142,112 @@ export async function setActive(id: string, tenantId: string, active: boolean, a
   if (error) throw new AccountError(500, 'Неуспешна промяна.');
 }
 
-/* ------------------------------------------------------------------ firms (owner) */
+/* ------------------------------------------------------------------ firms */
 
-export type Firm = { id: string; name: string; createdAt: string; people: number; admins: string[] };
+export type FirmAdmin = { id: string; name: string; codeHint: string; lastLoginAt: string | null };
+export type Firm = {
+  id: string; name: string; createdAt: string; active: boolean; source: 'owner' | 'self' | 'system';
+  businessType: string; contactName: string; contactEmail: string; contactPhone: string;
+  people: number; admins: FirmAdmin[];
+};
 
-/** Firms that have people. Internal tenants (e.g. the evaluation one) have none and stay hidden. */
+/** Every firm except internal ones (the evaluation tenant), newest first. */
 export async function listFirms(): Promise<Firm[]> {
   const c = db();
   const [t, u] = await Promise.all([
-    c.from('tenants').select('id, name, created_at').order('created_at'),
-    c.from('app_users').select('tenant_id, name, role'),
+    c.from('tenants').select('id, name, created_at, active, signup_source, business_type, contact_name, contact_email, contact_phone').neq('signup_source', 'system').order('created_at', { ascending: false }),
+    c.from('app_users').select('id, tenant_id, name, role, code_hint, last_login_at').order('created_at'),
   ]);
   if (t.error || u.error) throw new AccountError(500, 'Грешка при зареждане на фирмите.');
-  return (t.data ?? [])
-    .map((f) => {
-      const ppl = (u.data ?? []).filter((x) => x.tenant_id === f.id);
-      return { id: f.id, name: f.name, createdAt: f.created_at, people: ppl.length, admins: ppl.filter((x) => x.role !== 'staff').map((x) => x.name) };
-    })
-    .filter((f) => f.people > 0);
+  return (t.data ?? []).map((f) => {
+    const ppl = (u.data ?? []).filter((x) => x.tenant_id === f.id);
+    return {
+      id: f.id, name: f.name, createdAt: f.created_at, active: f.active, source: f.signup_source as Firm['source'],
+      businessType: f.business_type, contactName: f.contact_name, contactEmail: f.contact_email, contactPhone: f.contact_phone,
+      people: ppl.length,
+      admins: ppl.filter((x) => x.role !== 'staff').map((x) => ({ id: x.id, name: x.name, codeHint: x.code_hint, lastLoginAt: x.last_login_at })),
+    };
+  });
 }
 
-/** A new firm, its firm-wide document tier, and its first admin. Returns the admin's code. */
-export async function createFirm(firmName: string, adminName: string, createdBy: string): Promise<{ firm: Firm; code: string }> {
+export type FirmContact = { businessType?: string; contactName?: string; contactEmail?: string; contactPhone?: string };
+
+/**
+ * A new firm, its firm-wide document tier, and its first admin. Returns the admin
+ * (so a self-registration can sign them in) and their code, shown once.
+ */
+export async function createFirm(
+  firmName: string,
+  adminName: string,
+  createdBy: string | null,
+  source: 'owner' | 'self' = 'owner',
+  contact: FirmContact = {},
+): Promise<{ firmId: string; admin: Person; code: string }> {
   const c = db();
-  const { data: t, error } = await c.from('tenants').insert({ name: firmName }).select('id, name, created_at').single();
-  if (error || !t) throw new AccountError(500, 'Неуспешно създаване на фирмата.');
+  const { data: t, error } = await c.from('tenants').insert({
+    name: firmName, signup_source: source, business_type: contact.businessType ?? '', contact_name: contact.contactName ?? adminName,
+    contact_email: contact.contactEmail ?? '', contact_phone: contact.contactPhone ?? '',
+  }).select('id').single();
+  if (error || !t) {
+    console.error('[AUTH] create tenant', error);
+    throw new AccountError(500, 'Неуспешно създаване на фирмата.');
+  }
   try {
     // The firm-wide document tier ("shared" client), keyed exactly as 0004 keys it.
     const { data: sharedId, error: e1 } = await c.rpc('shared_client_id', { p_tenant_id: t.id });
     if (e1) throw e1;
     const { error: e2 } = await c.from('clients').insert({ id: sharedId as string, tenant_id: t.id, name: MESSAGES.sharedClientName });
     if (e2) throw e2;
-    const { code } = await insertPerson(t.id, adminName, 'admin', createdBy);
-    return { firm: { id: t.id, name: t.name, createdAt: t.created_at, people: 1, admins: [adminName] }, code };
+    const { person, code } = await insertPerson(t.id, adminName, 'admin', createdBy);
+    return { firmId: t.id, admin: person, code };
   } catch (err) {
     console.error('[AUTH] create firm', err);
     // Undo the half-made firm so it does not linger without an admin.
+    await c.from('app_users').delete().eq('tenant_id', t.id);
     await c.from('clients').delete().eq('tenant_id', t.id);
     await c.from('tenants').delete().eq('id', t.id);
     throw new AccountError(500, 'Неуспешно създаване на фирмата.');
   }
+}
+
+/** The owner stops (or restores) a firm. Stopping ends every session of its people at once. */
+export async function setFirmActive(tenantId: string, active: boolean, ownerTenantId: string): Promise<void> {
+  if (tenantId === ownerTenantId) throw new AccountError(400, 'Не можете да спрете собствената си фирма.');
+  const c = db();
+  const { data, error } = await c.from('tenants').update({ active }).eq('id', tenantId).neq('signup_source', 'system').select('id');
+  if (error) throw new AccountError(500, 'Неуспешна промяна.');
+  if (!data?.length) throw new AccountError(404, 'Няма такава фирма.');
+  if (!active) {
+    // Belt and braces: the middleware already refuses a stopped firm; bumping the
+    // epochs also makes every existing session invalid on its own.
+    const { data: ppl } = await c.from('app_users').select('id, session_epoch').eq('tenant_id', tenantId);
+    for (const p of ppl ?? []) await c.from('app_users').update({ session_epoch: p.session_epoch + 1 }).eq('id', p.id);
+  }
+}
+
+/** The owner issues a new code for a firm's admin — the way back when one is lost. */
+export async function resetFirmAdminCode(userId: string, ownerId: string): Promise<{ code: string; name: string }> {
+  const { data, error } = await db().from('app_users').select('tenant_id, name, role').eq('id', userId).maybeSingle();
+  if (error) throw new AccountError(500, 'Грешка при зареждане.');
+  if (!data || data.role === 'staff') throw new AccountError(404, 'Няма такъв администратор.');
+  return { code: await resetCode(userId, data.tenant_id, ownerId), name: data.name };
+}
+
+/* ------------------------------------------------------------------ self-registration throttle */
+
+export const SIGNUP_LIMIT_PER_CLIENT = 3; // per 24 h, per client
+export const SIGNUP_LIMIT_GLOBAL = 50; // per 24 h, everyone together
+
+export async function signupCounts(keyHash: string): Promise<{ client: number; global: number }> {
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const c = db();
+  const [a, b] = await Promise.all([
+    c.from('signup_log').select('id', { count: 'exact', head: true }).eq('key_hash', keyHash).gte('created_at', since),
+    c.from('signup_log').select('id', { count: 'exact', head: true }).gte('created_at', since),
+  ]);
+  return { client: a.count ?? 0, global: b.count ?? 0 };
+}
+
+export async function recordSignup(keyHash: string, tenantId: string): Promise<void> {
+  await db().from('signup_log').insert({ key_hash: keyHash, tenant_id: tenantId });
 }

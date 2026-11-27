@@ -7,9 +7,9 @@ import {
 } from '@/lib/auth/roles';
 import { buildNextParam } from '@/lib/auth/redirect';
 
-const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/auth/logout']);
+const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/auth/logout', '/registracia', '/api/auth/register']);
 
-type Live = { active: boolean; epoch: number; tenantId: string; role: AccountRole; name: string; tenantName: string };
+type Live = { active: boolean; firmActive: boolean; epoch: number; tenantId: string; role: AccountRole; name: string; tenantName: string };
 
 /**
  * The person's CURRENT row, so a deactivation or a code reset ends a session within
@@ -25,14 +25,14 @@ async function livePerson(userId: string): Promise<Live | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('Supabase environment variables are not set');
-  const res = await fetch(`${url}/rest/v1/app_users?id=eq.${userId}&select=active,session_epoch,tenant_id,role,name,tenants(name)`, {
+  const res = await fetch(`${url}/rest/v1/app_users?id=eq.${userId}&select=active,session_epoch,tenant_id,role,name,tenants(name,active)`, {
     headers: { apikey: key, authorization: `Bearer ${key}` },
     cache: 'no-store',
   });
   if (!res.ok) throw new Error(`identity lookup ${res.status}`);
-  const rows = (await res.json()) as { active: boolean; session_epoch: number; tenant_id: string; role: AccountRole; name: string; tenants: { name: string } | null }[];
+  const rows = (await res.json()) as { active: boolean; session_epoch: number; tenant_id: string; role: AccountRole; name: string; tenants: { name: string; active: boolean } | null }[];
   const r = rows[0];
-  const live = r ? { active: r.active, epoch: r.session_epoch, tenantId: r.tenant_id, role: r.role, name: r.name, tenantName: r.tenants?.name ?? '' } : null;
+  const live = r ? { active: r.active, firmActive: r.tenants?.active !== false, epoch: r.session_epoch, tenantId: r.tenant_id, role: r.role, name: r.name, tenantName: r.tenants?.name ?? '' } : null;
   if (cache.size > 5000) cache.clear();
   cache.set(userId, { at: Date.now(), live });
   return live;
@@ -83,8 +83,8 @@ export async function middleware(req: NextRequest) {
     console.error('[AUTH] identity lookup failed', err);
     return NextResponse.json({ error: 'Временна грешка. Опитайте отново.' }, { status: 503 });
   }
-  // Deactivated, code reset since sign-in, moved firm, or deleted: the session is over.
-  if (!live || !live.active || live.epoch !== session.e || live.tenantId !== session.t) return signIn(req, true);
+  // Deactivated (the person or the whole firm), code reset since sign-in, moved firm, or deleted: the session is over.
+  if (!live || !live.active || !live.firmActive || live.epoch !== session.e || live.tenantId !== session.t) return signIn(req, true);
 
   const role = permissionLevel(live.role);
   if (ownerOnlyPath(pathname) && live.role !== 'owner') return forbidden(req, 'Само собственикът на платформата.');

@@ -57,7 +57,7 @@ import { MESSAGES } from '@/lib/rag/messages';
  * it re-exports server-only code and cannot enter a client bundle.
  */
 
-export default function RefusalCard({ question }: { question: string }) {
+export default function RefusalCard({ question, warehouse = false }: { question: string; warehouse?: boolean }) {
   return (
     <div className="surface border-l-4 border-l-violet-300 p-4">
       <div className="flex items-start gap-2">
@@ -76,24 +76,26 @@ export default function RefusalCard({ question }: { question: string }) {
           <path d="M5 8 H11" />
         </svg>
         <p className="text-base font-semibold text-neutral-900">
-          {MESSAGES.chatRefusalTitle}
+          {warehouse ? MESSAGES.chatRefusalTitleWarehouse : MESSAGES.chatRefusalTitle}
         </p>
       </div>
 
       <p className="mt-2 text-sm text-neutral-600">
-        {MESSAGES.chatRefusalBody}
+        {warehouse ? MESSAGES.chatRefusalBodyWarehouse : MESSAGES.chatRefusalBody}
       </p>
 
       <p className="mt-2 text-sm text-neutral-600">
-        {MESSAGES.chatRefusalRephraseHint}
+        {warehouse ? MESSAGES.chatRefusalRephraseHintWarehouse : MESSAGES.chatRefusalRephraseHint}
       </p>
 
+      {warehouse ? null : (
       <Link
         href={`/search?q=${encodeURIComponent(question)}`}
         className="mt-4 inline-block rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
         {MESSAGES.chatRefusalSearchLink}
       </Link>
+      )}
     </div>
   );
 }

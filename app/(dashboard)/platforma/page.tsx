@@ -10,7 +10,11 @@ import { INPUT, Label } from '@/components/warehouse/ui';
  * code is shown once. Firms never see each other.
  */
 
-type Firm = { id: string; name: string; createdAt: string; people: number; admins: string[] };
+type FirmAdmin = { id: string; name: string; codeHint: string; lastLoginAt: string | null };
+type Firm = {
+  id: string; name: string; createdAt: string; active: boolean; source: 'owner' | 'self' | 'system';
+  businessType: string; contactName: string; contactEmail: string; contactPhone: string; people: number; admins: FirmAdmin[];
+};
 
 export default function PlatformPage() {
   const [firms, setFirms] = useState<Firm[] | null>(null);
@@ -19,6 +23,25 @@ export default function PlatformPage() {
   const [adminName, setAdminName] = useState('');
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<{ who: string; code: string } | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+  const [own, setOwn] = useState('');
+
+  async function act(f: Firm, body: Record<string, string>, confirmText: string, who?: string) {
+    if (acting || !window.confirm(confirmText)) return;
+    setActing(f.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/platform/firms/${f.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(d?.error ?? 'Неуспешна промяна.');
+      if (d?.code) setReveal({ who: `${who ?? d.name} — администратор на „${f.name}"`, code: d.code });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setActing(null);
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -26,6 +49,7 @@ export default function PlatformPage() {
       const d = await res.json();
       if (!res.ok) throw new Error(d?.error ?? 'Грешка при зареждане.');
       setFirms(d.firms);
+      setOwn(d.ownTenantId ?? '');
     } catch (e) {
       setError((e as Error).message);
     }
@@ -59,7 +83,7 @@ export default function PlatformPage() {
           <p className="eyebrow">Платформа / Фирми</p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-neutral-900">Фирми в Cognexa</h1>
           <p className="mt-2 text-sm text-neutral-600">
-            Всяка фирма — ресторант, аптека, магазин — има свои документи, склад, заявки и хора и не вижда нищо от другите. Създайте фирма и дайте кода на нейния администратор; той сам добавя служителите си.
+            Всяка фирма — ресторант, аптека, магазин — има свои документи, склад, заявки и хора и не вижда нищо от другите. Фирмите се регистрират сами на /registracia или ги създавате тук; администраторът сам добавя служителите си.
           </p>
         </div>
 
@@ -84,11 +108,35 @@ export default function PlatformPage() {
         <ul className="surface divide-y divide-white/[0.06] overflow-hidden">
           {firms === null ? <li className="px-5 py-6 text-sm text-neutral-500">Зареждане…</li> : null}
           {(firms ?? []).map((f) => (
-            <li key={f.id} className="px-5 py-4 sm:px-6">
-              <p className="font-semibold text-neutral-900">{f.name}</p>
-              <p className="mt-0.5 text-xs text-neutral-500">
-                {f.people} {f.people === 1 ? 'човек' : 'души'} · администратори: {f.admins.join(', ') || '—'} · създадена {new Date(f.createdAt).toLocaleDateString('bg-BG')}
+            <li key={f.id} className={`space-y-2 px-5 py-4 sm:px-6 ${f.active ? '' : 'opacity-60'}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold text-neutral-900">{f.name}</p>
+                {f.source === 'self' ? <span className="rounded-full bg-[#22c55e]/10 px-2 py-0.5 text-[11px] font-semibold text-[#4ade80] ring-1 ring-[#22c55e]/30">саморегистрация</span> : null}
+                {f.businessType ? <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-neutral-600 ring-1 ring-white/10">{f.businessType}</span> : null}
+                {f.active ? null : <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200">спряна</span>}
+              </div>
+              <p className="text-xs text-neutral-500">
+                {f.people} {f.people === 1 ? 'човек' : 'души'} · създадена {new Date(f.createdAt).toLocaleDateString('bg-BG')}
+                {f.contactEmail || f.contactPhone ? <> · контакт: {[f.contactName, f.contactPhone, f.contactEmail].filter(Boolean).join(', ')}</> : null}
               </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {f.admins.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    disabled={acting === f.id}
+                    onClick={() => act(f, { action: 'reset-admin', userId: a.id }, `Нов код за ${a.name}? Старият спира да работи веднага.`, a.name)}
+                    className="rounded-full px-3 py-1 text-xs font-semibold text-accent ring-1 ring-accent/40 hover:bg-accent/10 disabled:opacity-50"
+                  >
+                    Нов код: {a.name}
+                  </button>
+                ))}
+                {f.id === own ? null : f.active ? (
+                  <button type="button" disabled={acting === f.id} onClick={() => act(f, { action: 'deactivate' }, `Да спра ли „${f.name}“? Всички хора от фирмата ще бъдат изписани и няма да могат да влизат.`)} className="rounded-full px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-50">Спри фирмата</button>
+                ) : (
+                  <button type="button" disabled={acting === f.id} onClick={() => act(f, { action: 'activate' }, `Да възстановя ли „${f.name}“?`)} className="rounded-full px-3 py-1 text-xs font-semibold text-neutral-700 ring-1 ring-white/10 hover:text-neutral-900 disabled:opacity-50">Възстанови фирмата</button>
+                )}
+              </div>
             </li>
           ))}
         </ul>

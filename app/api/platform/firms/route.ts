@@ -11,7 +11,7 @@ export async function GET() {
   const me = await requireOwner();
   if (me instanceof NextResponse) return me;
   try {
-    return NextResponse.json({ firms: await listFirms() }, { headers: { 'cache-control': 'no-store' } });
+    return NextResponse.json({ firms: await listFirms(), ownTenantId: me.tenantId }, { headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     return accountError(err);
   }
@@ -25,8 +25,8 @@ export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Въведете име на фирмата и на администратора.' }, { status: 400 });
   try {
-    const out = await createFirm(parsed.data.firmName, parsed.data.adminName, me.userId);
-    return NextResponse.json(out, { status: 201, headers: { 'cache-control': 'no-store' } });
+    const { firmId, code } = await createFirm(parsed.data.firmName, parsed.data.adminName, me.userId, 'owner');
+    return NextResponse.json({ firmId, code }, { status: 201, headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     return accountError(err);
   }

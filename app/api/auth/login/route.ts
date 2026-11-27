@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     const parsed = LoginBody.safeParse(await req.json().catch(() => null));
     const code = parsed.success ? normalizeAccessCode(parsed.data.password) : '';
     const person = code ? await findPersonByCode(code) : null;
-    if (!person || !person.active) {
+    if (!person || !person.active || !person.firmActive) {
       await recordFailure(key);
       return NextResponse.json({ error: WRONG }, { status: 401 });
     }
