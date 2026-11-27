@@ -30,6 +30,15 @@ const Body = z.object({
   website: z.string().max(0).optional(),
 });
 
+const FIELD_ERRORS: Record<string, string> = {
+  firmName: 'Въведете името на фирмата (поне 2 знака).',
+  businessType: 'Изберете вид дейност.',
+  adminName: 'Въведете вашето име (поне 2 знака).',
+  email: 'Имейлът не е валиден. Използвайте латински букви, напр. ivan@firma.bg.',
+  phone: 'Телефонът не е валиден — само цифри, интервали и +, напр. +359 88 123 4567.',
+  consent: 'Моля, потвърдете съгласието.',
+};
+
 const TOO_MANY = 'Твърде много регистрации от това място днес. Опитайте утре или се свържете с нас.';
 
 export async function POST(req: NextRequest) {
@@ -37,8 +46,10 @@ export async function POST(req: NextRequest) {
     const raw = await req.json().catch(() => null);
     const parsed = Body.safeParse(raw);
     if (!parsed.success) {
-      // A filled honeypot gets the same answer as a bad form: nothing to learn from it.
-      return NextResponse.json({ error: 'Проверете полетата — всички са задължителни.' }, { status: 400 });
+      // Name the first field that is wrong, so a person can fix it. A filled honeypot
+      // gets the generic answer: nothing to learn from it.
+      const field = String(parsed.error.issues[0]?.path[0] ?? '');
+      return NextResponse.json({ error: FIELD_ERRORS[field] ?? 'Проверете полетата — всички са задължителни.', field }, { status: 400 });
     }
     const secret = authSecret();
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';

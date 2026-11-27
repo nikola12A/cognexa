@@ -30,6 +30,11 @@ export default function RegisterPage() {
     e.preventDefault();
     if (pending) return;
     setError(null);
+    // The same rules as the server, checked here first so the message names the field.
+    if (firmName.trim().length < 2) return setError('Въведете името на фирмата (поне 2 знака).');
+    if (adminName.trim().length < 2) return setError('Въведете вашето име (поне 2 знака).');
+    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email.trim())) return setError('Имейлът не е валиден. Използвайте латински букви, напр. ivan@firma.bg.');
+    if (!/^[+\d\s()/-]{6,40}$/.test(phone.trim())) return setError('Телефонът не е валиден — само цифри, интервали и +, напр. +359 88 123 4567.');
     if (!consent) return setError('Моля, потвърдете съгласието.');
     setPending(true);
     try {
