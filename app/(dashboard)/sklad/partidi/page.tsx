@@ -117,13 +117,13 @@ export default function BatchesPage() {
                   <p className="font-semibold text-neutral-900">{a?.name ?? '—'}</p>
                   <p className="mt-1 text-xs text-neutral-500">
                     {supplier(b.supplierId)?.name ?? '—'} · получена {new Date(b.receivedDate).toLocaleDateString('bg-BG')}
-                    {inv ? <> · <Link href={`/sklad/fakturi/${inv.id}`} className="text-accent hover:underline">{(inv.docType ?? 'Фактура').toLowerCase()} № {inv.number}</Link></> : null}
+                    {inv && !readOnly ? <> · <Link href={`/sklad/fakturi/${inv.id}`} className="text-accent hover:underline">{(inv.docType ?? 'Фактура').toLowerCase()} № {inv.number}</Link></> : null}
                     {wh ? ` · ${wh.code}` : ''}
                   </p>
                 </div>
                 <div className="ml-auto text-right">
                   <p className="font-display text-lg font-bold text-neutral-900">{formatQty(b.available)} <span className="text-sm font-normal text-neutral-500">{a?.unit}</span></p>
-                  <p className="text-xs text-neutral-500">от {formatQty(b.received)} получени · {formatMoney(b.available * b.unitPrice)}</p>
+                  <p className="text-xs text-neutral-500">от {formatQty(b.received)} получени{readOnly ? '' : ` · ${formatMoney(b.available * b.unitPrice)}`}</p>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

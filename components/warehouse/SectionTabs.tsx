@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { WAREHOUSE_SECTIONS } from './sections';
+import { sectionsFor } from './sections';
 
 /** Tabs across the warehouse module, so switching sections is one tap on a phone. */
-export default function SectionTabs() {
+export default function SectionTabs({ role }: { role: 'admin' | 'guest' }) {
   const pathname = usePathname();
   return (
     <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-      {WAREHOUSE_SECTIONS.map((s) => {
+      {sectionsFor(role).map((s) => {
         const active = pathname.startsWith(s.href);
         return (
           <Link

@@ -37,7 +37,7 @@ export default async function AppHeader({ className }: { className?: string }) {
             <Logo compact />
           </Link>
           {/* Warehouse module. Guests get it read-only (middleware + readOnly store flag). */}
-          <WarehouseMenu />
+          <WarehouseMenu role={role} />
           {/* Purchase requests waiting for a decision — the admin's inbox. */}
           {role === 'admin' ? <RequestsButton /> : null}
         </div>

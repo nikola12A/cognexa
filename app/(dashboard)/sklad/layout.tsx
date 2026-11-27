@@ -13,7 +13,7 @@ export default async function WarehouseLayout({ children }: { children: React.Re
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <SectionTabs />
+        <SectionTabs role={readOnly ? 'guest' : 'admin'} />
         <WarehouseStoreProvider readOnly={readOnly}>
           <div className="space-y-6">
             <PrototypeBanner />

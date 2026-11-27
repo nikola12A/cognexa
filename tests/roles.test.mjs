@@ -22,7 +22,7 @@ test('guest may NOT manage documents or clients', () => {
 });
 
 test('guest may VIEW the warehouse module but not open its editing screens or APIs', () => {
-  for (const path of ['/sklad', '/sklad/skladove', '/sklad/nalichnosti', '/sklad/partidi', '/sklad/dostavki', '/sklad/dostavki/cp-1', '/sklad/fakturi', '/sklad/fakturi/inv-1', '/sklad/firmi/cp-1', '/sklad/artikuli'])
+  for (const path of ['/sklad', '/sklad/skladove', '/sklad/nalichnosti', '/sklad/partidi', '/sklad/artikuli', '/sklad/zayavki'])
     assert.equal(guestMayAccess(path, 'GET'), true, path);
   for (const path of ['/sklad/fakturi/nova', '/sklad/firmi/nova', '/sklad/nalichnosti/izpisvane', '/skladx', '/sklad-admin'])
     assert.equal(guestMayAccess(path, 'GET'), false, path);
@@ -32,7 +32,8 @@ test('guest may VIEW the warehouse module but not open its editing screens or AP
 
 test('guest may READ the warehouse API (state, receipt files) but never write to it', () => {
   assert.equal(guestMayAccess('/api/sklad/state', 'GET'), true);
-  assert.equal(guestMayAccess('/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'GET'), true);
+  // Invoice originals are purchasing data: admin-only since 2026-11-27.
+  assert.equal(guestMayAccess('/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'GET'), false);
   for (const [path, method] of [
     ['/api/sklad/state', 'POST'], ['/api/sklad/warehouses', 'POST'], ['/api/sklad/counterparties', 'POST'],
     ['/api/sklad/articles', 'POST'], ['/api/sklad/issues', 'POST'], ['/api/sklad/receipts', 'POST'],

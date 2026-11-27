@@ -97,15 +97,16 @@ export default function StockPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.07] sm:grid-cols-5">
+      <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.07] ${readOnly ? 'sm:grid-cols-4' : 'sm:grid-cols-5'}`}>
         {[
-          ['Стойност на склада', formatMoney(value), 'text-[#4ade80]'],
+          // Staff receive no prices (lib/warehouse/redact.ts), so no value either.
+          ...(readOnly ? [] : [['Стойност на склада', formatMoney(value), 'text-[#4ade80]']]),
           ['Под минимума', String(lowCount), lowCount ? 'text-[#fbbf24]' : 'text-neutral-900'],
           ['Отрицателни', String(negCount), negCount ? 'text-[#f87171]' : 'text-neutral-900'],
           ['Изтекъл срок', String(expiredCount), expiredCount ? 'text-[#f87171]' : 'text-neutral-900'],
           ['Изтичат до 7 дни', String(weekCount), weekCount ? 'text-[#fbbf24]' : 'text-neutral-900'],
         ].map(([label, v, color], i) => (
-          <div key={label} className={`min-w-0 bg-surface px-4 py-4 sm:px-5 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
+          <div key={label} className={`min-w-0 bg-surface px-4 py-4 sm:px-5 ${i === 0 && !readOnly ? 'col-span-2 sm:col-span-1' : ''}`}>
             <p className={`font-display text-base font-bold break-words sm:text-xl ${color}`}>{v}</p>
             <p className="mt-1 text-xs text-neutral-500">{label}</p>
           </div>
@@ -165,7 +166,7 @@ export default function StockPage() {
                   <p className={`font-display text-xl font-bold ${sellable < 0 ? 'text-red-700' : 'text-neutral-900'}`}>
                     {formatQty(sellable)} <span className="text-sm font-normal text-neutral-500">{a.unit}</span>
                   </p>
-                  <p className="text-xs text-neutral-500">мин. {formatQty(a.minStock)} · {formatMoney(s?.value ?? 0)}</p>
+                  <p className="text-xs text-neutral-500">мин. {formatQty(a.minStock)}{readOnly ? '' : ` · ${formatMoney(s?.value ?? 0)}`}</p>
                 </div>
               </div>
             </div>
@@ -201,9 +202,11 @@ export default function StockPage() {
         {rows.length === 0 ? <p className="surface p-8 text-center text-sm text-neutral-500">Нищо не отговаря на търсенето.</p> : null}
       </div>
 
+      {readOnly ? null : (
       <p className="text-xs text-neutral-500">
         Наличностите се изчисляват от <Link href="/sklad/fakturi" className="text-accent hover:underline">фактурите</Link> и от изписванията — не се въвеждат на ръка.
       </p>
+      )}
     </div>
   );
 }

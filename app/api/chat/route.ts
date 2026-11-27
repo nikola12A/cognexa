@@ -32,6 +32,8 @@ import {
 import { isWarehouseQuestion, type WarehouseSnapshot } from '@/lib/warehouse/chat/query';
 import { warehouseTools, warehouseToolsSegment, type WarehouseSource } from '@/lib/warehouse/server/chat-tools';
 import { loadState } from '@/lib/warehouse/server/repo';
+import { redactForStaff } from '@/lib/warehouse/redact';
+import { currentRole } from '@/lib/auth/session';
 
 /** Tool rounds before the answer must be written: enough for a retry with simpler words
  *  plus a second tool, small enough that one question cannot loop. */
@@ -44,7 +46,10 @@ const WAREHOUSE_MAX_STEPS = 5;
  */
 async function loadWarehouse(): Promise<WarehouseSnapshot | null> {
   try {
-    return await loadState();
+    // Staff ask the chat with the same view they have of the pages: no prices, no
+    // invoice details, no suppliers' firm data.
+    const state = await loadState();
+    return (await currentRole()) === 'admin' ? state : redactForStaff(state);
   } catch (err) {
     console.error('[CHAT] warehouse snapshot unavailable', err);
     return null;
@@ -351,7 +356,7 @@ export async function POST(request: NextRequest) {
           warehouseSources.push(src);
           writer.write({ type: 'data-warehouse', id: 'warehouse', data: { sources: [...warehouseSources] } });
         };
-        const tools = warehouseOn && warehouse ? warehouseTools(warehouse, onSource) : undefined;
+        const tools = warehouseOn && warehouse ? warehouseTools(warehouse, onSource, { staff: (await currentRole()) !== 'admin' }) : undefined;
 
         const result = streamText({
           // `.chat()`, deliberately NOT the bare callable. The bare callable resolves to

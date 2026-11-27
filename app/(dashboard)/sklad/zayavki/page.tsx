@@ -323,11 +323,11 @@ function OrderSummary({ r, article, supplier, unitPrice, readOnly }: { r: Purcha
   return (
     <div className="rounded-xl bg-white/[0.03] px-4 py-3 ring-1 ring-white/[0.06]">
       <p className="text-neutral-600">
-        Поръчано от <Link href={`/sklad/firmi/${supplier.id}`} className="font-semibold text-accent hover:underline">{supplier.name}</Link>
+        Поръчано от {readOnly ? <strong className="text-neutral-900">{supplier.name}</strong> : <Link href={`/sklad/firmi/${supplier.id}`} className="font-semibold text-accent hover:underline">{supplier.name}</Link>}
         {r.decidedAt ? ` на ${bgDateTime(r.decidedAt)}` : ''}
         {r.expectedDate ? ` · очаква се ${bgDate(r.expectedDate)}` : ''}
       </p>
-      {unitPrice !== undefined ? <p className="mt-1 text-xs text-neutral-500">≈ {formatMoney(qty * unitPrice)} без ДДС по последната доставна цена</p> : null}
+      {unitPrice !== undefined && !readOnly ? <p className="mt-1 text-xs text-neutral-500">≈ {formatMoney(qty * unitPrice)} без ДДС по последната доставна цена</p> : null}
       {r.decisionNote ? <p className="mt-1 text-xs text-neutral-500">Бележка: {r.decisionNote}</p> : null}
       {!readOnly && r.status === 'Поръчана' ? (
         <div className="mt-3 flex flex-wrap gap-2">

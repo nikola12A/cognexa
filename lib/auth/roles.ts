@@ -60,16 +60,23 @@ const GUEST_API = new Set([
  */
 const SKLAD_EDIT_SEGMENTS = new Set(['nov', 'nova', 'izpisvane']);
 
+/**
+ * Purchasing is the admin's business (owner's decision, 2026-11-27): suppliers' firm
+ * data, what was delivered at what price, and the invoices themselves stay closed to
+ * staff — the pages here, and the prices and supplier details in the data they receive
+ * (lib/warehouse/redact.ts).
+ */
+export const SKLAD_ADMIN_SECTIONS = new Set(['firmi', 'dostavki', 'dostavchici', 'fakturi']);
+
 function guestMayViewSklad(path: string): boolean {
   if (path !== '/sklad' && !path.startsWith('/sklad/')) return false;
-  return !path.split('/').some((seg) => SKLAD_EDIT_SEGMENTS.has(seg));
+  return !path.split('/').some((seg) => SKLAD_EDIT_SEGMENTS.has(seg) || SKLAD_ADMIN_SECTIONS.has(seg));
 }
 
-/** Read-only warehouse API for guests: the state, and receipt originals. GET only. */
-const SKLAD_RECEIPT_FILE = /^\/api\/sklad\/receipts\/[0-9a-f-]{36}\/file$/i;
+/** Read-only warehouse API for guests: the state (redacted for them), GET only. Invoice originals are admin-only. */
 function guestMayReadSkladApi(path: string, method: string): boolean {
   if (method.toUpperCase() !== 'GET') return false;
-  return path === '/api/sklad/state' || SKLAD_RECEIPT_FILE.test(path);
+  return path === '/api/sklad/state';
 }
 
 export function guestMayAccess(pathname: string, method: string): boolean {

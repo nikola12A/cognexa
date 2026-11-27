@@ -22,8 +22,8 @@ const SEARCH = z
   .describe('Думи за търсене: име, код или баркод на артикул, категория, доставчик, ЕИК, номер на документ, партида. Празно = всички.');
 const WAREHOUSE = z.string().max(100).describe('Код или име на склад, напр. „СК-001" или „Пловдив". Празно = всички складове.');
 
-export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: WarehouseSource) => void) {
-  return {
+export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: WarehouseSource) => void, opts: { staff?: boolean } = {}) {
+  const all = {
     sklad_nalichnosti: tool({
       description:
         'Наличности в склада: за всеки артикул и склад — продаваемо количество, количество с изтекъл срок, минимална наличност, ниво (достатъчна / под минимума / изчерпан / отрицателна), стойност по доставна цена и партидите със срок на годност.',
@@ -94,6 +94,18 @@ export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: Wareho
         return directoryQuery(snapshot, input);
       },
     }),
+  };
+  // Staff: stock, expiry and issues only — deliveries, invoices and suppliers' firm data
+  // are the admin's (the snapshot is redacted too, so even a stray call finds no prices).
+  if (!opts.staff) return all;
+  const stock = all.sklad_nalichnosti;
+  return {
+    sklad_nalichnosti: { ...stock, execute: async (input: Parameters<NonNullable<typeof stock.execute>>[0], o: Parameters<NonNullable<typeof stock.execute>>[1]) => {
+      const r = (await stock.execute!(input, o)) as ReturnType<typeof stockQuery>;
+      return { ...r, rows: r.rows.map(({ valueAtCostEUR: _v, ...row }) => row) };
+    } },
+    sklad_srokove: all.sklad_srokove,
+    sklad_izpisvania: all.sklad_izpisvania,
   };
 }
 

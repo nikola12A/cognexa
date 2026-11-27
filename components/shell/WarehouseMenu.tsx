@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { WAREHOUSE_SECTIONS } from '@/components/warehouse/sections';
+import { sectionsFor } from '@/components/warehouse/sections';
 
 /**
  * The „Склад" dropdown in the header, next to the logo. Opens on click/tap, closes
  * on outside click, Escape, or navigation.
  */
-export default function WarehouseMenu() {
+export default function WarehouseMenu({ role }: { role: 'admin' | 'guest' }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
@@ -49,7 +49,7 @@ export default function WarehouseMenu() {
       {open ? (
         <div role="menu" className="fixed inset-x-3 top-[4.75rem] z-30 sm:absolute sm:inset-x-auto sm:top-full sm:left-0 sm:mt-3 sm:w-72 overflow-hidden rounded-2xl border border-white/10 bg-surface/95 p-1.5 shadow-[0_20px_60px_-15px_rgb(0_0_0/0.9)] backdrop-blur-xl">
           <p className="eyebrow px-3 pt-2 pb-1.5">Склад</p>
-          {WAREHOUSE_SECTIONS.map((s, i) => (
+          {sectionsFor(role).map((s, i) => (
             <Link
               key={s.href}
               href={s.href}
