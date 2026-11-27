@@ -34,36 +34,17 @@ import { MESSAGES } from '@/lib/rag/messages';
 
 type ChatEmptyStateProps = {
   hasDocuments: boolean;
+  /** Admins may upload; staff are not offered a link they cannot use. */
+  canUpload: boolean;
   /** Fills the composer, whose text value is owned by ChatPanel. */
   onPickExample: (q: string) => void;
 };
 
-export default function ChatEmptyState({ hasDocuments, onPickExample }: ChatEmptyStateProps) {
-  if (!hasDocuments) {
-    return (
-      <div className="py-12 text-center sm:py-16">
-        <div aria-hidden="true" className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-accent shadow-[0_12px_30px_-10px_rgb(124_92_255/0.8),inset_0_1px_0_rgb(255_255_255/0.3)]">
-          <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="currentColor">
-            <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5z" />
-            <path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" opacity=".75" />
-          </svg>
-        </div>
-        <p className="font-display text-2xl font-bold tracking-tight text-neutral-900">
-          {MESSAGES.chatEmptyNoDocsTitle}
-        </p>
-        <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
-          {MESSAGES.chatEmptyNoDocsBody}
-        </p>
-        <Link
-          href="/documents"
-          className="mt-4 inline-block rounded-xl border border-neutral-200 bg-surface px-4 py-3 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-        >
-          {MESSAGES.chatEmptyNoDocsCta}
-        </Link>
-      </div>
-    );
-  }
+/** With no documents yet the chat still answers about the warehouse, so it asks warehouse questions. */
+const WAREHOUSE_EXAMPLES: readonly string[] = ['Кои артикули са под минимума?', 'Какво изтича тази седмица?', 'Колко имаме от всеки артикул?'];
 
+export default function ChatEmptyState({ hasDocuments, canUpload, onPickExample }: ChatEmptyStateProps) {
+  const examples = hasDocuments ? CHAT_EXAMPLE_QUESTIONS : WAREHOUSE_EXAMPLES;
   return (
     <div className="py-8 sm:py-14">
       <p className="eyebrow flex items-center justify-center gap-2">
@@ -71,11 +52,18 @@ export default function ChatEmptyState({ hasDocuments, onPickExample }: ChatEmpt
         AI асистент · BG / EN
       </p>
       <p className="mx-auto mt-5 max-w-2xl text-center font-display text-[1.75rem] leading-[1.15] font-bold tracking-tight sm:text-[2.5rem]">
-        <span className="text-brand-gradient">{MESSAGES.chatEmptyTitle}</span>
+        <span className="text-brand-gradient">{hasDocuments ? MESSAGES.chatEmptyTitle : MESSAGES.chatEmptyNoDocsTitle}</span>
       </p>
       <p className="mx-auto mt-4 max-w-lg text-center text-sm text-neutral-600 sm:text-base">
-        {MESSAGES.chatEmptyBody}
+        {hasDocuments ? MESSAGES.chatEmptyBody : MESSAGES.chatEmptyNoDocsBody}
       </p>
+      {!hasDocuments && canUpload ? (
+        <p className="mt-4 text-center">
+          <Link href="/documents" className="inline-block rounded-full px-4 py-2 text-sm font-medium text-neutral-800 ring-1 ring-white/10 hover:bg-white/5">
+            {MESSAGES.chatEmptyNoDocsCta}
+          </Link>
+        </p>
+      ) : null}
 
       <p className="eyebrow mt-10 text-center">
         <span className="text-accent">◆</span> {MESSAGES.chatEmptyExamplesLabel.replace(/:$/, '')}
@@ -85,7 +73,7 @@ export default function ChatEmptyState({ hasDocuments, onPickExample }: ChatEmpt
           operation and focus order come for free. Numbered cards with a coloured
           top rule, one colour per card. */}
       <div className="mx-auto mt-4 grid max-w-3xl gap-3 sm:grid-cols-3">
-        {CHAT_EXAMPLE_QUESTIONS.map((question, i) => (
+        {examples.map((question, i) => (
           <button
             key={question}
             type="button"

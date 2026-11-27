@@ -1,5 +1,6 @@
 import { listClients, listDocuments } from '@/lib/rag';
 import ChatPanel from '@/components/chat/ChatPanel';
+import { currentRole } from '@/lib/auth/session';
 
 // Both lists must reflect a document uploaded or a client created seconds ago.
 export const dynamic = 'force-dynamic';
@@ -32,9 +33,10 @@ export const metadata = { title: 'Чат · Cognexa' };
  * middleware.ts already gates this path — its matcher covers everything.
  */
 export default async function ChatPage() {
-  const [documents, clients] = await Promise.all([listDocuments(), listClients()]);
+  const [documents, clients, role] = await Promise.all([listDocuments(), listClients(), currentRole()]);
   return (
     <ChatPanel
+      canUpload={role === 'admin'}
       documents={documents.map((d) => ({ id: d.id, title: d.title, status: d.status }))}
       // Narrowed on purpose. `ClientSummary` also carries a document count and
       // timestamps; the picker needs none of them, and an explicit projection is

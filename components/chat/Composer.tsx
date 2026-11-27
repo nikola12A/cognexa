@@ -93,7 +93,9 @@ export default function Composer({
 }: ComposerProps) {
   const [confirming, setConfirming] = useState(false);
 
-  const canSend = hasDocuments && !busy && value.trim().length > 0;
+  // Never locked for want of documents: since 2026-11-27 the chat also answers from
+  // the warehouse, and staff cannot upload a document to unlock it anyway.
+  const canSend = !busy && value.trim().length > 0;
 
   const shared = clients.find((c) => c.isShared);
   const sharedName = shared?.name ?? MESSAGES.sharedClientName;
@@ -189,7 +191,6 @@ export default function Composer({
           rows={2}
           value={value}
           maxLength={SEARCH_MAX_QUERY_CHARS}
-          disabled={!hasDocuments}
           aria-label={MESSAGES.chatComposerPlaceholder}
           placeholder={
             hasDocuments

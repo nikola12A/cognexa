@@ -122,9 +122,11 @@ function readableFailure(err: Error | undefined): string | null {
 export default function ChatPanel({
   documents,
   clients,
+  canUpload,
 }: {
   documents: DocumentOption[];
   clients: ClientOption[];
+  canUpload: boolean;
 }) {
   // '' is the firm-wide shared tier, and it is the default. It is a real, named,
   // selectable row in the picker rather than an absence (SCOPE-03) — the empty
@@ -312,7 +314,7 @@ export default function ChatPanel({
             is the one screen in the product with sustained long-form reading. */}
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-8">
           {messages.length === 0 ? (
-            <ChatEmptyState hasDocuments={hasDocuments} onPickExample={setInput} />
+            <ChatEmptyState hasDocuments={hasDocuments} canUpload={canUpload} onPickExample={setInput} />
           ) : null}
 
           {messages.map((message, index) => {

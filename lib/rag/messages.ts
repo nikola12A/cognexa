@@ -28,15 +28,15 @@ export const MESSAGES = {
   searchFailed: 'Търсенето се провали. Опитайте отново след малко.',
   // ---- Phase 4: chat, citations, refusal (04-UI-SPEC Copywriting Contract) ----
   chatComposerPlaceholder: 'Задайте въпрос към вашите документи…',
-  chatComposerPlaceholderNoDocs: 'Качете документ, за да зададете въпрос.',
+  chatComposerPlaceholderNoDocs: 'Попитайте за склада — наличности, срокове, заявки…',
   chatSubmit: 'Задай въпрос',
   chatSubmitBusy: 'Отговарям…',
   chatStageRetrieving: 'Търся в документите…',
   chatStageGenerating: 'Подготвям отговора…',
   chatStageDone: 'Отговорът е готов.',
-  chatEmptyNoDocsTitle: 'Все още няма качени документи',
+  chatEmptyNoDocsTitle: 'Попитайте за склада',
   chatEmptyNoDocsBody:
-    'Чатът отговаря само от вашите документи. Качете първия файл, за да започнете.',
+    'Документи още няма, но можете да питате за склада. След като се качат документи, чатът отговаря и от тях.',
   chatEmptyNoDocsCta: 'Качи документ',
   chatEmptyTitle: 'Задайте въпрос към вашите документи',
   chatEmptyBody:
