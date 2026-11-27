@@ -114,7 +114,7 @@ export default function LoginPage() {
           </form>
           <p className="mt-6 text-center text-sm text-neutral-600">
             Нямате акаунт?{' '}
-            <a href="/registracia" className="font-semibold text-accent hover:underline">Регистрирайте фирмата си</a>
+            <a href="/register" className="font-semibold text-accent hover:underline">Регистрирайте фирмата си</a>
           </p>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Article, Company, Counterparty, Invoice, PurchaseRequest, StockIssue, Warehouse } from '@/lib/warehouse/types';
 
 /**
- * Warehouse data, from the server (Supabase, via /api/sklad/*). Every screen reads
+ * Warehouse data, from the server (Supabase, via /api/warehouse/*). Every screen reads
  * the same shared state, so what one person records everyone else sees.
  *
  * Writes go to the API and then re-read the state, so the screen always shows what
@@ -39,6 +39,16 @@ type Store = State & {
       | { status: 'Отхвърлена'; decisionNote: string }
       | { status: 'Получена' },
   ) => Promise<void>;
+  /** Corrections (admin). */
+  updateWarehouse: (id: string, w: Omit<Warehouse, 'id'>) => Promise<void>;
+  updateCounterparty: (id: string, c: Omit<Counterparty, 'id'>) => Promise<void>;
+  updateArticle: (id: string, a: Omit<Article, 'id'>) => Promise<void>;
+  updateInvoice: (id: string, i: Omit<Invoice, 'id' | 'previewUrl' | 'source' | 'fileName'>) => Promise<void>;
+  deleteInvoice: (id: string) => Promise<void>;
+  deleteIssue: (id: string) => Promise<void>;
+  /** A request still waiting: corrected or withdrawn (staff too). */
+  editRequest: (id: string, r: { quantity: number; warehouseId: string; note: string }) => Promise<void>;
+  withdrawRequest: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
   /** Read-only view: hides every editing control (guests). */
   readOnly: boolean;
@@ -66,7 +76,7 @@ export function WarehouseStoreProvider({ children, readOnly = false }: { childre
 
   const refresh = useCallback(async () => {
     try {
-      setState(await call<State>('/api/sklad/state'));
+      setState(await call<State>('/api/warehouse/state'));
       setLoadError(null);
     } catch (e) {
       setLoadError((e as Error).message);
@@ -93,19 +103,33 @@ export function WarehouseStoreProvider({ children, readOnly = false }: { childre
       readOnly,
       refresh,
       articleById: (id: string) => state.articles.find((a) => a.id === id),
-      addWarehouse: async (w) => (await write<{ id: string }>('/api/sklad/warehouses', json(w))).id,
-      addCounterparty: async (c) => (await write<{ id: string }>('/api/sklad/counterparties', json(c))).id,
-      addArticle: async (a) => (await write<{ id: string }>('/api/sklad/articles', json(a))).id,
+      addWarehouse: async (w) => (await write<{ id: string }>('/api/warehouse/warehouses', json(w))).id,
+      addCounterparty: async (c) => (await write<{ id: string }>('/api/warehouse/counterparties', json(c))).id,
+      addArticle: async (a) => (await write<{ id: string }>('/api/warehouse/articles', json(a))).id,
       addIssues: async (rows) => {
-        await write('/api/sklad/issues', json({ rows }));
+        await write('/api/warehouse/issues', json({ rows }));
       },
       addRequest: async (r) => {
-        const { id } = await write<{ id: string }>('/api/sklad/requests', json(r));
+        const { id } = await write<{ id: string }>('/api/warehouse/requests', json(r));
         window.dispatchEvent(new Event('cognexa:requests-changed'));
         return id;
       },
       decideRequest: async (id, d) => {
-        await write(`/api/sklad/requests/${id}`, { ...json(d), method: 'PATCH' });
+        await write(`/api/warehouse/requests/${id}`, { ...json(d), method: 'PATCH' });
+        window.dispatchEvent(new Event('cognexa:requests-changed'));
+      },
+      updateWarehouse: async (id, w) => { await write(`/api/warehouse/warehouses/${id}`, { ...json(w), method: 'PATCH' }); },
+      updateCounterparty: async (id, c) => { await write(`/api/warehouse/counterparties/${id}`, { ...json(c), method: 'PATCH' }); },
+      updateArticle: async (id, a) => { await write(`/api/warehouse/articles/${id}`, { ...json(a), method: 'PATCH' }); },
+      updateInvoice: async (id, i) => { await write(`/api/warehouse/receipts/${id}`, { ...json({ ...i, docType: i.docType ?? 'Фактура' }), method: 'PUT' }); },
+      deleteInvoice: async (id) => { await write(`/api/warehouse/receipts/${id}`, { method: 'DELETE' }); },
+      deleteIssue: async (id) => { await write(`/api/warehouse/issues/${id}`, { method: 'DELETE' }); },
+      editRequest: async (id, r) => {
+        await write(`/api/warehouse/requests/${id}`, { ...json(r), method: 'PUT' });
+        window.dispatchEvent(new Event('cognexa:requests-changed'));
+      },
+      withdrawRequest: async (id) => {
+        await write(`/api/warehouse/requests/${id}`, { method: 'DELETE' });
         window.dispatchEvent(new Event('cognexa:requests-changed'));
       },
       addInvoice: async (i, file) => {
@@ -113,7 +137,7 @@ export function WarehouseStoreProvider({ children, readOnly = false }: { childre
         const { fileName: _ignored, ...data } = i;
         form.append('data', JSON.stringify({ ...data, docType: i.docType ?? 'Фактура' }));
         if (file) form.append('file', file);
-        return write<{ id: string; fileWarning?: string }>('/api/sklad/receipts', { method: 'POST', body: form });
+        return write<{ id: string; fileWarning?: string }>('/api/warehouse/receipts', { method: 'POST', body: form });
       },
     };
   }, [state, readOnly, refresh, write]);

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { createPerson, listPeople } from '@/lib/auth/accounts';
+import { createPerson, listPeople, renameFirm } from '@/lib/auth/accounts';
 import { accountError, requireAdmin } from '@/lib/auth/http';
 import { BillingError, assertCanAddPerson } from '@/lib/billing/usage';
 
@@ -12,7 +12,7 @@ export async function GET() {
   const me = await requireAdmin();
   if (me instanceof NextResponse) return me;
   try {
-    return NextResponse.json({ people: await listPeople(me.tenantId), me: me.userId }, { headers: { 'cache-control': 'no-store' } });
+    return NextResponse.json({ people: await listPeople(me.tenantId), me: me.userId, firmName: me.tenantName }, { headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
     return accountError(err);
@@ -32,6 +32,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ person, code }, { status: 201, headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     if (err instanceof BillingError) return NextResponse.json({ error: err.message }, { status: err.status });
+    return accountError(err);
+  }
+}
+
+const FirmBody = z.strictObject({ firmName: z.string().trim().min(2).max(120) });
+
+/** PATCH — the admin corrects their firm's name. */
+export async function PATCH(req: NextRequest) {
+  const me = await requireAdmin();
+  if (me instanceof NextResponse) return me;
+  const parsed = FirmBody.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: 'Въведете името на фирмата (поне 2 знака).' }, { status: 400 });
+  try {
+    await renameFirm(me.tenantId, parsed.data.firmName);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
     return accountError(err);
   }
 }

@@ -51,7 +51,7 @@ export default function RequestButton({ article, sellable, defaultWarehouseId }:
     <div className="border-t border-white/[0.06] px-5 py-3 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
         {open.map((r) => (
-          <Link key={r.id} href={`/sklad/zayavki#${r.id}`} className="rounded-full">
+          <Link key={r.id} href={`/warehouse/requests#${r.id}`} className="rounded-full">
             <Badge tone={r.status === 'Чакаща' ? 'amber' : 'violet'}>
               Заявено {formatQty(r.status === 'Поръчана' && r.orderedQuantity !== null ? r.orderedQuantity : r.quantity)} {article.unit} · {r.status === 'Чакаща' ? 'чака одобрение' : 'поръчано'}
             </Badge>

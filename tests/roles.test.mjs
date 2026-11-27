@@ -22,34 +22,47 @@ test('guest may NOT manage documents or clients', () => {
 });
 
 test('guest may VIEW the warehouse module but not open its editing screens or APIs', () => {
-  for (const path of ['/sklad', '/sklad/skladove', '/sklad/nalichnosti', '/sklad/partidi', '/sklad/artikuli', '/sklad/zayavki'])
+  for (const path of ['/warehouse', '/warehouse/locations', '/warehouse/stock', '/warehouse/batches', '/warehouse/products', '/warehouse/requests'])
     assert.equal(guestMayAccess(path, 'GET'), true, path);
-  for (const path of ['/sklad/fakturi/nova', '/sklad/firmi/nova', '/sklad/nalichnosti/izpisvane', '/skladx', '/sklad-admin'])
+  for (const path of ['/warehouse/invoices/new', '/warehouse/suppliers/new', '/warehouse/stock/issue', '/warehousex', '/warehouse-admin'])
     assert.equal(guestMayAccess(path, 'GET'), false, path);
-  assert.equal(guestMayAccess('/sklad/nalichnosti', 'POST'), false); // server actions / form posts
-  assert.equal(guestMayAccess('/api/sklad/extract', 'POST'), false);
+  assert.equal(guestMayAccess('/warehouse/stock', 'POST'), false); // server actions / form posts
+  assert.equal(guestMayAccess('/api/warehouse/extract', 'POST'), false);
 });
 
 test('guest may READ the warehouse API (state, receipt files) but never write to it', () => {
-  assert.equal(guestMayAccess('/api/sklad/state', 'GET'), true);
+  assert.equal(guestMayAccess('/api/warehouse/state', 'GET'), true);
   // Invoice originals are purchasing data: admin-only since 2026-11-27.
-  assert.equal(guestMayAccess('/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'GET'), false);
+  assert.equal(guestMayAccess('/api/warehouse/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'GET'), false);
   for (const [path, method] of [
-    ['/api/sklad/state', 'POST'], ['/api/sklad/warehouses', 'POST'], ['/api/sklad/counterparties', 'POST'],
-    ['/api/sklad/articles', 'POST'], ['/api/sklad/issues', 'POST'], ['/api/sklad/receipts', 'POST'],
-    ['/api/sklad/extract', 'POST'], ['/api/sklad/receipts', 'GET'], ['/api/sklad/receipts/not-a-uuid/file', 'GET'],
-    ['/api/sklad/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'DELETE'],
+    ['/api/warehouse/state', 'POST'], ['/api/warehouse/warehouses', 'POST'], ['/api/warehouse/counterparties', 'POST'],
+    ['/api/warehouse/articles', 'POST'], ['/api/warehouse/issues', 'POST'], ['/api/warehouse/receipts', 'POST'],
+    ['/api/warehouse/extract', 'POST'], ['/api/warehouse/receipts', 'GET'], ['/api/warehouse/receipts/not-a-uuid/file', 'GET'],
+    ['/api/warehouse/receipts/5f0e3c2a-1b2c-4d5e-8f90-123456789abc/file', 'DELETE'],
   ]) assert.equal(guestMayAccess(path, method), false, `${method} ${path}`);
 });
 
 test('guest may SEND a purchase request, and see the requests page — but never decide one', () => {
-  assert.equal(guestMayAccess('/api/sklad/requests', 'POST'), true);
-  assert.equal(guestMayAccess('/sklad/zayavki', 'GET'), true);
+  assert.equal(guestMayAccess('/api/warehouse/requests', 'POST'), true);
+  assert.equal(guestMayAccess('/warehouse/requests', 'GET'), true);
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
-  assert.equal(guestMayAccess(`/api/sklad/requests/${id}`, 'PATCH'), false);
-  assert.equal(guestMayAccess(`/api/sklad/requests/${id}`, 'POST'), false);
-  assert.equal(guestMayAccess('/api/sklad/requests', 'GET'), false, 'the admin badge count stays admin-only');
+  assert.equal(guestMayAccess(`/api/warehouse/requests/${id}`, 'PATCH'), false);
+  assert.equal(guestMayAccess(`/api/warehouse/requests/${id}`, 'POST'), false);
+  assert.equal(guestMayAccess('/api/warehouse/requests', 'GET'), false, 'the admin badge count stays admin-only');
   // Sending a request opened no other warehouse write.
-  for (const p of ['/api/sklad/issues', '/api/sklad/receipts', '/api/sklad/articles', '/api/sklad/warehouses', '/api/sklad/counterparties'])
+  for (const p of ['/api/warehouse/issues', '/api/warehouse/receipts', '/api/warehouse/articles', '/api/warehouse/warehouses', '/api/warehouse/counterparties'])
     assert.equal(guestMayAccess(p, 'POST'), false, p);
+});
+
+test('English addresses: staff may correct or withdraw a pending request, nothing else that writes; edit screens stay closed', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  assert.equal(guestMayAccess(`/api/warehouse/requests/${id}`, 'PUT'), true);
+  assert.equal(guestMayAccess(`/api/warehouse/requests/${id}`, 'DELETE'), true);
+  assert.equal(guestMayAccess(`/api/warehouse/requests/${id}`, 'PATCH'), false, 'deciding stays admin-only');
+  for (const [p, m] of [[`/api/warehouse/warehouses/${id}`, 'PATCH'], [`/api/warehouse/articles/${id}`, 'PATCH'], [`/api/warehouse/counterparties/${id}`, 'PATCH'], [`/api/warehouse/receipts/${id}`, 'PUT'], [`/api/warehouse/receipts/${id}`, 'DELETE'], [`/api/warehouse/issues/${id}`, 'DELETE']])
+    assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
+  for (const p of [`/warehouse/suppliers/${id}/edit`, `/warehouse/invoices/${id}/edit`, '/warehouse/invoices/new', '/warehouse/stock/issue', '/team', '/platform', '/billing'])
+    assert.equal(guestMayAccess(p, 'GET'), false, p);
+  for (const p of ['/warehouse/stock', '/warehouse/products', '/warehouse/batches', '/warehouse/locations', '/warehouse/requests'])
+    assert.equal(guestMayAccess(p, 'GET'), true, p);
 });

@@ -62,3 +62,9 @@ export const RequestDecisionBody = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('Отхвърлена'), decisionNote: text(500).min(1) }),
   z.strictObject({ status: z.literal('Получена') }),
 ]);
+
+/** A corrected receiving document: everything a person typed; the source and the file stay as they were. */
+export const ReceiptUpdateBody = ReceiptBody.omit({ source: true, fileName: true });
+
+/** Correcting a request still waiting for a decision. */
+export const RequestEditBody = z.strictObject({ quantity: z.number().positive().max(1e9), warehouseId: uuid, note: text(500) });

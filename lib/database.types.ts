@@ -1011,6 +1011,15 @@ export type Database = {
         Args: { p_lines: Json; p_receipt: Json; p_tenant_id: string }
         Returns: string
       }
+      wh_update_receipt: {
+        Args: {
+          p_lines: Json
+          p_receipt: Json
+          p_receipt_id: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       document_status: "uploaded" | "processing" | "ready" | "failed"

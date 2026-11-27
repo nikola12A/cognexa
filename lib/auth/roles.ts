@@ -33,7 +33,7 @@ export const IDENTITY_HEADERS = [ROLE_HEADER, TENANT_HEADER, USER_HEADER, OWNER_
 
 /** The platform console: creating firms. Owner only, whatever the permission level. */
 export function ownerOnlyPath(pathname: string): boolean {
-  return pathname === '/platforma' || pathname.startsWith('/platforma/') || pathname.startsWith('/api/platform/') || pathname === '/api/platform';
+  return pathname === '/platform' || pathname.startsWith('/platform/') || pathname.startsWith('/api/platform/') || pathname === '/api/platform';
 }
 
 /**
@@ -50,15 +50,15 @@ const GUEST_API = new Set([
   'POST /api/auth/logout',
   // The one warehouse write open to guests (owner's decision, 2026-11-26): sending a
   // purchase request. It moves no stock; only an admin can act on it.
-  'POST /api/sklad/requests',
+  'POST /api/warehouse/requests',
 ]);
 
 /**
  * Warehouse module: guests may VIEW it (owner's decision, 2026-11-25) but never
  * change it. Screens whose only purpose is to change data stay closed, and every
- * /api route outside GUEST_API — including /api/sklad/* — stays closed too.
+ * /api route outside GUEST_API — including /api/warehouse/* — stays closed too.
  */
-const SKLAD_EDIT_SEGMENTS = new Set(['nov', 'nova', 'izpisvane']);
+const SKLAD_EDIT_SEGMENTS = new Set(['new', 'issue', 'edit']);
 
 /**
  * Purchasing is the admin's business (owner's decision, 2026-11-27): suppliers' firm
@@ -66,17 +66,21 @@ const SKLAD_EDIT_SEGMENTS = new Set(['nov', 'nova', 'izpisvane']);
  * staff — the pages here, and the prices and supplier details in the data they receive
  * (lib/warehouse/redact.ts).
  */
-export const SKLAD_ADMIN_SECTIONS = new Set(['firmi', 'dostavki', 'dostavchici', 'fakturi']);
+export const SKLAD_ADMIN_SECTIONS = new Set(['suppliers', 'deliveries', 'invoices']);
 
 function guestMayViewSklad(path: string): boolean {
-  if (path !== '/sklad' && !path.startsWith('/sklad/')) return false;
+  if (path !== '/warehouse' && !path.startsWith('/warehouse/')) return false;
   return !path.split('/').some((seg) => SKLAD_EDIT_SEGMENTS.has(seg) || SKLAD_ADMIN_SECTIONS.has(seg));
 }
 
 /** Read-only warehouse API for guests: the state (redacted for them), GET only. Invoice originals are admin-only. */
 function guestMayReadSkladApi(path: string, method: string): boolean {
-  if (method.toUpperCase() !== 'GET') return false;
-  return path === '/api/sklad/state';
+  const m = method.toUpperCase();
+  // Staff may correct or withdraw a request still waiting for a decision (the server
+  // refuses once it is decided, and for automatic requests).
+  if ((m === 'PUT' || m === 'DELETE') && /^\/api\/warehouse\/requests\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if (m !== 'GET') return false;
+  return path === '/api/warehouse/state';
 }
 
 export function guestMayAccess(pathname: string, method: string): boolean {

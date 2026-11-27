@@ -46,7 +46,7 @@ const EMBEDDING_PATTERN = /from ['"]openai['"]/;
  * WIDENED 2026-11-25, explicitly: the warehouse module reads supplier invoices with
  * the same model (photo / PDF → structured data). It is a separate feature with its
  * own two directories — the model call (lib/warehouse/extract/) and its route
- * (app/api/sklad/) — and it touches nothing under lib/rag/, so every retrieval-
+ * (app/api/warehouse/) — and it touches nothing under lib/rag/, so every retrieval-
  * pipeline assertion below still holds unchanged. lib/ai/ stays reserved.
  */
 const ALLOWED_GENERATION_PREFIXES = [
@@ -54,7 +54,7 @@ const ALLOWED_GENERATION_PREFIXES = [
   'lib/rag/chat/',
   'components/chat/',
   'lib/warehouse/extract/',
-  'app/api/sklad/',
+  'app/api/warehouse/',
 ];
 
 /** The only directory from which the embedding SDK may be reached. */

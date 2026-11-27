@@ -34,10 +34,10 @@ test('…but the stock they see is exactly the admin’s: same quantities, batch
 });
 
 test('staff cannot open Фирми, Доставки or Фактури — not the lists, not one record, not an invoice file', () => {
-  for (const p of ['/sklad/firmi', '/sklad/firmi/abc', '/sklad/dostavki', '/sklad/dostavki/abc', '/sklad/dostavchici', '/sklad/fakturi', '/sklad/fakturi/abc'])
+  for (const p of ['/warehouse/suppliers', '/warehouse/suppliers/abc', '/warehouse/deliveries', '/warehouse/deliveries/abc', '/warehouse/suppliers', '/warehouse/invoices', '/warehouse/invoices/abc'])
     assert.equal(guestMayAccess(p, 'GET'), false, p);
-  assert.equal(guestMayAccess('/api/sklad/receipts/0f8fad5b-d9cb-469f-a165-70867728950e/file', 'GET'), false);
-  for (const p of ['/sklad/nalichnosti', '/sklad/partidi', '/sklad/artikuli', '/sklad/skladove', '/sklad/zayavki', '/api/sklad/state'])
+  assert.equal(guestMayAccess('/api/warehouse/receipts/0f8fad5b-d9cb-469f-a165-70867728950e/file', 'GET'), false);
+  for (const p of ['/warehouse/stock', '/warehouse/batches', '/warehouse/products', '/warehouse/locations', '/warehouse/requests', '/api/warehouse/state'])
     assert.equal(guestMayAccess(p, 'GET'), true, p);
 });
 

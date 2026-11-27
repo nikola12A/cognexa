@@ -7,7 +7,7 @@ import {
 } from '@/lib/auth/roles';
 import { buildNextParam } from '@/lib/auth/redirect';
 
-const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/auth/logout', '/registracia', '/api/auth/register']);
+const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/auth/logout', '/register', '/api/auth/register']);
 
 type Live = { active: boolean; firmActive: boolean; epoch: number; tenantId: string; role: AccountRole; name: string; tenantName: string };
 

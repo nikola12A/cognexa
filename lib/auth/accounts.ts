@@ -256,3 +256,17 @@ export async function signupCounts(keyHash: string): Promise<{ client: number; g
 export async function recordSignup(keyHash: string, tenantId: string): Promise<void> {
   await db().from('signup_log').insert({ key_hash: keyHash, tenant_id: tenantId });
 }
+
+/* ------------------------------------------------------------------ corrections */
+
+export async function renamePerson(id: string, tenantId: string, name: string): Promise<void> {
+  await personInTenant(id, tenantId);
+  const { error } = await db().from('app_users').update({ name }).eq('id', id).eq('tenant_id', tenantId);
+  if (error) throw new AccountError(500, 'Неуспешна промяна на името.');
+}
+
+/** An admin corrects their own firm's name (e.g. a typo at registration). */
+export async function renameFirm(tenantId: string, name: string): Promise<void> {
+  const { error } = await db().from('tenants').update({ name }).eq('id', tenantId);
+  if (error) throw new AccountError(500, 'Неуспешна промяна на името на фирмата.');
+}

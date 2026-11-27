@@ -13,11 +13,11 @@ import { useCallback, useEffect, useState } from 'react';
 export default function RequestsButton() {
   const pathname = usePathname();
   const [pending, setPending] = useState<number | null>(null);
-  const active = pathname.startsWith('/sklad/zayavki');
+  const active = pathname.startsWith('/warehouse/requests');
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/sklad/requests', { cache: 'no-store' });
+      const res = await fetch('/api/warehouse/requests', { cache: 'no-store' });
       if (res.ok) setPending(((await res.json()) as { pending: number }).pending);
     } catch {
       /* the badge is a convenience; the page itself is the source of truth */
@@ -39,7 +39,7 @@ export default function RequestsButton() {
 
   return (
     <Link
-      href="/sklad/zayavki"
+      href="/warehouse/requests"
       aria-label={pending ? `Заявки, ${pending} чакащи` : 'Заявки'}
       className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-4 ${
         active ? 'bg-white/10 text-neutral-900 ring-1 ring-white/15' : 'text-neutral-600 hover:bg-white/5 hover:text-neutral-900'

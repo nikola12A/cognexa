@@ -33,7 +33,7 @@ export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: Wareho
         onlyBelowMinimum: z.boolean().optional().describe('Само артикулите под минимума, изчерпани или с отрицателна наличност'),
       }),
       execute: async (input) => {
-        onSource({ label: 'Склад → Наличности', href: '/sklad/nalichnosti' });
+        onSource({ label: 'Склад → Наличности', href: '/warehouse/stock' });
         return stockQuery(snapshot, input);
       },
     }),
@@ -46,7 +46,7 @@ export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: Wareho
         search: SEARCH.optional(),
       }),
       execute: async (input) => {
-        onSource({ label: 'Склад → Партиди', href: '/sklad/partidi' });
+        onSource({ label: 'Склад → Партиди', href: '/warehouse/batches' });
         return expiryQuery(snapshot, input);
       },
     }),
@@ -60,7 +60,7 @@ export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: Wareho
         status: z.enum(['Чернова', 'Осчетоводена', 'Платена']).optional(),
       }),
       execute: async (input) => {
-        onSource({ label: 'Склад → Доставки и фактури', href: '/sklad/fakturi' });
+        onSource({ label: 'Склад → Доставки и фактури', href: '/warehouse/invoices' });
         return deliveriesQuery(snapshot, input);
       },
     }),
@@ -74,7 +74,7 @@ export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: Wareho
         warehouse: WAREHOUSE.optional(),
       }),
       execute: async (input) => {
-        onSource({ label: 'Склад → Наличности', href: '/sklad/nalichnosti' });
+        onSource({ label: 'Склад → Наличности', href: '/warehouse/stock' });
         return issuesQuery(snapshot, input);
       },
     }),
@@ -87,9 +87,9 @@ export function warehouseTools(snapshot: WarehouseSnapshot, onSource: (s: Wareho
       }),
       execute: async (input) => {
         onSource(
-          input.kind === 'складове' ? { label: 'Склад → Складове', href: '/sklad/skladove' }
-          : input.kind === 'артикули' ? { label: 'Склад → Артикули', href: '/sklad/artikuli' }
-          : { label: 'Склад → Фирми', href: '/sklad/firmi' },
+          input.kind === 'складове' ? { label: 'Склад → Складове', href: '/warehouse/locations' }
+          : input.kind === 'артикули' ? { label: 'Склад → Артикули', href: '/warehouse/products' }
+          : { label: 'Склад → Фирми', href: '/warehouse/suppliers' },
         );
         return directoryQuery(snapshot, input);
       },

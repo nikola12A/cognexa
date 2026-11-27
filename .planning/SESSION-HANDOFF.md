@@ -54,11 +54,11 @@ warehouse, requests and people, and sees nothing of the others.
   (`lib/warehouse/server/chat-tools.ts`, pure queries in `lib/warehouse/chat/query.ts`);
   staff get only stock/expiry/issues tools over a redacted snapshot. Without tools the
   prompt is byte-identical to the original document prompt.
-- **Warehouse** (`app/(dashboard)/sklad/*`, `lib/warehouse/`): warehouses, suppliers,
+- **Warehouse** (`app/(dashboard)/warehouse/*`, `lib/warehouse/`): warehouses, suppliers,
   articles, stock derived from receipts − issues, batches/expiry, FEFO issuing,
   negative stock, AI invoice reading (`lib/warehouse/extract/`), invoice originals in
   the private `invoices` bucket.
-- **Requests** (`/sklad/zayavki`): staff request re-orders; articles below minimum file
+- **Requests** (`/warehouse/requests`): staff request re-orders; articles below minimum file
   automatic requests (`lib/warehouse/requests.ts`, no duplicates, `trigger_stock`);
   admin orders (supplier, pre-filled e-mail) or rejects; header badge.
 - **Accounts** (`lib/auth/`): sign-in with a system-generated 12-symbol access code
@@ -66,9 +66,9 @@ warehouse, requests and people, and sees nothing of the others.
   cache). Roles: owner (platform), admin, staff (= old guest permissions). Staff never
   receive prices, invoice details or supplier firm data (`lib/warehouse/redact.ts`);
   Фирми/Доставки/Фактури are closed to them. Login throttle 10/15 min per client.
-- **Pages:** Екип (`/ekip`, admin: people and codes), Платформа (`/platforma`, owner:
-  firms, contacts, plans, new admin code, stop firm), Абонамент (`/abonament`, admin).
-- **Self-registration** (`/registracia`, `app/api/auth/register`): creates firm + admin,
+- **Pages:** Екип (`/team`, admin: people and codes), Платформа (`/platform`, owner:
+  firms, contacts, plans, new admin code, stop firm), Абонамент (`/billing`, admin).
+- **Self-registration** (`/register`, `app/api/auth/register`): creates firm + admin,
   shows the code once, signs in. Honeypot; 3/day per client, 50/day global.
   Contact is stored, not verified (no e-mail yet).
 - **Plans** (`lib/billing/`): trial 14 days, Старт 9 €, Про 19 €, Макс 79 €, internal
@@ -105,3 +105,17 @@ Tests: `npm test` (tsc + node:test), 346 passing at last run.
 6. Housekeeping with the owner's OK: delete `APP_PASSWORD` / `GUEST_PASSWORD` from
    Vercel; remove test firms; owner should reissue the access codes that were shown in
    chat.
+
+## 5. Since 2026-11-28 (on the branch, awaiting approval at time of writing)
+
+- **Addresses are English.** Pages: /warehouse (locations, products, stock, stock/issue,
+  batches, suppliers, deliveries, invoices, requests), /team, /platform, /billing,
+  /register. APIs: /api/warehouse/*. Every old Bulgarian address (/sklad/…, /ekip,
+  /platforma, /abonament, /registracia) answers with a permanent redirect
+  (`next.config.ts`), so links already handed out keep working.
+- **Corrections everywhere data is typed:** edit warehouses, products, suppliers
+  (/warehouse/suppliers/[id]/edit), receiving documents with their lines
+  (/warehouse/invoices/[id]/edit, atomic `wh_update_receipt`, migration 0015) or delete
+  them; cancel a mistaken stock issue (list on /warehouse/stock/issue); correct or
+  withdraw a pending request (staff too; automatic ones are rejected, not withdrawn);
+  rename a person and the firm (/team).

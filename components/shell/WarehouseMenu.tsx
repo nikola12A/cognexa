@@ -13,7 +13,7 @@ export default function WarehouseMenu({ role }: { role: 'admin' | 'guest' }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
-  const active = pathname.startsWith('/sklad');
+  const active = pathname.startsWith('/warehouse');
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {

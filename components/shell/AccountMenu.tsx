@@ -62,17 +62,17 @@ export default function AccountMenu({ name, tenantName, role, owner }: AccountMe
           </div>
           <div className="border-t border-white/[0.06] pt-1.5">
             {role === 'admin' ? (
-              <Link href="/ekip" role="menuitem" className={item}>
+              <Link href="/team" role="menuitem" className={item}>
                 <span aria-hidden="true">👥</span> Екип и кодове за достъп
               </Link>
             ) : null}
             {role === 'admin' ? (
-              <Link href="/abonament" role="menuitem" className={item}>
+              <Link href="/billing" role="menuitem" className={item}>
                 <span aria-hidden="true">💳</span> Абонамент и лимити
               </Link>
             ) : null}
             {owner ? (
-              <Link href="/platforma" role="menuitem" className={item}>
+              <Link href="/platform" role="menuitem" className={item}>
                 <span aria-hidden="true">🏢</span> Платформа — фирми
               </Link>
             ) : null}

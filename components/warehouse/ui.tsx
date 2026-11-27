@@ -142,3 +142,20 @@ export function StockLevelBadge({ level }: { level: 'negative' | 'out' | 'low' |
 export function batchLabel(batch: string): string {
   return batch ? `партида ${batch}` : 'без партида';
 }
+
+/** The one „Редактирай" control, so corrections look the same on every screen. */
+export function EditButton({ onClick, label = 'Редактирай' }: { onClick: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-accent ring-1 ring-accent/40 transition-colors hover:bg-accent/10"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+        <path d="M4 20h4L19 9l-4-4L4 16v4z" strokeLinejoin="round" />
+        <path d="M13.5 6.5l4 4" />
+      </svg>
+      {label}
+    </button>
+  );
+}

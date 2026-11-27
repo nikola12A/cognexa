@@ -113,7 +113,7 @@ export async function loadState(): Promise<WarehouseState> {
       warehouseId: r.warehouse_id, vatRate: num(r.vat_rate), lines: linesByReceipt.get(r.id) ?? [],
       source: r.source as InvoiceSource, fileName: r.file_name ?? undefined,
       // The original is served by the server through a short-lived signed URL.
-      previewUrl: r.file_path ? `/api/sklad/receipts/${r.id}/file` : undefined,
+      previewUrl: r.file_path ? `/api/warehouse/receipts/${r.id}/file` : undefined,
       status: r.status as InvoiceStatus, notes: r.notes, docType: r.doc_type as ReceiptDocType,
     })),
     issues: (is.data ?? []).map((r) => ({
@@ -336,4 +336,107 @@ export async function syncLowStockRequests(state?: WarehouseState): Promise<numb
     console.error('[SKLAD] auto request sync failed', err);
     return 0;
   }
+}
+
+/* ------------------------------------------------------------------ corrections */
+
+/** Updates one of this tenant's rows; NOT_FOUND when the id is not theirs. */
+async function updateOwn(
+  table: 'wh_warehouses' | 'wh_counterparties' | 'wh_articles',
+  id: string,
+  patch: Record<string, unknown>,
+  context: string,
+): Promise<void> {
+  const t = await getTenantId();
+  const { data, error } = await db().from(table).update(patch as never).eq('tenant_id', t).eq('id', id).select('id');
+  if (error) fail(context, error);
+  if (!data?.length) throw new WarehouseError('NOT_FOUND', 'Записът не е намерен.');
+}
+
+export async function updateWarehouse(id: string, w: Omit<Warehouse, 'id'>): Promise<void> {
+  await updateOwn('wh_warehouses', id, {
+    code: w.code, name: w.name, kind: w.kind, company_id: w.companyId || null, address: w.address,
+    responsible_person: w.responsiblePerson, phone: w.phone, active: w.active, operations: w.operations,
+  }, 'update warehouse');
+}
+
+export async function updateCounterparty(id: string, c: Omit<Counterparty, 'id'>): Promise<void> {
+  await updateOwn('wh_counterparties', id, {
+    person_type: c.personType, role: c.role, name: c.name, eik: c.eik, vat_number: c.vatNumber,
+    country: c.country, city: c.city, address: c.address, correspondence_address: c.correspondenceAddress,
+    representative: c.representative, phone: c.phone, email: c.email, website: c.website,
+    contact_person: c.contactPerson, bank: c.bank, iban: c.iban, bic: c.bic, currency: c.currency,
+    payment_method: c.paymentMethod, payment_term_days: c.paymentTermDays, price_list: c.priceList,
+    discount_percent: c.discountPercent, credit_limit: c.creditLimit, notes: c.notes, active: c.active,
+  }, 'update counterparty');
+}
+
+export async function updateArticle(id: string, a: Omit<Article, 'id'>): Promise<void> {
+  await updateOwn('wh_articles', id, {
+    code: a.code, barcode: a.barcode, name: a.name, category: a.category, unit: a.unit,
+    vat_rate: a.vatRate, min_stock: a.minStock, storage: a.storage, active: a.active,
+  }, 'update article');
+}
+
+/** Header and lines in one transaction (wh_update_receipt). The original file stays attached. */
+export async function updateReceipt(id: string, inv: Omit<Invoice, 'id' | 'previewUrl' | 'source' | 'fileName'>): Promise<void> {
+  const t = await getTenantId();
+  const { error } = await db().rpc('wh_update_receipt', {
+    p_tenant_id: t,
+    p_receipt_id: id,
+    p_receipt: {
+      doc_type: inv.docType ?? 'Фактура', number: inv.number, doc_date: inv.date, due_date: inv.dueDate || '',
+      supplier_id: inv.supplierId, warehouse_id: inv.warehouseId, vat_rate: inv.vatRate, status: inv.status, notes: inv.notes,
+    },
+    p_lines: inv.lines.map((l) => ({
+      article_id: l.articleId, quantity: l.quantity, unit_price: l.unitPrice, batch: l.batch, expiry_date: l.expiryDate,
+    })),
+  });
+  if (error) {
+    if (error.code === 'P0002') throw new WarehouseError('NOT_FOUND', 'Документът не е намерен.');
+    fail('update receipt', error);
+  }
+}
+
+/** A receiving document entered by mistake: its lines go with it (cascade), and so does its original file. */
+export async function deleteReceipt(id: string): Promise<void> {
+  const t = await getTenantId();
+  const c = db();
+  const { data, error } = await c.from('wh_receipts').delete().eq('tenant_id', t).eq('id', id).select('file_path');
+  if (error) fail('delete receipt', error);
+  if (!data?.length) throw new WarehouseError('NOT_FOUND', 'Документът не е намерен.');
+  const path = data[0].file_path;
+  if (path) {
+    const rm = await c.storage.from(INVOICE_BUCKET).remove([path]);
+    if (rm.error) console.error('[SKLAD] remove invoice file', rm.error);
+  }
+}
+
+/** A stock issue made by mistake: removing it puts the quantity back into its batch. */
+export async function deleteIssue(id: string): Promise<void> {
+  const t = await getTenantId();
+  const { data, error } = await db().from('wh_stock_issues').delete().eq('tenant_id', t).eq('id', id).select('id');
+  if (error) fail('delete issue', error);
+  if (!data?.length) throw new WarehouseError('NOT_FOUND', 'Изписването не е намерено.');
+}
+
+/** A request still waiting for a decision may be corrected or withdrawn — by staff or admin. */
+export async function editPendingRequest(id: string, r: { quantity: number; warehouseId: string; note: string }): Promise<void> {
+  const t = await getTenantId();
+  const c = db();
+  const w = await c.from('wh_warehouses').select('id').eq('tenant_id', t).eq('id', r.warehouseId).maybeSingle();
+  if (w.error) fail('check warehouse', w.error);
+  if (!w.data) throw new WarehouseError('INVALID', 'Складът не е намерен.');
+  const { data, error } = await c.from('wh_purchase_requests').update({ quantity: r.quantity, warehouse_id: r.warehouseId, note: r.note })
+    .eq('tenant_id', t).eq('id', id).eq('status', 'Чакаща').select('id');
+  if (error) fail('edit request', error);
+  if (!data?.length) throw new WarehouseError('CONFLICT', 'Заявката вече е обработена и не може да се променя.');
+}
+
+export async function withdrawPendingRequest(id: string): Promise<void> {
+  const t = await getTenantId();
+  // Automatic requests are rejected, not withdrawn: rejecting records the stock level, so it is not re-filed at once.
+  const { data, error } = await db().from('wh_purchase_requests').delete().eq('tenant_id', t).eq('id', id).eq('status', 'Чакаща').neq('requested_role', 'system').select('id');
+  if (error) fail('withdraw request', error);
+  if (!data?.length) throw new WarehouseError('CONFLICT', 'Заявката вече е обработена и не може да се оттегли.');
 }

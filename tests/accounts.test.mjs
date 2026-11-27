@@ -68,9 +68,9 @@ test('roles: staff are the guest permission level; owner and admin are admin', (
 });
 
 test('the platform console is owner-only; the team page is closed to staff', () => {
-  for (const p of ['/platforma', '/api/platform/firms', '/api/platform']) assert.ok(ownerOnlyPath(p), p);
-  for (const p of ['/ekip', '/chat', '/platformata-x']) assert.ok(!ownerOnlyPath(p), p);
-  assert.equal(guestMayAccess('/ekip', 'GET'), false);
+  for (const p of ['/platform', '/api/platform/firms', '/api/platform']) assert.ok(ownerOnlyPath(p), p);
+  for (const p of ['/team', '/chat', '/platformta-x']) assert.ok(!ownerOnlyPath(p), p);
+  assert.equal(guestMayAccess('/team', 'GET'), false);
   assert.equal(guestMayAccess('/api/team', 'GET'), false);
   assert.equal(guestMayAccess('/api/team', 'POST'), false);
 });

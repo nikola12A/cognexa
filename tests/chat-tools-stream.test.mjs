@@ -57,7 +57,7 @@ test('tool round then answer: the answer streams, the tool ran on real data, its
   assert.equal(outcome, 'answer');
   const text = parts.filter((p) => p.type === 'text-delta').map((p) => p.delta).join('');
   assert.equal(text, 'Имаме 250 бр.');
-  assert.deepEqual(sources, [{ label: 'Склад → Наличности', href: '/sklad/nalichnosti' }]);
+  assert.deepEqual(sources, [{ label: 'Склад → Наличности', href: '/warehouse/stock' }]);
   // The second model call received the tool's result — the numbers the answer may use.
   const toolMsg = JSON.stringify(seen[1].prompt);
   assert.ok(toolMsg.includes('МЛК-001') && toolMsg.includes('"sellable":250'));
