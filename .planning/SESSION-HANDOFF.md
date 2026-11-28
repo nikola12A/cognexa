@@ -1,4 +1,4 @@
-# Cognexa — session handoff (last updated 2026-11-27)
+# Cognexa — session handoff (last updated 2026-11-28)
 
 Read this first in any new session. It records what exists, how the owner works,
 and what is pending. It contains NO secrets: no access codes, passwords or keys.
@@ -80,11 +80,11 @@ Firms in the DB: the owner's "Cognexa Демо — хранителен скла
 plan internal), an evaluation tenant (hidden), and test firms the owner created
 (e.g. Аптека „Здраве“, Тест Морско) — ask before deleting any.
 
-Migrations 0001–0014 (0006–0014 added in this period): warehouse, receipt RPC,
+Migrations 0001–0015 (0015 = wh_update_receipt for editing receipts): warehouse, receipt RPC,
 RLS lockdown of RAG tables, purchase requests, automatic requests, accounts,
 self-signup, plans and usage, Макс plan.
 
-Tests: `npm test` (tsc + node:test), 346 passing at last run.
+Tests: `npm test` (tsc + node:test), 347 passing at last run.
 
 ## 4. Pending / next (owner has agreed in principle; each still needs a preview + approval)
 
@@ -106,7 +106,7 @@ Tests: `npm test` (tsc + node:test), 346 passing at last run.
    Vercel; remove test firms; owner should reissue the access codes that were shown in
    chat.
 
-## 5. Since 2026-11-28 (on the branch, awaiting approval at time of writing)
+## 5. English URLs + corrections (approved, LIVE since commit 4c15551)
 
 - **Addresses are English.** Pages: /warehouse (locations, products, stock, stock/issue,
   batches, suppliers, deliveries, invoices, requests), /team, /platform, /billing,
@@ -119,3 +119,18 @@ Tests: `npm test` (tsc + node:test), 346 passing at last run.
   them; cancel a mistaken stock issue (list on /warehouse/stock/issue); correct or
   withdraw a pending request (staff too; automatic ones are rejected, not withdrawn);
   rename a person and the firm (/team).
+
+## 6. State at 2026-11-28 (end of the long session)
+
+- Production = branch = commit 4c15551. Nothing unapproved is waiting on the branch.
+- **Open request from the owner:** "make these documents too, without the declaration"
+  — a Google Drive folder of competition documents. Drive cannot be reached from the
+  container; the owner was asked to download each file (except the declaration) and
+  upload it in chat, and to say whether they are WardlineAI samples to redo for
+  Cognexa or blank forms. Produce Word files the same way as the description:
+  author Никола Красимиров Георгиев, 9 клас, ПГЕХТ „Проф. Асен Златаров“,
+  phone/e-mail as in the existing description (ask the owner, never guess);
+  supervisor Зорница Ярославова Христова, zuza05@abv.bg (phone, position missing).
+- The competition description (.docx, 5 pages) was delivered in chat only; its build
+  script lived in the old session's scratchpad and is gone. Ask the owner to upload it
+  again if it must be changed.
