@@ -120,6 +120,19 @@ Tests: `npm test` (tsc + node:test), 347 passing at last run.
   withdraw a pending request (staff too; automatic ones are rejected, not withdrawn);
   rename a person and the firm (/team).
 
+## 6a. Competition documents — DONE (2026-11-29), owner paused this topic
+
+Delivered in chat only (not in the repo): documentation PDF (5 pages, Times New Roman 14,
+1.5 spacing, author/supervisor contacts filled, supervisor position deliberately omitted),
+brochure PDF (2 pages A4), static presentation PDF (14 slides) + an interactive HTML
+version, README PDF, and `Cognexa-source.zip` (app, components, lib, supabase, root
+config only; no .planning, eval, scripts, tests, CLAUDE.md; no GitHub link anywhere).
+Two jury accounts were created BY THE OWNER on /team (admin "Иван Тестов", staff
+"Пенчо Тестов"); their codes are printed in the documentation §4.5.2 and were shown in
+chat — never copy them into the repo; suggest disabling them after the competition.
+The owner's review asked to keep the honest limitations; the "1,2 s" TTFT figure is the
+August 2026 deployed measurement and is labelled as such. Item 4 in §4 is closed.
+
 ## 6. State at 2026-11-28 (end of the long session)
 
 - Production = branch = commit 4c15551. Nothing unapproved is waiting on the branch.
