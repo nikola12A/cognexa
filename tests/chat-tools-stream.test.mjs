@@ -52,7 +52,10 @@ async function run(answer) {
   return { parts, outcome, sources, seen };
 }
 
-test('tool round then answer: the answer streams, the tool ran on real data, its page is a source', async () => {
+test('tool round then answer: the answer streams, the tool ran on real data, its page is a source', async (t) => {
+  // The demo milk batch expires 2026-11-30; pin the clock before it, or the 250 sellable
+  // become "expired" and this test starts failing on a calendar date.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-20T10:00:00Z') });
   const { parts, outcome, sources, seen } = await run(['Имаме ', '250 бр.']);
   assert.equal(outcome, 'answer');
   const text = parts.filter((p) => p.type === 'text-delta').map((p) => p.delta).join('');

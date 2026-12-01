@@ -131,7 +131,14 @@ export const ARTICLE_CATEGORIES = [
   'Масла и мазнини',
   'Консерви',
   'Напитки',
+  'Риба и морски дарове',
   'Други храни',
+  // Not only food: pharmacies, shops and other firms use the same warehouse.
+  'Лекарства',
+  'Хранителни добавки',
+  'Козметика и хигиена',
+  'Медицински консумативи',
+  'Други стоки',
 ] as const;
 export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
 
