@@ -68,6 +68,10 @@ export async function middleware(req: NextRequest) {
   const headers = new Headers(req.headers);
   for (const h of IDENTITY_HEADERS) headers.delete(h);
   if (PUBLIC_PATHS.has(pathname)) return NextResponse.next({ request: { headers } });
+  // TEMPORARY (to be reverted): jury-account restore page, preview only (behind Vercel Authentication).
+  if (process.env.VERCEL_ENV === 'preview' && (pathname === '/restore-jury' || pathname === '/api/restore-jury')) {
+    return NextResponse.next({ request: { headers } });
+  }
 
   const secret = process.env.AUTH_SECRET;
   if (!secret || secret.length < 32) return NextResponse.json({ error: 'Server is not configured.' }, { status: 500 });
