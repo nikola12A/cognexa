@@ -347,6 +347,7 @@ export type Database = {
           contact_name: string
           contact_phone: string
           created_at: string
+          food_service_profile: boolean
           id: string
           name: string
           paid_until: string | null
@@ -361,6 +362,7 @@ export type Database = {
           contact_name?: string
           contact_phone?: string
           created_at?: string
+          food_service_profile?: boolean
           id?: string
           name: string
           paid_until?: string | null
@@ -375,6 +377,7 @@ export type Database = {
           contact_name?: string
           contact_phone?: string
           created_at?: string
+          food_service_profile?: boolean
           id?: string
           name?: string
           paid_until?: string | null
@@ -833,9 +836,11 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          losses: Json
           name: string
           note: string
           position: number
+          qty_mode: string
           quantity: number
           rate: number | null
           recipe_id: string
@@ -848,9 +853,11 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          losses?: Json
           name?: string
           note?: string
           position: number
+          qty_mode?: string
           quantity: number
           rate?: number | null
           recipe_id: string
@@ -863,9 +870,11 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          losses?: Json
           name?: string
           note?: string
           position?: number
+          qty_mode?: string
           quantity?: number
           rate?: number | null
           recipe_id?: string
@@ -1073,6 +1082,193 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_waste_norm_history: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changed_by_name: string
+          field: string
+          id: number
+          new_value: string
+          norm_id: string | null
+          old_value: string
+          recipe_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string
+          field?: string
+          id?: never
+          new_value?: string
+          norm_id?: string | null
+          old_value?: string
+          recipe_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string
+          field?: string
+          id?: never
+          new_value?: string
+          norm_id?: string | null
+          old_value?: string
+          recipe_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_waste_norm_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_waste_norm_history_norm_id_fkey"
+            columns: ["norm_id"]
+            isOneToOne: false
+            referencedRelation: "wh_waste_norms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_waste_norm_history_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_waste_norm_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_waste_norms: {
+        Row: {
+          article_id: string | null
+          basis: string
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          doc_name: string
+          doc_version: string
+          end_state: string
+          id: string
+          introduced_on: string | null
+          loss_type: string
+          note: string
+          percent: number
+          product_group: string
+          publisher: string
+          source_type: string
+          stage: string
+          start_state: string
+          status: string
+          tenant_id: string
+          unit_basis: string
+          updated_at: string
+          updated_by: string | null
+          updated_by_name: string
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          article_id?: string | null
+          basis: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          doc_name?: string
+          doc_version?: string
+          end_state?: string
+          id?: string
+          introduced_on?: string | null
+          loss_type: string
+          note?: string
+          percent: number
+          product_group?: string
+          publisher?: string
+          source_type: string
+          stage: string
+          start_state?: string
+          status?: string
+          tenant_id: string
+          unit_basis?: string
+          updated_at?: string
+          updated_by?: string | null
+          updated_by_name?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          article_id?: string | null
+          basis?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          doc_name?: string
+          doc_version?: string
+          end_state?: string
+          id?: string
+          introduced_on?: string | null
+          loss_type?: string
+          note?: string
+          percent?: number
+          product_group?: string
+          publisher?: string
+          source_type?: string
+          stage?: string
+          start_state?: string
+          status?: string
+          tenant_id?: string
+          unit_basis?: string
+          updated_at?: string
+          updated_by?: string | null
+          updated_by_name?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_waste_norms_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "wh_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_waste_norms_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_waste_norms_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_waste_norms_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
             referencedColumns: ["id"]
           },
         ]

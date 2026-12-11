@@ -2,6 +2,7 @@
  * Module 2, stage 1 — recipes / composite structures. Pure types and constants.
  * No I/O, no imports outside this folder: these run in the browser AND in node --test.
  */
+import type { LineLoss, LineQuantities, QtyMode } from './losses';
 
 export const RECIPE_STATUSES = ['Активна', 'Чернова', 'Неактивна'] as const;
 export type RecipeStatus = (typeof RECIPE_STATUSES)[number];
@@ -27,7 +28,8 @@ export type Recipe = {
 };
 
 export type RecipeLine =
-  | { kind: 'article'; articleId: string; quantity: number; note: string }
+  /** Stage 2: qtyMode (default 'gross') and losses (default none) — omitted = stage-1 behaviour. */
+  | { kind: 'article'; articleId: string; quantity: number; note: string; qtyMode?: QtyMode; losses?: LineLoss[] }
   | { kind: 'recipe'; childRecipeId: string; quantity: number; note: string }
   | { kind: NonStockKind; name: string; unit: string; rate: number; quantity: number; note: string };
 
@@ -64,6 +66,12 @@ export type CostLine = {
   missingPrice: boolean;
   /** Sub-structure breakdown. */
   child?: CostNode;
+  /** Stock lines: the net quantity after processing (stage 2). For a stock line `quantity` is the GROSS. */
+  net?: number;
+  /** Stock lines: gross − net (negative = a gain). */
+  waste?: number;
+  /** Stock lines: the full stage breakdown. */
+  losses?: LineQuantities;
 };
 
 export type CostNode = {

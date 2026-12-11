@@ -1,11 +1,13 @@
 /**
  * Cost of a structure at last delivery prices. Pure.
- * - stock line: last delivery unit price × quantity; no delivery → no price (null), never 0 or an average;
+ * - stock line: last delivery unit price × GROSS quantity (stage 2: after waste / yield stages;
+ *   a line without stages is unchanged); no delivery → no price (null), never 0 or an average;
  * - sub-structure: its own costing, scaled;
  * - service / labour / machine / extra: their own rate × quantity, never looked up in deliveries.
  * The total sums KNOWN values only and `complete` says whether anything is missing.
  * Money is not rounded here (display rounds); quantities are round6'd.
  */
+import { lineQuantities } from './losses';
 import { round6, scaleFactor } from './scale';
 import { RecipeCycleError, type CostLine, type CostNode, type DeliveryPrice, type RecipeGraph } from './types';
 
@@ -25,12 +27,15 @@ export function costRecipe(
     const lines: CostLine[] = src.map((line, index) => {
       const quantity = round6(line.quantity * factor);
       if (line.kind === 'article') {
+        // Scaling is linear, so scale the entered quantity first, then work out gross / net.
+        const q = lineQuantities({ ...line, quantity: line.quantity * factor });
+        const qty = { quantity: q.gross, net: q.net, waste: q.waste, losses: q };
         const price = Object.prototype.hasOwnProperty.call(prices, line.articleId) ? prices[line.articleId] : undefined;
         if (!price) {
           if (!missing.includes(line.articleId)) missing.push(line.articleId);
-          return { index, line, quantity, unitCost: null, total: null, missingPrice: true };
+          return { index, line, ...qty, unitCost: null, total: null, missingPrice: true };
         }
-        return { index, line, quantity, unitCost: price.unitPrice, total: quantity * price.unitPrice, price, missingPrice: false };
+        return { index, line, ...qty, unitCost: price.unitPrice, total: q.gross * price.unitPrice, price, missingPrice: false };
       }
       if (line.kind === 'recipe') {
         const child = node(line.childRecipeId, quantity);
