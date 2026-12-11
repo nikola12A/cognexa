@@ -6,3 +6,8 @@ export * from './prices';
 export * from './cost';
 export * from './losses';
 export * from './norms';
+export * from './versions';
+export * from './calculation';
+export * from './changes';
+export * from './actual';
+export * from './csv';

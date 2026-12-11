@@ -22,6 +22,7 @@ export function lastDeliveryPrices(rows: readonly DeliveryRow[]): Record<string,
     out[id] = {
       articleId: id, unitPrice: r.unitPrice, quantity: r.quantity, docDate: r.docDate, docNumber: r.docNumber,
       supplierName: r.supplierName, vatIncluded: false,
+      ...(r.receiptId ? { receiptId: r.receiptId } : {}),
     };
   }
   return out;

@@ -829,6 +829,86 @@ export type Database = {
           },
         ]
       }
+      wh_recipe_calculations: {
+        Row: {
+          complete: boolean
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          id: string
+          note: string
+          per_unit: number
+          recipe_id: string
+          recipe_version_id: string
+          snapshot: Json
+          target_qty: number
+          tenant_id: string
+          total: number
+          version_no: number
+        }
+        Insert: {
+          complete: boolean
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          note?: string
+          per_unit: number
+          recipe_id: string
+          recipe_version_id: string
+          snapshot: Json
+          target_qty: number
+          tenant_id: string
+          total: number
+          version_no: number
+        }
+        Update: {
+          complete?: boolean
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          note?: string
+          per_unit?: number
+          recipe_id?: string
+          recipe_version_id?: string
+          snapshot?: Json
+          target_qty?: number
+          tenant_id?: string
+          total?: number
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_recipe_calculations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_calculations_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_calculations_recipe_version_id_fkey"
+            columns: ["recipe_version_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipe_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_calculations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wh_recipe_lines: {
         Row: {
           article_id: string | null
@@ -905,6 +985,64 @@ export type Database = {
           },
           {
             foreignKeyName: "wh_recipe_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_recipe_versions: {
+        Row: {
+          change_note: string
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          id: string
+          recipe_id: string
+          snapshot: Json
+          tenant_id: string
+          version_no: number
+        }
+        Insert: {
+          change_note?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          recipe_id: string
+          snapshot: Json
+          tenant_id: string
+          version_no: number
+        }
+        Update: {
+          change_note?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          recipe_id?: string
+          snapshot?: Json
+          tenant_id?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_recipe_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_versions_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_versions_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -1334,6 +1472,10 @@ export type Database = {
         Args: { p_lines: Json; p_receipt: Json; p_tenant_id: string }
         Returns: string
       }
+      wh_recipe_snapshot: {
+        Args: { p_recipe_id: string; p_tenant_id: string }
+        Returns: Json
+      }
       wh_save_recipe: {
         Args: {
           p_lines: Json
@@ -1342,6 +1484,28 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      wh_save_recipe_v2: {
+        Args: {
+          p_lines: Json
+          p_note: string
+          p_recipe: Json
+          p_recipe_id: string
+          p_tenant_id: string
+          p_user_id: string
+          p_user_name: string
+        }
+        Returns: Json
+      }
+      wh_snapshot_recipe_version: {
+        Args: {
+          p_note: string
+          p_recipe_id: string
+          p_tenant_id: string
+          p_user_id: string
+          p_user_name: string
+        }
+        Returns: Json
       }
       wh_update_receipt: {
         Args: {

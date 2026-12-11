@@ -42,12 +42,16 @@ export type DeliveryRow = {
   docDate: string; /* YYYY-MM-DD */
   docNumber: string; receiptCreatedAt: string; /* ISO */
   supplierName: string;
+  /** The receiving document (stage 3: frozen into saved calculations). Optional — older callers omit it. */
+  receiptId?: string;
 };
 
 /** The price source shown next to a stock line. unitPrice is WITHOUT VAT. */
 export type DeliveryPrice = {
   articleId: string; unitPrice: number; quantity: number; docDate: string; docNumber: string; supplierName: string;
   vatIncluded: false;
+  /** The receiving document the price came from, when known. */
+  receiptId?: string;
 };
 
 export type CostLine = {
