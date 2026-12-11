@@ -4,6 +4,8 @@ import {
   RECEIPT_DOC_TYPES, STORAGE_CLASSES, UNITS, WAREHOUSE_KINDS, WAREHOUSE_OPERATIONS,
 } from '../types';
 import { NON_STOCK_KINDS, RECIPE_STATUSES } from '../recipes/types';
+import { LOSS_BASES, LOSS_TYPES, MAX_LINE_STAGES, PROCESS_STAGES, QTY_MODES } from '../recipes/losses';
+import { NORM_SOURCE_TYPES, NORM_STATUSES } from '../recipes/norms';
 
 /** Request bodies for the warehouse API. Strict: unknown keys are rejected. */
 const text = (max = 300) => z.string().trim().max(max);
@@ -72,13 +74,25 @@ export const RequestEditBody = z.strictObject({ quantity: z.number().positive().
 
 /** A recipe / composite structure with its ordered lines (Module 2, stage 1). Shapes match RecipeLine exactly. */
 const recipeQty = z.number().positive().max(1e9);
+
+/** One waste / yield stage on a recipe line (Module 2, stage 2). manualBy/manualAt are re-stamped by the server. */
+export const LineLossSchema = z.strictObject({
+  stage: z.enum(PROCESS_STAGES), lossType: z.enum(LOSS_TYPES), basis: z.enum(LOSS_BASES),
+  percent: z.number().min(0).max(1000), normId: uuid.nullable(), source: z.enum(['norm', 'manual']),
+  normLabel: text(400), replacedNormId: uuid.nullable().optional(),
+  manualBy: text(80).optional(), manualAt: text(40).optional(),
+});
+
 export const RecipeBody = z.strictObject({
   recipe: z.strictObject({
     code: text(40).min(1), name: text(200).min(1), category: text(80), description: text(2000),
     unit: text(20).min(1), outputQty: recipeQty, status: z.enum(RECIPE_STATUSES),
   }),
   lines: z.array(z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('article'), articleId: uuid, quantity: recipeQty, note: text(500) }),
+    z.strictObject({
+      kind: z.literal('article'), articleId: uuid, quantity: recipeQty, note: text(500),
+      qtyMode: z.enum(QTY_MODES).optional(), losses: z.array(LineLossSchema).max(MAX_LINE_STAGES).optional(),
+    }),
     z.strictObject({ kind: z.literal('recipe'), childRecipeId: uuid, quantity: recipeQty, note: text(500) }),
     z.strictObject({
       kind: z.enum(NON_STOCK_KINDS), name: text(200).min(1), unit: text(20).min(1),
@@ -86,3 +100,18 @@ export const RecipeBody = z.strictObject({
     }),
   ])).max(300),
 });
+
+/** A waste / yield norm in the firm's directory (Module 2, stage 2). The percent range is checked by the DB. */
+const optDate = isoDate.nullable();
+export const WasteNormBody = z.strictObject({
+  articleId: uuid.nullable(), productGroup: text(80),
+  stage: z.enum(PROCESS_STAGES), lossType: z.enum(LOSS_TYPES), basis: z.enum(LOSS_BASES),
+  percent: z.number().min(0).max(1000),
+  startState: text(120), endState: text(120), unitBasis: text(120),
+  sourceType: z.enum(NORM_SOURCE_TYPES), docName: text(300), publisher: text(200), docVersion: text(80),
+  introducedOn: optDate, validFrom: optDate, validTo: optDate,
+  status: z.enum(NORM_STATUSES), note: text(1000),
+}).refine((n) => n.articleId !== null || n.productGroup.trim().length > 0, { message: 'Изберете артикул или продуктова група.' });
+
+/** The firm's industry profile „Обществено хранене“. */
+export const ProfileBody = z.strictObject({ foodService: z.boolean() });

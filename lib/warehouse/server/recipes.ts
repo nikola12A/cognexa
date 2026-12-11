@@ -1,9 +1,12 @@
 import 'server-only';
 import { getTenantId } from '@/lib/rag/tenant';
+import { currentIdentity } from '@/lib/auth/session';
 import { db, fail, WarehouseError } from './repo';
+import { logLineOverrides, type LineOverride } from './waste-norms';
 import {
-  cycleMessage, findCyclePath, lastDeliveryPrices,
-  type DeliveryPrice, type DeliveryRow, type NonStockKind, type Recipe, type RecipeGraph, type RecipeLine, type RecipeStatus,
+  cycleMessage, findCyclePath, lastDeliveryPrices, lossText, normLabel, STAGE_LABELS, validateLosses,
+  type DeliveryPrice, type DeliveryRow, type LineLoss, type NonStockKind, type NormSourceType, type NormStatus, type QtyMode,
+  type Recipe, type RecipeGraph, type RecipeLine, type RecipeStatus,
 } from '../recipes';
 
 /**
@@ -53,7 +56,13 @@ export async function loadRecipeGraph(): Promise<RecipeGraph> {
     const list = graph.lines[l.recipe_id];
     if (!list) continue;
     const quantity = num(l.quantity);
-    if (l.kind === 'article' && l.article_id) list.push({ kind: 'article', articleId: l.article_id, quantity, note: l.note });
+    if (l.kind === 'article' && l.article_id) {
+      list.push({
+        kind: 'article', articleId: l.article_id, quantity, note: l.note,
+        qtyMode: (l.qty_mode === 'net' ? 'net' : 'gross') as QtyMode,
+        losses: (Array.isArray(l.losses) ? l.losses : []) as unknown as LineLoss[],
+      });
+    }
     else if (l.kind === 'recipe' && l.child_recipe_id) list.push({ kind: 'recipe', childRecipeId: l.child_recipe_id, quantity, note: l.note });
     else list.push({ kind: l.kind as NonStockKind, name: l.name, unit: l.unit, rate: num(l.rate), quantity, note: l.note });
   }
@@ -89,7 +98,8 @@ export async function loadDeliveryPrices(): Promise<Record<string, DeliveryPrice
 /* ------------------------------------------------------------------ writes */
 
 const lineToDb = (l: RecipeLine) =>
-  l.kind === 'article' ? { kind: l.kind, article_id: l.articleId, quantity: l.quantity, note: l.note }
+  l.kind === 'article'
+    ? { kind: l.kind, article_id: l.articleId, quantity: l.quantity, note: l.note, qty_mode: l.qtyMode ?? 'gross', losses: l.losses ?? [] }
     : l.kind === 'recipe' ? { kind: l.kind, child_recipe_id: l.childRecipeId, quantity: l.quantity, note: l.note }
       : { kind: l.kind, name: l.name, unit: l.unit, rate: l.rate, quantity: l.quantity, note: l.note };
 
@@ -103,11 +113,36 @@ export async function saveRecipe(id: string | null, recipe: Omit<Recipe, 'id'>, 
     if (l.kind === 'recipe' && !graph.recipes[l.childRecipeId]) throw new WarehouseError('INVALID', 'Вложената структура не е намерена.');
   }
   const articleIds = [...new Set(lines.flatMap((l) => (l.kind === 'article' ? [l.articleId] : [])))];
+  const articleById = new Map<string, { name: string; code: string }>();
   if (articleIds.length) {
-    const { data, error } = await db().from('wh_articles').select('id').eq('tenant_id', t).in('id', articleIds);
+    const { data, error } = await db().from('wh_articles').select('id, name, code').eq('tenant_id', t).in('id', articleIds);
     if (error) fail('check recipe articles', error);
     if ((data ?? []).length !== articleIds.length) throw new WarehouseError('INVALID', 'Артикулът не е намерен.');
+    for (const a of data ?? []) articleById.set(a.id, { name: a.name, code: a.code });
   }
+
+  // Stage 2: waste / yield stages. The same stage twice is refused here too, not only in the UI.
+  for (const l of lines) {
+    if (l.kind !== 'article' || !l.losses) continue;
+    const msg = validateLosses(l.losses);
+    if (msg) throw new WarehouseError('INVALID', msg);
+  }
+  const normIds = [...new Set(lines.flatMap((l) => (l.kind === 'article'
+    ? (l.losses ?? []).flatMap((x) => [x.normId, x.replacedNormId ?? null]).filter((v): v is string => Boolean(v))
+    : [])))];
+  const normById = new Map<string, { basis: string; percent: number; source_type: string; doc_name: string; publisher: string; doc_version: string; status: string }>();
+  if (normIds.length) {
+    const { data, error } = await db().from('wh_waste_norms').select('id, basis, percent, source_type, doc_name, publisher, doc_version, status').eq('tenant_id', t).in('id', normIds);
+    if (error) fail('check recipe norms', error);
+    if ((data ?? []).length !== normIds.length) throw new WarehouseError('INVALID', 'Нормата не е намерена.');
+    for (const n of data ?? []) normById.set(n.id, { ...n, percent: Number(n.percent) });
+  }
+  const overrides = lines.some((l) => l.kind === 'article' && (l.losses ?? []).some((x) => x.source === 'manual'));
+  // Always re-stamp: a browser can never supply who/when for a manual value.
+  const stamped = stampManualLosses(
+    lines, id === null ? [] : graph.lines[id] ?? [], recipe.code, articleById, normById, overrides ? await currentIdentity() : null,
+  );
+  lines = stamped.lines;
 
   if (id !== null) {
     // The UI already hides unsafe choices; this names the exact path for anything that gets through.
@@ -130,7 +165,61 @@ export async function saveRecipe(id: string | null, recipe: Omit<Recipe, 'id'>, 
     if (error.code === 'P0002') throw new WarehouseError('NOT_FOUND', 'Структурата не е намерена.');
     fail('save recipe', error);
   }
-  return data as string;
+  const recipeId = data as string;
+  if (stamped.journal.length) await logLineOverrides(stamped.journal.map((j) => ({ ...j, recipeId })));
+  return recipeId;
+}
+
+/**
+ * Manual firm values on recipe lines: who / when is stamped HERE (never trusted from
+ * the browser). An unchanged manual value keeps its original stamp; a new or changed
+ * one gets the current user and time and a journal row (old → new).
+ */
+function stampManualLosses(
+  lines: RecipeLine[],
+  saved: RecipeLine[],
+  recipeCode: string,
+  articleById: Map<string, { name: string; code: string }>,
+  normById: Map<string, { basis: string; percent: number; source_type: string; doc_name: string; publisher: string; doc_version: string; status: string }>,
+  who: { name: string } | null,
+): { lines: RecipeLine[]; journal: Omit<LineOverride, 'recipeId'>[] } {
+  const savedLoss = new Map<string, LineLoss>();
+  for (const l of saved) {
+    if (l.kind !== 'article') continue;
+    for (const x of l.losses ?? []) savedLoss.set(`${l.articleId}|${x.stage}`, x);
+  }
+  const now = new Date().toISOString();
+  const journal: Omit<LineOverride, 'recipeId'>[] = [];
+  const out = lines.map((l): RecipeLine => {
+    if (l.kind !== 'article' || !l.losses) return l;
+    const losses = l.losses.map((x): LineLoss => {
+      const { manualBy: _b, manualAt: _a, ...base } = x;
+      if (x.source !== 'manual') return { ...base, replacedNormId: null };
+      const prev = savedLoss.get(`${l.articleId}|${x.stage}`);
+      if (prev && prev.source === 'manual' && prev.basis === x.basis && prev.percent === x.percent) {
+        return { ...base, normId: null, manualBy: prev.manualBy, manualAt: prev.manualAt };
+      }
+      const replaced = x.replacedNormId ? normById.get(x.replacedNormId) : undefined;
+      const oldValue = prev
+        ? `${lossText(prev)} · ${prev.normLabel}`
+        : replaced
+          ? `${lossText({ basis: replaced.basis as LineLoss['basis'], percent: replaced.percent })} · ${normLabel({
+            sourceType: replaced.source_type as NormSourceType, docName: replaced.doc_name, publisher: replaced.publisher,
+            docVersion: replaced.doc_version, status: replaced.status as NormStatus,
+          })}`
+          : '—';
+      const art = articleById.get(l.articleId);
+      journal.push({
+        normId: x.replacedNormId ?? null,
+        field: `${recipeCode} · ${art ? `${art.name} (${art.code})` : l.articleId} · ${STAGE_LABELS[x.stage]}`,
+        oldValue,
+        newValue: `${lossText(x)} · ръчно въведена`,
+      });
+      return { ...base, normId: null, normLabel: 'Ръчно въведена', manualBy: who?.name ?? '', manualAt: now };
+    });
+    return { ...l, losses };
+  });
+  return { lines: out, journal };
 }
 
 export async function deleteRecipe(id: string): Promise<void> {

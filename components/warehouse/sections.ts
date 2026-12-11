@@ -8,6 +8,7 @@ export const WAREHOUSE_SECTIONS: readonly { href: string; label: string; hint: s
   { href: '/warehouse/deliveries', label: 'Доставки', hint: 'Какво ни е доставено, кога, от кого и на каква цена', admin: true },
   { href: '/warehouse/invoices', label: 'Фактури', hint: 'Снимка, файл или ръчно въвеждане', admin: true },
   { href: '/warehouse/recipes', label: 'Рецептурник', hint: 'Рецепти и съставни структури, себестойност', admin: true },
+  { href: '/warehouse/waste-norms', label: 'Фири и добиви', hint: 'Норми за фира и добив: източник, статус, история', admin: true },
   { href: '/warehouse/requests', label: 'Заявки', hint: 'Какво е заявено за поръчка и докъде е стигнало' },
 ];
 

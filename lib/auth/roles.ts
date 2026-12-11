@@ -69,8 +69,12 @@ const SKLAD_EDIT_SEGMENTS = new Set(['new', 'issue', 'edit']);
  * 2026-12-11: the recipe book (`recipes`) joins them — its costing shows last delivery
  * prices, document numbers and suppliers, so it is admin only too. Its API
  * (/api/warehouse/recipes*) is closed to guests by default: it is not in GUEST_API.
+ *
+ * 2026-12-11, stage 2: the waste / yield norm directory (`waste-norms`) — norms show
+ * their sources and the firm's own figures, so admin only. Its API
+ * (/api/warehouse/waste-norms*, /api/warehouse/profile) is not in GUEST_API either.
  */
-export const SKLAD_ADMIN_SECTIONS = new Set(['suppliers', 'deliveries', 'invoices', 'recipes']);
+export const SKLAD_ADMIN_SECTIONS = new Set(['suppliers', 'deliveries', 'invoices', 'recipes', 'waste-norms']);
 
 function guestMayViewSklad(path: string): boolean {
   if (path !== '/warehouse' && !path.startsWith('/warehouse/')) return false;

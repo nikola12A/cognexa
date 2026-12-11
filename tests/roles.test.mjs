@@ -78,3 +78,16 @@ test('recipe book (Module 2): staff may not open the pages or the API, and see n
   assert.ok(!sectionsFor('guest').some((s) => s.href === '/warehouse/recipes'));
   assert.ok(sectionsFor('admin').some((s) => s.href === '/warehouse/recipes'));
 });
+
+test('waste / yield norms (Module 2, stage 2): staff may not open the page, the API or the profile, and see no nav link', async () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  for (const [p, m] of [
+    ['/warehouse/waste-norms', 'GET'],
+    ['/api/warehouse/waste-norms', 'GET'], ['/api/warehouse/waste-norms', 'POST'],
+    [`/api/warehouse/waste-norms/${id}`, 'GET'], [`/api/warehouse/waste-norms/${id}`, 'PUT'],
+    ['/api/warehouse/profile', 'GET'], ['/api/warehouse/profile', 'PUT'],
+  ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
+  const { sectionsFor } = await import('../components/warehouse/sections.ts');
+  assert.ok(!sectionsFor('guest').some((s) => s.href === '/warehouse/waste-norms'));
+  assert.ok(sectionsFor('admin').some((s) => s.href === '/warehouse/waste-norms'));
+});
