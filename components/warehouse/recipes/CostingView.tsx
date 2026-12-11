@@ -98,6 +98,11 @@ function CostRow({ l, ctx }: { l: CostLine; ctx: Ctx }) {
         </div>
       </div>
 
+      {line.kind === 'article' && l.losses && l.losses.stages.length ? (
+        <p className="mt-1 text-xs text-neutral-600">
+          Брутно {formatQty6(l.losses.gross)} · нетно {formatQty6(l.losses.net)} · {l.losses.waste < 0 ? `привес ${formatQty6(-l.losses.waste)}` : `фира ${formatQty6(l.losses.waste)}`} {unit} — оценено по брутното количество
+        </p>
+      ) : null}
       {line.kind === 'article' && l.price ? (
         <p className="mt-2 text-xs break-words text-neutral-500">
           Последна доставка: {bgDate(l.price.docDate)} · № {l.price.docNumber} · {l.price.supplierName || '—'} · {formatQty6(l.price.quantity)} {unit} × {unitPrice(l.price.unitPrice)} · без ДДС

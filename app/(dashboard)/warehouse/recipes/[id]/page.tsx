@@ -7,11 +7,14 @@ import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
 import { INPUT, PageHeader, Section } from '@/components/warehouse/ui';
 import CostingView from '@/components/warehouse/recipes/CostingView';
 import ExplosionView from '@/components/warehouse/recipes/ExplosionView';
+import LossReportView from '@/components/warehouse/recipes/LossReportView';
 import RecipeLinesEditor from '@/components/warehouse/recipes/RecipeLinesEditor';
 import {
   headerFrom, headerToRecipe, parseDecimal, RecipeHeaderFields, type HeaderDraft,
 } from '@/components/warehouse/recipes/RecipeHeaderFields';
-import { formatQty6, round6, scaleFactor, type DeliveryPrice, type RecipeGraph, type RecipeLine } from '@/lib/warehouse/recipes';
+import {
+  formatQty6, round6, scaleFactor, type DeliveryPrice, type RecipeGraph, type RecipeLine, type WasteNorm,
+} from '@/lib/warehouse/recipes';
 
 /** One structure: header, components, scaling, live costing and explosion. Nothing here moves stock. */
 export default function RecipeEditorPage() {
@@ -19,7 +22,9 @@ export default function RecipeEditorPage() {
   const router = useRouter();
   const { articles, articleById, readOnly } = useWarehouseStore();
 
-  const [saved, setSaved] = useState<{ graph: RecipeGraph; prices: Record<string, DeliveryPrice> } | null>(null);
+  const [saved, setSaved] = useState<{
+    graph: RecipeGraph; prices: Record<string, DeliveryPrice>; norms: WasteNorm[]; foodService: boolean;
+  } | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
   const [header, setHeader] = useState<HeaderDraft | null>(null);
   const [lines, setLines] = useState<RecipeLine[]>([]);
@@ -37,7 +42,7 @@ export default function RecipeEditorPage() {
       return;
     }
     const graph = body.graph as RecipeGraph;
-    setSaved({ graph, prices: body.prices });
+    setSaved({ graph, prices: body.prices, norms: body.norms ?? [], foodService: Boolean(body.foodService) });
     setHeader(headerFrom(graph.recipes[id]));
     setLines(graph.lines[id] ?? []);
     setDesired(String(graph.recipes[id].outputQty).replace('.', ','));
@@ -144,6 +149,9 @@ export default function RecipeEditorPage() {
           articleById={articleById}
           readOnly={readOnly}
           onError={setError}
+          norms={saved.norms}
+          foodService={saved.foodService}
+          prices={saved.prices}
         />
       </Section>
 
@@ -167,24 +175,26 @@ export default function RecipeEditorPage() {
           <Section title="05 / Разгъване до складови материали">
             <ExplosionView graph={editedGraph} recipeId={id} desiredQty={desiredQty} articleById={articleById} />
           </Section>
+          <Section title="06 / Фири и добиви — справка">
+            <LossReportView graph={editedGraph} recipeId={id} desiredQty={desiredQty} prices={saved.prices} articleById={articleById} />
+          </Section>
         </>
       ) : null}
 
       {readOnly ? null : (
-        <>
-          <div className="flex flex-wrap justify-end">
-            <button type="button" onClick={remove} disabled={busy} className="min-h-10 rounded-full px-5 py-2.5 text-sm font-semibold text-red-600 ring-1 ring-red-200 disabled:opacity-50">
-              Изтрий структурата
-            </button>
-          </div>
-          <div className="surface sticky bottom-2 z-10 flex flex-wrap items-center justify-end gap-3 px-4 py-3">
+        // The delete button lives INSIDE the sticky bar, so the bar can never cover it.
+        <div className="surface sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <button type="button" onClick={remove} disabled={busy} className="min-h-10 rounded-full px-4 py-2 text-sm font-semibold text-red-600 ring-1 ring-red-200 disabled:opacity-50">
+            Изтрий структурата
+          </button>
+          <div className="flex flex-wrap items-center justify-end gap-3">
             {dirty ? <span className="text-sm font-medium text-amber-700">Има незаписани промени</span> : null}
             {okMsg && !dirty ? <span className="text-sm text-green-700">{okMsg}</span> : null}
             <button type="button" onClick={save} disabled={busy || !dirty} className="btn-primary min-h-10 px-6 py-2.5 text-sm disabled:opacity-50">
               {busy ? 'Записване…' : 'Запази'}
             </button>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

@@ -5,9 +5,11 @@ import { useMemo, useState } from 'react';
 import { Badge, INPUT, Label } from '@/components/warehouse/ui';
 import {
   allowedChildRecipes, COMPONENT_KINDS, cycleMessage, findCyclePath, formatQty6, isNonStock, KIND_LABELS, lineUnit,
-  type ComponentKind, type NonStockKind, type RecipeGraph, type RecipeLine,
+  QTY_MODE_LABELS, QTY_MODES,
+  type ComponentKind, type DeliveryPrice, type NonStockKind, type QtyMode, type RecipeGraph, type RecipeLine, type WasteNorm,
 } from '@/lib/warehouse/recipes';
 import type { Article } from '@/lib/warehouse/types';
+import LineLossesEditor from './LineLossesEditor';
 import { DecimalInput, parseDecimal } from './RecipeHeaderFields';
 
 const KIND_TONE: Record<ComponentKind, 'violet' | 'green' | 'amber' | 'neutral'> = {
@@ -24,10 +26,16 @@ type Props = {
   articleById: (id: string) => Article | undefined;
   readOnly: boolean;
   onError: (message: string | null) => void;
+  /** Stage 2: the firm's waste / yield norms, its „Обществено хранене“ profile and last delivery prices. */
+  norms: WasteNorm[];
+  foodService: boolean;
+  prices: Record<string, DeliveryPrice>;
 };
 
 /** The ordered components of one structure: edit, reorder, remove, add by type. */
-export default function RecipeLinesEditor({ recipeId, graph, lines, onChange, articles, articleById, readOnly, onError }: Props) {
+export default function RecipeLinesEditor({
+  recipeId, graph, lines, onChange, articles, articleById, readOnly, onError, norms, foodService, prices,
+}: Props) {
   const unitOf = (id: string) => articleById(id)?.unit;
 
   /** Every change passes the cycle check before it is accepted (the server and the DB check again). */
@@ -97,7 +105,10 @@ export default function RecipeLinesEditor({ recipeId, graph, lines, onChange, ar
                   </div>
                 ) : null}
                 <div>
-                  <Label htmlFor={`ln-${i}-qty`}>Количество</Label>
+                  <Label htmlFor={`ln-${i}-qty`}>
+                    {line.kind === 'article' && ((line.losses ?? []).length > 0 || foodService)
+                      ? `Количество (${QTY_MODE_LABELS[line.qtyMode ?? 'gross']})` : 'Количество'}
+                  </Label>
                   {readOnly ? <p className="text-sm">{formatQty6(line.quantity)}</p> : (
                     <DecimalInput id={`ln-${i}-qty`} label="Количество" value={line.quantity} onCommit={(n) => update(i, { quantity: n })} />
                   )}
@@ -119,6 +130,19 @@ export default function RecipeLinesEditor({ recipeId, graph, lines, onChange, ar
                     )}
                   </div>
                 ) : null}
+                {line.kind === 'article' ? (
+                  <LineLossesEditor
+                    index={i}
+                    line={line}
+                    art={art}
+                    norms={norms}
+                    foodService={foodService}
+                    price={prices[line.articleId]}
+                    readOnly={readOnly}
+                    onChange={(patch) => update(i, patch)}
+                    onError={onError}
+                  />
+                ) : null}
                 <div className="col-span-2 sm:col-span-4">
                   <Label htmlFor={`ln-${i}-note`}>Бележка</Label>
                   <input id={`ln-${i}-note`} value={line.note} readOnly={readOnly} maxLength={500}
@@ -131,14 +155,14 @@ export default function RecipeLinesEditor({ recipeId, graph, lines, onChange, ar
       </ol>
 
       {readOnly ? null : (
-        <AddComponent recipeId={recipeId} graph={graph} articles={articles} onAdd={(l) => commit([...lines, l])} />
+        <AddComponent recipeId={recipeId} graph={graph} articles={articles} foodService={foodService} onAdd={(l) => commit([...lines, l])} />
       )}
     </div>
   );
 }
 
-function AddComponent({ recipeId, graph, articles, onAdd }: {
-  recipeId: string; graph: RecipeGraph; articles: Article[]; onAdd: (l: RecipeLine) => boolean;
+function AddComponent({ recipeId, graph, articles, foodService, onAdd }: {
+  recipeId: string; graph: RecipeGraph; articles: Article[]; foodService: boolean; onAdd: (l: RecipeLine) => boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<ComponentKind | null>(null);
@@ -147,7 +171,9 @@ function AddComponent({ recipeId, graph, articles, onAdd }: {
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('ч');
   const [rate, setRate] = useState('');
-  const [qty, setQty] = useState('1');
+  // Starts EMPTY and is required: a pre-filled 1 was too easy to save by mistake.
+  const [qty, setQty] = useState('');
+  const [qtyMode, setQtyMode] = useState<QtyMode>(foodService ? 'net' : 'gross');
   const [err, setErr] = useState<string | null>(null);
 
   const allowed = useMemo(() => allowedChildRecipes(graph, recipeId), [graph, recipeId]);
@@ -159,7 +185,7 @@ function AddComponent({ recipeId, graph, articles, onAdd }: {
     .map((id) => graph.recipes[id])
     .filter((r) => r && (!query || r.name.toLowerCase().includes(query) || r.code.toLowerCase().includes(query)));
 
-  const reset = () => { setKind(null); setQ(''); setPicked(''); setName(''); setUnit('ч'); setRate(''); setQty('1'); setErr(null); };
+  const reset = () => { setKind(null); setQ(''); setPicked(''); setName(''); setUnit('ч'); setRate(''); setQty(''); setQtyMode(foodService ? 'net' : 'gross'); setErr(null); };
 
   function add() {
     const quantity = parseDecimal(qty);
@@ -167,7 +193,7 @@ function AddComponent({ recipeId, graph, articles, onAdd }: {
     let line: RecipeLine;
     if (kind === 'article') {
       if (!picked) return setErr('Изберете артикул.');
-      line = { kind, articleId: picked, quantity, note: '' };
+      line = { kind, articleId: picked, quantity, note: '', qtyMode, losses: [] };
     } else if (kind === 'recipe') {
       if (!picked) return setErr('Изберете структура.');
       line = { kind, childRecipeId: picked, quantity, note: '' };
@@ -252,7 +278,21 @@ function AddComponent({ recipeId, graph, articles, onAdd }: {
       {kind ? (
         <div className="max-w-48">
           <Label htmlFor="add-qty" required>Количество</Label>
-          <input id="add-qty" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className={INPUT} />
+          <input id="add-qty" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder="напр. 0,250" required className={INPUT} />
+        </div>
+      ) : null}
+
+      {kind === 'article' ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+          <span>Количеството е:</span>
+          <div className="inline-flex overflow-hidden rounded-lg ring-1 ring-neutral-300/60" role="group" aria-label="Режим на количеството">
+            {QTY_MODES.map((m) => (
+              <button key={m} type="button" aria-pressed={qtyMode === m} onClick={() => setQtyMode(m)}
+                className={`min-h-10 px-4 text-sm ${qtyMode === m ? 'bg-accent/15 font-semibold text-accent' : ''}`}>
+                {QTY_MODE_LABELS[m]}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
