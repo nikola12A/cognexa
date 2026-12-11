@@ -66,3 +66,15 @@ test('English addresses: staff may correct or withdraw a pending request, nothin
   for (const p of ['/warehouse/stock', '/warehouse/products', '/warehouse/batches', '/warehouse/locations', '/warehouse/requests'])
     assert.equal(guestMayAccess(p, 'GET'), true, p);
 });
+
+test('recipe book (Module 2): staff may not open the pages or the API, and see no nav link', async () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  for (const [p, m] of [
+    ['/warehouse/recipes', 'GET'], [`/warehouse/recipes/${id}`, 'GET'],
+    ['/api/warehouse/recipes', 'GET'], ['/api/warehouse/recipes', 'POST'],
+    [`/api/warehouse/recipes/${id}`, 'GET'], [`/api/warehouse/recipes/${id}`, 'PUT'], [`/api/warehouse/recipes/${id}`, 'DELETE'],
+  ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
+  const { sectionsFor } = await import('../components/warehouse/sections.ts');
+  assert.ok(!sectionsFor('guest').some((s) => s.href === '/warehouse/recipes'));
+  assert.ok(sectionsFor('admin').some((s) => s.href === '/warehouse/recipes'));
+});

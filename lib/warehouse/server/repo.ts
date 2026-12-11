@@ -17,7 +17,7 @@ import { AUTO_REQUESTER, lowStockCandidates } from '../requests';
  * the screens already use, so the UI did not have to change when the prototype's
  * in-browser data was replaced by this.
  */
-function db() {
+export function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new WarehouseError('CONFIG', 'Supabase environment variables are not set');
@@ -33,7 +33,7 @@ export class WarehouseError extends Error {
 }
 
 /** Postgres errors → messages a person can act on. Never leak SQL. */
-function fail(context: string, error: { code?: string; message?: string; details?: string }): never {
+export function fail(context: string, error: { code?: string; message?: string; details?: string }): never {
   console.error(`[SKLAD] ${context}`, error);
   if (error.code === '23505') {
     const what = /code/.test(error.message ?? '') ? 'Този код вече съществува.'

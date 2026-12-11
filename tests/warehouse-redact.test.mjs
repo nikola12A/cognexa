@@ -43,6 +43,6 @@ test('staff cannot open Фирми, Доставки or Фактури — not t
 
 test('the menu shows staff only their sections', () => {
   const staff = sectionsFor('guest').map((s) => s.href);
-  assert.ok(!staff.some((h) => /firmi|dostavki|fakturi/.test(h)));
-  assert.equal(sectionsFor('admin').length, staff.length + 3);
+  assert.ok(!staff.some((h) => /firmi|dostavki|fakturi|recipes/.test(h)));
+  assert.equal(sectionsFor('admin').length, staff.length + 4);
 });

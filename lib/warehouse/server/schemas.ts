@@ -3,6 +3,7 @@ import {
   ARTICLE_CATEGORIES, COUNTERPARTY_ROLES, INVOICE_SOURCES, ISSUE_REASONS, PAYMENT_METHODS, PERSON_TYPES,
   RECEIPT_DOC_TYPES, STORAGE_CLASSES, UNITS, WAREHOUSE_KINDS, WAREHOUSE_OPERATIONS,
 } from '../types';
+import { NON_STOCK_KINDS, RECIPE_STATUSES } from '../recipes/types';
 
 /** Request bodies for the warehouse API. Strict: unknown keys are rejected. */
 const text = (max = 300) => z.string().trim().max(max);
@@ -68,3 +69,20 @@ export const ReceiptUpdateBody = ReceiptBody.omit({ source: true, fileName: true
 
 /** Correcting a request still waiting for a decision. */
 export const RequestEditBody = z.strictObject({ quantity: z.number().positive().max(1e9), warehouseId: uuid, note: text(500) });
+
+/** A recipe / composite structure with its ordered lines (Module 2, stage 1). Shapes match RecipeLine exactly. */
+const recipeQty = z.number().positive().max(1e9);
+export const RecipeBody = z.strictObject({
+  recipe: z.strictObject({
+    code: text(40).min(1), name: text(200).min(1), category: text(80), description: text(2000),
+    unit: text(20).min(1), outputQty: recipeQty, status: z.enum(RECIPE_STATUSES),
+  }),
+  lines: z.array(z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('article'), articleId: uuid, quantity: recipeQty, note: text(500) }),
+    z.strictObject({ kind: z.literal('recipe'), childRecipeId: uuid, quantity: recipeQty, note: text(500) }),
+    z.strictObject({
+      kind: z.enum(NON_STOCK_KINDS), name: text(200).min(1), unit: text(20).min(1),
+      rate: z.number().min(0).max(1e9), quantity: recipeQty, note: text(500),
+    }),
+  ])).max(300),
+});

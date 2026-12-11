@@ -65,8 +65,12 @@ const SKLAD_EDIT_SEGMENTS = new Set(['new', 'issue', 'edit']);
  * data, what was delivered at what price, and the invoices themselves stay closed to
  * staff — the pages here, and the prices and supplier details in the data they receive
  * (lib/warehouse/redact.ts).
+ *
+ * 2026-12-11: the recipe book (`recipes`) joins them — its costing shows last delivery
+ * prices, document numbers and suppliers, so it is admin only too. Its API
+ * (/api/warehouse/recipes*) is closed to guests by default: it is not in GUEST_API.
  */
-export const SKLAD_ADMIN_SECTIONS = new Set(['suppliers', 'deliveries', 'invoices']);
+export const SKLAD_ADMIN_SECTIONS = new Set(['suppliers', 'deliveries', 'invoices', 'recipes']);
 
 function guestMayViewSklad(path: string): boolean {
   if (path !== '/warehouse' && !path.startsWith('/warehouse/')) return false;

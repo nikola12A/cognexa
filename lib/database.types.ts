@@ -826,6 +826,133 @@ export type Database = {
           },
         ]
       }
+      wh_recipe_lines: {
+        Row: {
+          article_id: string | null
+          child_recipe_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          note: string
+          position: number
+          quantity: number
+          rate: number | null
+          recipe_id: string
+          tenant_id: string
+          unit: string
+        }
+        Insert: {
+          article_id?: string | null
+          child_recipe_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          name?: string
+          note?: string
+          position: number
+          quantity: number
+          rate?: number | null
+          recipe_id: string
+          tenant_id: string
+          unit?: string
+        }
+        Update: {
+          article_id?: string | null
+          child_recipe_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          note?: string
+          position?: number
+          quantity?: number
+          rate?: number | null
+          recipe_id?: string
+          tenant_id?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_recipe_lines_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "wh_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_lines_child_recipe_id_fkey"
+            columns: ["child_recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_lines_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_recipe_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_recipes: {
+        Row: {
+          category: string
+          code: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+          output_qty: number
+          status: string
+          tenant_id: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          code: string
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          output_qty?: number
+          status?: string
+          tenant_id: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          output_qty?: number
+          status?: string
+          tenant_id?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_recipes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wh_stock_issues: {
         Row: {
           article_id: string
@@ -1011,6 +1138,15 @@ export type Database = {
         Args: { p_lines: Json; p_receipt: Json; p_tenant_id: string }
         Returns: string
       }
+      wh_save_recipe: {
+        Args: {
+          p_lines: Json
+          p_recipe: Json
+          p_recipe_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       wh_update_receipt: {
         Args: {
           p_lines: Json
@@ -1065,8 +1201,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1090,8 +1225,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1115,8 +1249,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
