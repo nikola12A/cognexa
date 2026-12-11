@@ -6,7 +6,7 @@ import { errorResponse, parseJson } from '@/lib/warehouse/server/http';
 
 /**
  * GET — every structure of the firm (the graph: headers + ordered lines).
- * POST — create a structure. Admin only: costing shows purchase prices.
+ * POST — create a structure (and its version 1). Admin only: costing shows purchase prices.
  * Saving a structure moves no stock.
  */
 export const runtime = 'nodejs';
@@ -29,8 +29,8 @@ export async function POST(req: NextRequest) {
   const body = await parseJson(req, RecipeBody);
   if (body instanceof NextResponse) return body;
   try {
-    const id = await saveRecipe(null, body.recipe, body.lines);
-    return NextResponse.json({ id }, { status: 201 });
+    const { id, versionNo } = await saveRecipe(null, body.recipe, body.lines, body.changeNote ?? '');
+    return NextResponse.json({ id, versionNo }, { status: 201 });
   } catch (err) {
     return errorResponse(err);
   }

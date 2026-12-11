@@ -91,3 +91,13 @@ test('waste / yield norms (Module 2, stage 2): staff may not open the page, the 
   assert.ok(!sectionsFor('guest').some((s) => s.href === '/warehouse/waste-norms'));
   assert.ok(sectionsFor('admin').some((s) => s.href === '/warehouse/waste-norms'));
 });
+
+test('recipe versions, calculations, reports and planned vs actual (Module 2, stage 3): staff are refused everywhere', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  for (const [p, m] of [
+    [`/warehouse/recipes/${id}/actual`, 'GET'], [`/warehouse/recipes/${id}/print`, 'GET'],
+    [`/api/warehouse/recipes/${id}/history`, 'GET'],
+    [`/api/warehouse/recipes/${id}/calculations`, 'GET'], [`/api/warehouse/recipes/${id}/calculations`, 'POST'],
+    [`/api/warehouse/recipes/${id}/planned-actual`, 'GET'],
+  ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
+});

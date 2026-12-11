@@ -4,9 +4,9 @@ import { currentIdentity } from '@/lib/auth/session';
 import { db, fail, WarehouseError } from './repo';
 import { logLineOverrides, type LineOverride } from './waste-norms';
 import {
-  cycleMessage, findCyclePath, lastDeliveryPrices, lossText, normLabel, STAGE_LABELS, validateLosses,
-  type DeliveryPrice, type DeliveryRow, type LineLoss, type NonStockKind, type NormSourceType, type NormStatus, type QtyMode,
-  type Recipe, type RecipeGraph, type RecipeLine, type RecipeStatus,
+  cycleMessage, findCyclePath, lastDeliveryPrices, lossText, normLabel, rowToLine, STAGE_LABELS, validateLosses,
+  type DeliveryPrice, type DeliveryRow, type LineLoss, type NormSourceType, type NormStatus,
+  type Recipe, type RecipeGraph, type RecipeLine, type RecipeStatus, type SnapshotLineRow,
 } from '../recipes';
 
 /**
@@ -55,16 +55,9 @@ export async function loadRecipeGraph(): Promise<RecipeGraph> {
   for (const l of sorted) {
     const list = graph.lines[l.recipe_id];
     if (!list) continue;
-    const quantity = num(l.quantity);
-    if (l.kind === 'article' && l.article_id) {
-      list.push({
-        kind: 'article', articleId: l.article_id, quantity, note: l.note,
-        qtyMode: (l.qty_mode === 'net' ? 'net' : 'gross') as QtyMode,
-        losses: (Array.isArray(l.losses) ? l.losses : []) as unknown as LineLoss[],
-      });
-    }
-    else if (l.kind === 'recipe' && l.child_recipe_id) list.push({ kind: 'recipe', childRecipeId: l.child_recipe_id, quantity, note: l.note });
-    else list.push({ kind: l.kind as NonStockKind, name: l.name, unit: l.unit, rate: num(l.rate), quantity, note: l.note });
+    // The SAME mapping the version snapshots use (stage 3), so live and history never differ.
+    const line = rowToLine(l as unknown as SnapshotLineRow);
+    if (line) list.push(line);
   }
   return graph;
 }
@@ -90,6 +83,7 @@ export async function loadDeliveryPrices(): Promise<Record<string, DeliveryPrice
     rows.push({
       articleId: l.article_id, quantity: num(l.quantity), unitPrice: num(l.unit_price), lineNo: l.line_no,
       docDate: r.doc_date, docNumber: r.number, receiptCreatedAt: r.created_at, supplierName: supplierName.get(r.supplier_id) ?? '',
+      receiptId: r.id,
     });
   }
   return lastDeliveryPrices(rows);
@@ -103,9 +97,15 @@ const lineToDb = (l: RecipeLine) =>
     : l.kind === 'recipe' ? { kind: l.kind, child_recipe_id: l.childRecipeId, quantity: l.quantity, note: l.note }
       : { kind: l.kind, name: l.name, unit: l.unit, rate: l.rate, quantity: l.quantity, note: l.note };
 
-/** Create (id = null) or replace a structure: header and lines in ONE transaction (wh_save_recipe). */
-export async function saveRecipe(id: string | null, recipe: Omit<Recipe, 'id'>, lines: RecipeLine[]): Promise<string> {
+/**
+ * Create (id = null) or replace a structure: header, lines AND its new immutable version
+ * in ONE transaction (wh_save_recipe_v2). Returns the id and the new version number.
+ */
+export async function saveRecipe(
+  id: string | null, recipe: Omit<Recipe, 'id'>, lines: RecipeLine[], changeNote = '',
+): Promise<{ id: string; versionNo: number }> {
   const t = await getTenantId();
+  const identity = await currentIdentity();
   const graph = await loadRecipeGraph();
   if (id !== null && !graph.recipes[id]) throw new WarehouseError('NOT_FOUND', 'Структурата не е намерена.');
 
@@ -140,7 +140,7 @@ export async function saveRecipe(id: string | null, recipe: Omit<Recipe, 'id'>, 
   const overrides = lines.some((l) => l.kind === 'article' && (l.losses ?? []).some((x) => x.source === 'manual'));
   // Always re-stamp: a browser can never supply who/when for a manual value.
   const stamped = stampManualLosses(
-    lines, id === null ? [] : graph.lines[id] ?? [], recipe.code, articleById, normById, overrides ? await currentIdentity() : null,
+    lines, id === null ? [] : graph.lines[id] ?? [], recipe.code, articleById, normById, overrides ? identity : null,
   );
   lines = stamped.lines;
 
@@ -150,7 +150,7 @@ export async function saveRecipe(id: string | null, recipe: Omit<Recipe, 'id'>, 
     if (path) throw new WarehouseError('CONFLICT', cycleMessage(path, graph));
   }
 
-  const { data, error } = await db().rpc('wh_save_recipe', {
+  const { data, error } = await db().rpc('wh_save_recipe_v2', {
     p_tenant_id: t,
     // null is a valid SQL argument here (= create); the generated type does not know that.
     p_recipe_id: id as string,
@@ -159,15 +159,20 @@ export async function saveRecipe(id: string | null, recipe: Omit<Recipe, 'id'>, 
       unit: recipe.unit, output_qty: recipe.outputQty, status: recipe.status,
     },
     p_lines: lines.map(lineToDb),
+    p_note: changeNote.trim() || (id === null ? 'Създадена' : ''),
+    // null is a valid SQL argument (no signed-in user); the generated type does not know that.
+    p_user_id: (identity?.userId ?? null) as string,
+    p_user_name: identity?.name ?? '',
   });
   if (error) {
     if ((error.message ?? '').includes('wh_recipe_cycle')) throw new WarehouseError('CONFLICT', 'Циклично влагане — структура не може да съдържа себе си.');
     if (error.code === 'P0002') throw new WarehouseError('NOT_FOUND', 'Структурата не е намерена.');
     fail('save recipe', error);
   }
-  const recipeId = data as string;
+  const saved = data as unknown as { recipe_id: string; version_id: string; version_no: number };
+  const recipeId = saved.recipe_id;
   if (stamped.journal.length) await logLineOverrides(stamped.journal.map((j) => ({ ...j, recipeId })));
-  return recipeId;
+  return { id: recipeId, versionNo: Number(saved.version_no) };
 }
 
 /**

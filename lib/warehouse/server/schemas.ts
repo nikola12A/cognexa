@@ -99,6 +99,18 @@ export const RecipeBody = z.strictObject({
       rate: z.number().min(0).max(1e9), quantity: recipeQty, note: text(500),
     }),
   ])).max(300),
+  /** Stage 3: an optional note stored with the new version („Бележка към промяната“). */
+  changeNote: text(500).optional(),
+});
+
+/** „Запиши калкулация“ (stage 3): only the quantity and a note — totals, prices and versions are computed on the server. */
+export const CalculationBody = z.strictObject({ targetQty: recipeQty, note: text(500) });
+
+/** „Нормативно срещу действително“ (stage 3) query string. */
+export const PlannedActualQuery = z.strictObject({
+  from: isoDate, to: isoDate,
+  portions: z.coerce.number().positive().max(1e9),
+  version: uuid.optional(),
 });
 
 /** A waste / yield norm in the firm's directory (Module 2, stage 2). The percent range is checked by the DB. */
