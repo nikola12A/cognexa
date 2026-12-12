@@ -55,7 +55,7 @@ export default function RecipeNotices({
   return (
     <div className="space-y-3">
       {drifts.length ? (
-        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-800/30">
+        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
           <p className="font-semibold">Промени в нормите</p>
           <ul className="mt-2 space-y-2">
             {drifts.map((d, i) => (
@@ -79,7 +79,7 @@ export default function RecipeNotices({
       ) : null}
 
       {cost && cost.changed && latestCalculation ? (
-        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-800/30">
+        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
           <p className="break-words">
             Себестойността е променена: {moneyText(cost.oldTotal)} → {moneyText(cost.newTotal)}{pctText(cost.pct)} спрямо калкулацията от{' '}
             {bgDate(latestCalculation.createdAt)} (в.{latestCalculation.versionNo}, за {String(latestCalculation.targetQty).replace('.', ',')} {latestCalculation.snapshot.root.unit}).
@@ -96,7 +96,7 @@ export default function RecipeNotices({
       ) : null}
 
       {nested.length ? (
-        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-800/30">
+        <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
           {nested.map((n) => (
             <p key={n.recipeId} className="break-words">
               Вложената структура „{n.name}“ има по-нова версия (в.{n.latestNo}, в калкулацията е {n.savedNo === null ? 'без версия' : `в.${n.savedNo}`}).

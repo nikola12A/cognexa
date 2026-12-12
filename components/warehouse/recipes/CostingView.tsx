@@ -35,7 +35,7 @@ export default function CostingView({ graph, recipeId, desiredQty, prices, artic
       {node.empty ? <p className="text-sm text-neutral-500">Няма компоненти.</p> : <NodeLines node={node} ctx={{ graph, articleById }} />}
 
       {!node.complete ? (
-        <div role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-800/30">
+        <div role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
           <p className="font-semibold">Непълна калкулация — липсва цена за: {missingNames.join(', ')}.</p>
           <p className="mt-1">Сумата е само по компонентите с цена; не е използвана средна или прогнозна цена.</p>
         </div>

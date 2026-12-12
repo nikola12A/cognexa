@@ -276,11 +276,9 @@ export default function RecipeEditorPage() {
       </Section>
 
       {readOnly ? null : (
-        // The delete button lives INSIDE the sticky bar, so the bar can never cover it.
-        <div className="surface sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <button type="button" onClick={remove} disabled={busy} className="min-h-10 rounded-full px-4 py-2 text-sm font-semibold text-red-600 ring-1 ring-red-200 disabled:opacity-50">
-            Изтрий структурата
-          </button>
+        // Save bar only — the delete action lives in its own section BELOW it, at the very
+        // end of the page, so it is never next to „Запази“ and the sticky bar can't cover it.
+        <div className="surface sticky bottom-2 z-10 flex flex-wrap items-center justify-end gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center justify-end gap-3">
             {dirty ? (
               <input
@@ -298,6 +296,15 @@ export default function RecipeEditorPage() {
               {busy ? 'Записване…' : 'Запази'}
             </button>
           </div>
+        </div>
+      )}
+
+      {readOnly ? null : (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 ring-1 ring-red-200/40">
+          <p className="text-sm text-neutral-500">Изтриването маха структурата заедно с версиите и записаните калкулации.</p>
+          <button type="button" onClick={remove} disabled={busy} className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-red-600 ring-1 ring-red-200 disabled:opacity-50">
+            Изтрий структурата
+          </button>
         </div>
       )}
     </div>

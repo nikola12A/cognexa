@@ -125,7 +125,7 @@ export default function PlannedVsActualPage() {
           </button>
           {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
         </div>
-        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-800/30">{PVA_NOTE}</p>
+        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">{PVA_NOTE}</p>
       </Section>
 
       {table && answer ? (
