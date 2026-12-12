@@ -14,7 +14,7 @@ const bgDate = (iso?: string) => {
 
 /**
  * „Фири и добиви — справка“: gross / net / waste per stock line and the norms used,
- * with their sources. On screen only (print and export are the next stage).
+ * with their sources. Print and CSV live in „09 / Справки и печат“.
  * Normative waste creates NO stock movement.
  */
 export default function LossReportView({ graph, recipeId, desiredQty, prices, articleById }: {
@@ -105,7 +105,7 @@ export default function LossReportView({ graph, recipeId, desiredQty, prices, ar
       </div>
 
       <p className="text-xs text-neutral-500">
-        Нормативната фира не създава складово движение и не намалява наличността. Печат и експорт — в следващия етап.
+        Нормативната фира не създава складово движение и не намалява наличността. Печат и CSV — в „09 / Справки и печат“.
       </p>
     </div>
   );
