@@ -101,3 +101,16 @@ test('recipe versions, calculations, reports and planned vs actual (Module 2, st
     [`/api/warehouse/recipes/${id}/planned-actual`, 'GET'],
   ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
 });
+
+test('Входяща кутия (automation stage 1): staff may not open the page or any inbox / price-impact API; admin unaffected', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  for (const [p, m] of [
+    ['/inbox', 'GET'], ['/inbox/', 'GET'],
+    ['/api/warehouse/inbox', 'GET'], ['/api/warehouse/inbox', 'POST'],
+    ['/api/warehouse/inbox/upload-url', 'POST'],
+    [`/api/warehouse/inbox/${id}`, 'GET'], [`/api/warehouse/inbox/${id}`, 'PATCH'],
+    [`/api/warehouse/inbox/${id}/file`, 'GET'],
+    [`/api/warehouse/receipts/${id}/impact`, 'GET'],
+    ['/api/warehouse/recipes/price-changes', 'GET'],
+  ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
+});

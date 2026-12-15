@@ -67,6 +67,11 @@ export async function loadRecipeGraph(): Promise<RecipeGraph> {
  * status — stock already counts every receipt, so the price follows the same rule.
  */
 export async function loadDeliveryPrices(): Promise<Record<string, DeliveryPrice>> {
+  return lastDeliveryPrices(await loadDeliveryRows());
+}
+
+/** Every receipt line of the firm, flattened with its receipt's date / number / supplier (the raw input of the prices). */
+export async function loadDeliveryRows(): Promise<DeliveryRow[]> {
   const t = await getTenantId();
   const c = db();
   const [lines, receipts, suppliers] = await Promise.all([
@@ -86,7 +91,7 @@ export async function loadDeliveryPrices(): Promise<Record<string, DeliveryPrice
       receiptId: r.id,
     });
   }
-  return lastDeliveryPrices(rows);
+  return rows;
 }
 
 /* ------------------------------------------------------------------ writes */

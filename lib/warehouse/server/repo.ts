@@ -190,29 +190,73 @@ export async function createIssues(rows: Omit<StockIssue, 'id'>[]): Promise<void
   if (error) fail('create issues', error);
 }
 
-/** Header + lines atomically (wh_create_receipt), then the original file, if any. */
+const safeObjectName = (name: string) => name.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80) || 'document';
+
+/**
+ * Header + lines atomically (wh_create_receipt), then the original file, if any.
+ * From the inbox (opts.inboxItemId): wh_create_receipt_from_inbox instead — it locks the inbox row
+ * and refuses a second confirmation — and the inbox original is COPIED to the receipt's own path
+ * (so deleting the receipt never deletes the inbox original). No form file is taken in that case.
+ */
 export async function createReceipt(
   inv: Omit<Invoice, 'id' | 'previewUrl'>,
   file?: { bytes: Uint8Array; type: string; name: string },
+  opts?: { inboxItemId?: string; identity?: { userId: string; name: string } | null },
 ): Promise<{ id: string; fileWarning?: string }> {
   const t = await getTenantId();
   const c = db();
-  const { data: id, error } = await c.rpc('wh_create_receipt', {
-    p_tenant_id: t,
-    p_receipt: {
-      doc_type: inv.docType ?? 'Фактура', number: inv.number, doc_date: inv.date, due_date: inv.dueDate || '',
-      supplier_id: inv.supplierId, warehouse_id: inv.warehouseId, vat_rate: inv.vatRate, source: inv.source,
-      status: inv.status, file_name: file?.name ?? inv.fileName ?? '', notes: inv.notes,
-    },
-    p_lines: inv.lines.map((l) => ({
-      article_id: l.articleId, quantity: l.quantity, unit_price: l.unitPrice, batch: l.batch, expiry_date: l.expiryDate,
-    })),
-  });
+  const inboxItemId = opts?.inboxItemId;
+  if (inboxItemId) file = undefined;
+  const p_receipt = {
+    doc_type: inv.docType ?? 'Фактура', number: inv.number, doc_date: inv.date, due_date: inv.dueDate || '',
+    supplier_id: inv.supplierId, warehouse_id: inv.warehouseId, vat_rate: inv.vatRate, source: inv.source,
+    status: inv.status, file_name: file?.name ?? inv.fileName ?? '', notes: inv.notes,
+  };
+  const p_lines = inv.lines.map((l) => ({
+    article_id: l.articleId, quantity: l.quantity, unit_price: l.unitPrice, batch: l.batch, expiry_date: l.expiryDate,
+  }));
+  let receiptId: string;
+  if (inboxItemId) {
+    const uid = opts?.identity?.userId;
+    const { data: id, error } = await c.rpc('wh_create_receipt_from_inbox', {
+      p_tenant_id: t, p_item_id: inboxItemId, p_receipt, p_lines,
+      p_user_id: (uid && /^[0-9a-f-]{36}$/i.test(uid) ? uid : null) as string,
+      p_user_name: opts?.identity?.name ?? '',
+    });
+    if (error) {
+      if (/wh_inbox_state/.test(error.message ?? '')) {
+        throw new WarehouseError('CONFLICT', 'Този запис от Входящата кутия вече е потвърден или отхвърлен.');
+      }
+      if (/wh_inbox_not_found/.test(error.message ?? '')) throw new WarehouseError('NOT_FOUND', 'Записът от Входящата кутия не е намерен.');
+      fail('create receipt from inbox', error);
+    }
+    receiptId = id as string;
+    const { data: item, error: e1 } = await c.from('wh_inbox_items').select('file_path, file_name')
+      .eq('tenant_id', t).eq('id', inboxItemId).maybeSingle();
+    if (e1) console.error('[SKLAD] read inbox file', e1);
+    if (item?.file_path) {
+      const name = item.file_name || item.file_path.split('/').pop() || 'document';
+      const path = `${t}/${receiptId}/${safeObjectName(name)}`;
+      const cp = await c.storage.from(INVOICE_BUCKET).copy(item.file_path, path);
+      if (cp.error) {
+        console.error('[SKLAD] copy inbox file', cp.error);
+        return { id: receiptId, fileWarning: 'Фактурата е записана, но снимката/файлът не се запази.' };
+      }
+      const { error: e2 } = await c.from('wh_receipts').update({ file_path: path, file_name: name }).eq('tenant_id', t).eq('id', receiptId);
+      if (e2) {
+        console.error('[SKLAD] link inbox file', e2);
+        return { id: receiptId, fileWarning: 'Фактурата е записана, но снимката/файлът не се свърза с нея.' };
+      }
+    }
+    return { id: receiptId };
+  }
+
+  const { data: id, error } = await c.rpc('wh_create_receipt', { p_tenant_id: t, p_receipt, p_lines });
   if (error) fail('create receipt', error);
-  const receiptId = id as string;
+  receiptId = id as string;
 
   if (file) {
-    const safe = file.name.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80) || 'document';
+    const safe = safeObjectName(file.name);
     const path = `${t}/${receiptId}/${safe}`;
     const up = await c.storage.from(INVOICE_BUCKET).upload(path, file.bytes, { contentType: file.type, upsert: false });
     // The stock movement is already recorded atomically. If only the attachment

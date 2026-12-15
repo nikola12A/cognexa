@@ -44,9 +44,7 @@ test('0019 is additive: no drop / rename / alter column, alters only its own tab
   assert.match(sql, /grant execute on function public\.wh_create_receipt_from_inbox\([^)]*\) to service_role/);
 });
 
-const TASK2_PENDING = !SERVER.every((f) => fs.existsSync(path.join(ROOT, f))); // removed once the server files exist
-
-test('every table access in the inbox / price-impact server code filters tenant_id', { skip: TASK2_PENDING }, () => {
+test('every table access in the inbox / price-impact server code filters tenant_id', () => {
   let total = 0;
   for (const f of SERVER) {
     const src = read(f);
@@ -55,13 +53,15 @@ test('every table access in the inbox / price-impact server code filters tenant_
     for (const h of hits) {
       const rest = src.slice(h.index);
       const stmt = rest.slice(0, rest.indexOf(';'));
-      assert.match(stmt, /\.eq\('tenant_id'/, `${f}: ${stmt.slice(0, 80)}`);
+      // An insert carries the tenant in the row itself; everything else must filter on it.
+      if (/^\.from\('wh_\w+'\)\.insert\(/.test(stmt)) assert.match(stmt, /tenant_id: t,/, `${f}: ${stmt.slice(0, 80)}`);
+      else assert.match(stmt, /\.eq\('tenant_id'/, `${f}: ${stmt.slice(0, 80)}`);
     }
   }
   assert.ok(total >= 5);
 });
 
-test('no AI SDK or model id in the new non-extract inbox code', { skip: TASK2_PENDING }, () => {
+test('no AI SDK or model id in the new non-extract inbox code', () => {
   const files = [
     'lib/warehouse/inbox.ts', 'lib/warehouse/recipes/price-impact.ts', ...SERVER,
     ...filesUnder('components/inbox'), ...filesUnder('app/(dashboard)/inbox'),
@@ -72,7 +72,7 @@ test('no AI SDK or model id in the new non-extract inbox code', { skip: TASK2_PE
   }
 });
 
-test('no inbox route reads bytes from the request body', { skip: TASK2_PENDING }, () => {
+test('no inbox route reads bytes from the request body', () => {
   const files = filesUnder('app/api/warehouse/inbox').filter((f) => f.endsWith('.ts'));
   assert.ok(files.length >= 4);
   for (const f of files) {
