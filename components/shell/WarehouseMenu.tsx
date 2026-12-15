@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { sectionsFor } from '@/components/warehouse/sections';
+import { RECIPE_PATHS } from './RecipeButtons';
 
 /**
  * The „Склад" dropdown in the header, next to the logo. Opens on click/tap, closes
@@ -13,7 +14,10 @@ export default function WarehouseMenu({ role }: { role: 'admin' | 'guest' }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
-  const active = pathname.startsWith('/warehouse');
+  // Recipes and waste norms have their own header buttons, so they neither appear
+  // here nor light up „Склад".
+  const sections = sectionsFor(role).filter((s) => !s.group);
+  const active = pathname.startsWith('/warehouse') && !RECIPE_PATHS.some((p) => pathname.startsWith(p));
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -49,7 +53,7 @@ export default function WarehouseMenu({ role }: { role: 'admin' | 'guest' }) {
       {open ? (
         <div role="menu" className="fixed inset-x-3 top-[4.75rem] z-30 sm:absolute sm:inset-x-auto sm:top-full sm:left-0 sm:mt-3 sm:w-72 overflow-hidden rounded-2xl border border-white/10 bg-surface/95 p-1.5 shadow-[0_20px_60px_-15px_rgb(0_0_0/0.9)] backdrop-blur-xl">
           <p className="eyebrow px-3 pt-2 pb-1.5">Склад</p>
-          {sectionsFor(role).map((s, i) => (
+          {sections.map((s, i) => (
             <Link
               key={s.href}
               href={s.href}
