@@ -5,7 +5,7 @@ import { BillingError, takeAi } from '@/lib/billing/usage';
 import { extractDocument, ExtractionError } from '@/lib/warehouse/extract';
 import type { ExtractedDocument } from '@/lib/warehouse/extract/schema';
 import { canSetKind, INBOX_KINDS } from '@/lib/warehouse/inbox';
-import { getInboxItem, loadInboxSource, rejectInboxItem, setInboxKind } from '@/lib/warehouse/server/inbox';
+import { getInboxItem, inboxCatalog, loadInboxSource, rejectInboxItem, setInboxKind } from '@/lib/warehouse/server/inbox';
 import { errorResponse, parseJson } from '@/lib/warehouse/server/http';
 
 /**
@@ -60,7 +60,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         throw err;
       }
       try {
-        extracted = await extractDocument(await loadInboxSource(id));
+        extracted = await extractDocument(await loadInboxSource(id), await inboxCatalog().catch(() => undefined));
       } catch (err) {
         if (!(err instanceof ExtractionError)) console.error('[INBOX] extract', err);
         // Still let the human mark it as an invoice; the confirmation screen is then filled by hand.

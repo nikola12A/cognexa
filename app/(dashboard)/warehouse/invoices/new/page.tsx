@@ -131,7 +131,10 @@ export default function NewInvoicePage() {
     }
     if (doc.lines.length) {
       setLines(doc.lines.map((l) => {
-        const m = matchArticle({ name: l.name, barcode: l.barcode }, articles.filter((a) => a.active));
+        const active = articles.filter((a) => a.active);
+        // The AI's pick from OUR list (exact name) wins over the deterministic name match; still a proposal.
+        const ours = l.ourArticle ? active.find((a) => a.name.trim().toLowerCase() === l.ourArticle!.trim().toLowerCase()) : undefined;
+        const m = ours ? { article: ours, score: 1, by: 'name' as const } : matchArticle({ name: l.name, barcode: l.barcode }, active);
         return {
           articleId: m?.article.id ?? '',
           quantity: l.quantity !== null ? String(l.quantity) : '',

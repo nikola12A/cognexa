@@ -37,7 +37,30 @@ export type ExtractInput = { data: Uint8Array; mediaType: string; filename: stri
 
 export class ExtractionError extends Error {}
 
-export async function extractDocument(input: ExtractInput): Promise<ExtractedDocument> {
+/** The firm's own names, so the model can write a supplier / article EXACTLY as we have it. */
+export type InboxCatalog = { suppliers: string[]; articles: string[] };
+const CATALOG_MAX = 400;
+
+/**
+ * The deterministic matcher (lib/warehouse/match.ts) cannot know that „кисели млека" is „Кисело мляко
+ * 2%, 400 г" (plural, ятов преглас). The model can: it rewrites the name to ours when it is clearly the
+ * same thing, and the matcher then links it. Still only a proposal — the human checks the pick.
+ */
+export function catalogSegment(catalog: InboxCatalog | undefined): string {
+  if (!catalog) return '';
+  const sup = catalog.suppliers.slice(0, CATALOG_MAX);
+  const art = catalog.articles.slice(0, CATALOG_MAX);
+  if (!sup.length && !art.length) return '';
+  return `
+
+Нашите доставчици и артикули (имената точно както са при нас):
+Доставчици: ${sup.length ? sup.map((n) => `„${n}"`).join('; ') : '—'}
+Артикули: ${art.length ? art.map((n) => `„${n}"`).join('; ') : '—'}
+Доставчик: ако доставчикът от документа ОЧЕВИДНО е някой от нашите (без „ООД", съкращение, правописна разлика) — напиши supplier.name ТОЧНО както е в нашия списък; иначе както е в документа.
+Артикули: за всеки ред попълни ourArticle с ТОЧНОТО име от нашия списък, ако редът очевидно е същият продукт (множествено число, умалително, съкращение, без грамаж — напр. „кисели млека" → „Кисело мляко 2%, 400 г", ако е единственото кисело мляко). Ако има няколко възможни или не си сигурен — ourArticle = null. name остава както е в документа. Никога не сменяй количества и цени заради списъка.`;
+}
+
+export async function extractDocument(input: ExtractInput, catalog?: InboxCatalog): Promise<ExtractedDocument> {
   const content = 'text' in input
     ? [{ type: 'text' as const, text: userTextMessage(input.text) }]
     : [
@@ -46,7 +69,7 @@ export async function extractDocument(input: ExtractInput): Promise<ExtractedDoc
     ];
   const result = await generateText({
     model: openai.chat('gpt-5.4-mini'),
-    system: INSTRUCTIONS,
+    system: INSTRUCTIONS + catalogSegment(catalog),
     messages: [{ role: 'user', content }],
     output: Output.object({ schema: ExtractedDocumentSchema }),
     // A long invoice is ~60 lines; this caps cost per document.

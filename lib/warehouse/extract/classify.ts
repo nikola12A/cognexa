@@ -1,7 +1,8 @@
 import 'server-only';
 import { openai } from '@ai-sdk/openai';
 import { generateText, Output } from 'ai';
-import { ExtractionError, INSTRUCTIONS, userTextMessage, type ExtractInput } from './index';
+import { catalogSegment, ExtractionError, INSTRUCTIONS, userTextMessage, type ExtractInput, type InboxCatalog } from './index';
+export type { InboxCatalog } from './index';
 import { InboxClassificationSchema, normaliseClassification, type InboxClassification } from './inbox-schema';
 
 /**
@@ -13,6 +14,7 @@ import { InboxClassificationSchema, normaliseClassification, type InboxClassific
 const CLASSIFY_INSTRUCTIONS = `Ти си входящата кутия на малък бизнес в България (ресторант, кетъринг, склад за храни).
 Получаваш снимка, PDF или свободен текст и трябва да кажеш какво е това. Видове (kind):
 - invoice — фактура или стокова разписка ОТ доставчик (стоки, които влизат в склада). Пример: „от Балкан Фреш 60 кисели млека по 0,95“.
+  Свободен текст, който казва ОТ КОГО е дошла стока, КАКВО и КОЛКО (и/или по каква цена), е invoice, ДОРИ без номер, дата, ЕИК или други реквизити — те се допълват от човека на екрана за потвърждение. Не го маркирай unclear заради липсващи реквизити.
 - sales — отчет за продажби, касова лента, Z-отчет, списък с продадени ястия.
 - event_order — поръчка за събитие или кетъринг, напр. „кетъринг за 40 души в събота“, меню за сватба.
 - recipe — рецепта или технологична карта (съставки и количества за ястие).
@@ -31,28 +33,6 @@ ${INSTRUCTIONS}`;
 
 /** The model sees at most this much typed text (a long .txt / .csv is cut, with a warning). */
 export const CLASSIFY_TEXT_MAX = 60_000;
-
-/** The firm's own names, so the model can write a supplier / article EXACTLY as we have it. */
-export type InboxCatalog = { suppliers: string[]; articles: string[] };
-const CATALOG_MAX = 400;
-
-/**
- * The deterministic matcher (lib/warehouse/match.ts) cannot know that „кисели млека" is „Кисело мляко
- * 2%, 400 г" (plural, ятов преглас). The model can: it rewrites the name to ours when it is clearly the
- * same thing, and the matcher then links it. Still only a proposal — the human checks the pick.
- */
-export function catalogSegment(catalog: InboxCatalog | undefined): string {
-  if (!catalog) return '';
-  const sup = catalog.suppliers.slice(0, CATALOG_MAX);
-  const art = catalog.articles.slice(0, CATALOG_MAX);
-  if (!sup.length && !art.length) return '';
-  return `
-
-Нашите доставчици и артикули (имената точно както са при нас):
-Доставчици: ${sup.length ? sup.map((n) => `„${n}"`).join('; ') : '—'}
-Артикули: ${art.length ? art.map((n) => `„${n}"`).join('; ') : '—'}
-Ако доставчикът или артикулът от документа ОЧЕВИДНО е някой от тези (друго число, съкращение, без „ООД", правописна разлика) — напиши името ТОЧНО както е в нашия списък. Ако има няколко възможни или не си сигурен — остави името както е в документа. Никога не сменяй количества и цени заради списъка.`;
-}
 
 export async function classifyInboxInput(input: ExtractInput, catalog?: InboxCatalog): Promise<InboxClassification> {
   const extra: string[] = [];

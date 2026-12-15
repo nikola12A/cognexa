@@ -11,6 +11,7 @@ import { z } from 'zod';
  */
 export const ExtractedLineSchema = z.object({
   name: z.string().describe('Article name exactly as printed'),
+  ourArticle: z.string().nullable().describe('The EXACT name from our article list if this is clearly the same product; otherwise null'),
   quantity: z.number().nullable(),
   unit: z.string().nullable().describe('Unit as printed: бр., кг, л, кашон …'),
   unitPriceNet: z.number().nullable().describe('Unit price WITHOUT VAT'),
@@ -87,6 +88,7 @@ export function normaliseExtraction(doc: ExtractedDocument): ExtractedDocument {
     if (lineTotalNet === null && unitPriceNet !== null) lineTotalNet = round2(unitPriceNet * qty);
     lines.push({
       name,
+      ourArticle: l.ourArticle?.trim() || null,
       quantity: qty,
       unit: l.unit?.trim() || null,
       unitPriceNet,
