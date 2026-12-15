@@ -41,7 +41,7 @@ export default async function AppHeader({ className }: { className?: string }) {
           <WarehouseMenu role={role} />
           {/* Purchase requests waiting for a decision — the admin's inbox. */}
           {role === 'admin' ? <RequestsButton /> : null}
-          {/* Module 2 — recipes and waste norms, its own buttons rather than „Склад" entries. */}
+          {/* Module 2 — recipes and waste norms, its own dropdown rather than „Склад" entries. */}
           {role === 'admin' ? <RecipeButtons /> : null}
         </div>
         {/* Guests see only what they can open; the middleware enforces the same
