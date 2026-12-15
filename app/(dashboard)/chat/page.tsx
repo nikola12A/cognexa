@@ -1,5 +1,6 @@
 import { listClients, listDocuments } from '@/lib/rag';
 import ChatPanel from '@/components/chat/ChatPanel';
+import ChatSections from '@/components/chat/ChatSections';
 import { currentRole } from '@/lib/auth/session';
 
 // Both lists must reflect a document uploaded or a client created seconds ago.
@@ -34,7 +35,7 @@ export const metadata = { title: 'Чат · Cognexa' };
  */
 export default async function ChatPage() {
   const [documents, clients, role] = await Promise.all([listDocuments(), listClients(), currentRole()]);
-  return (
+  const panel = (
     <ChatPanel
       canUpload={role === 'admin'}
       documents={documents.map((d) => ({ id: d.id, title: d.title, status: d.status }))}
@@ -48,5 +49,16 @@ export default async function ChatPage() {
         archivedAt: c.archivedAt,
       }))}
     />
+  );
+  if (role !== 'admin') return panel;
+  // Admins get the „Входяща кутия" section switch above the chat. The panel keeps its
+  // full-height column: it fills an absolutely positioned box below the switch.
+  return (
+    <div className="flex h-full flex-col">
+      <ChatSections />
+      <div className="relative min-h-0 flex-1">
+        <div className="absolute inset-0">{panel}</div>
+      </div>
+    </div>
   );
 }

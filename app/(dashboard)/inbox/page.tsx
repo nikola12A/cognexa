@@ -4,6 +4,7 @@ import { useState } from 'react';
 import InboxComposer from '@/components/inbox/InboxComposer';
 import InboxList from '@/components/inbox/InboxList';
 import { PageHeader } from '@/components/warehouse/ui';
+import ChatSections from '@/components/chat/ChatSections';
 
 /**
  * „Входяща кутия“ — one entry door for photos, PDFs, files and free text. Admin only: the middleware
@@ -15,6 +16,7 @@ export default function InboxPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   return (
     <div className="h-full overflow-y-auto">
+      <ChatSections />
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <PageHeader
           eyebrow="Една врата за всичко: снимка, PDF, файл или текст"

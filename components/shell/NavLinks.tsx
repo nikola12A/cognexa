@@ -54,7 +54,8 @@ export default function NavLinks({ items, account }: { items: readonly NavItem[]
   return (
     <nav className="flex items-center gap-1">
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        // „Входяща кутия" is a section of „Чат", so /inbox lights „Чат" too.
+        const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === '/chat' && pathname.startsWith('/inbox'));
         return (
           <Link
             key={item.href}

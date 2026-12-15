@@ -4,7 +4,6 @@ import NavLinks from './NavLinks';
 import WarehouseMenu from './WarehouseMenu';
 import RequestsButton from './RequestsButton';
 import RecipeButtons from './RecipeButtons';
-import InboxButton from './InboxButton';
 // Direct from the copy module, not the `@/lib/rag` barrel: the barrel re-exports
 // `server-only` code and this header is imported by the layout every client page
 // renders under. Every nav label is a `MESSAGES` key, never an inline string.
@@ -44,8 +43,6 @@ export default async function AppHeader({ className }: { className?: string }) {
           {role === 'admin' ? <RequestsButton /> : null}
           {/* Module 2 — recipes and waste norms, its own dropdown rather than „Склад" entries. */}
           {role === 'admin' ? <RecipeButtons /> : null}
-          {/* Automation stage 1 — „Входяща кутия“: one door for photos, PDFs, files and text. All sizes. */}
-          {role === 'admin' ? <InboxButton /> : null}
         </div>
         {/* Guests see only what they can open; the middleware enforces the same
             rule, so hiding links here is presentation, not protection. */}
