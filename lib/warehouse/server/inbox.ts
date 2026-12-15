@@ -239,3 +239,19 @@ export async function inboxFileSignedUrl(id: string): Promise<string> {
   if (signed.error || !signed.data) fail('sign inbox file', signed.error ?? {});
   return signed.data.signedUrl;
 }
+
+/** The firm's supplier and active-article names, for the AI to align what it reads with ours. */
+export async function inboxCatalog(): Promise<{ suppliers: string[]; articles: string[] }> {
+  const t = await getTenantId();
+  const c = db();
+  const [cp, ar] = await Promise.all([
+    c.from('wh_counterparties').select('name').eq('tenant_id', t).order('name'),
+    c.from('wh_articles').select('name, active').eq('tenant_id', t).order('name'),
+  ]);
+  if (cp.error) fail('inbox catalog counterparties', cp.error);
+  if (ar.error) fail('inbox catalog articles', ar.error);
+  return {
+    suppliers: (cp.data ?? []).map((r) => r.name),
+    articles: (ar.data ?? []).filter((r) => r.active).map((r) => r.name),
+  };
+}

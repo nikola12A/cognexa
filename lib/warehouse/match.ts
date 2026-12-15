@@ -7,7 +7,9 @@ import type { Article, Counterparty } from './types';
  * the screen asks.
  */
 
-const LEGAL_FORMS = /\b(е?оод|ад|еад|ет|сд|кд|кда|ltd|llc|gmbh|sa|srl)\b/g;
+// Unicode-aware word edges: a plain \b is ASCII-only in JS, so „ООД" (Cyrillic) was never stripped
+// and „Балкан Фреш" did not match „Балкан Фреш ООД".
+const LEGAL_FORMS = /(?<![\p{L}\p{N}])(е?оод|ад|еад|ет|сд|кд|кда|ltd|llc|gmbh|sa|srl)(?![\p{L}\p{N}])/gu;
 
 /** Lower-case words of letters/digits, without quotes, punctuation or legal forms. */
 export function normaliseName(s: string): string {

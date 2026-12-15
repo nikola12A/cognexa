@@ -32,7 +32,29 @@ ${INSTRUCTIONS}`;
 /** The model sees at most this much typed text (a long .txt / .csv is cut, with a warning). */
 export const CLASSIFY_TEXT_MAX = 60_000;
 
-export async function classifyInboxInput(input: ExtractInput): Promise<InboxClassification> {
+/** The firm's own names, so the model can write a supplier / article EXACTLY as we have it. */
+export type InboxCatalog = { suppliers: string[]; articles: string[] };
+const CATALOG_MAX = 400;
+
+/**
+ * The deterministic matcher (lib/warehouse/match.ts) cannot know that „кисели млека" is „Кисело мляко
+ * 2%, 400 г" (plural, ятов преглас). The model can: it rewrites the name to ours when it is clearly the
+ * same thing, and the matcher then links it. Still only a proposal — the human checks the pick.
+ */
+export function catalogSegment(catalog: InboxCatalog | undefined): string {
+  if (!catalog) return '';
+  const sup = catalog.suppliers.slice(0, CATALOG_MAX);
+  const art = catalog.articles.slice(0, CATALOG_MAX);
+  if (!sup.length && !art.length) return '';
+  return `
+
+Нашите доставчици и артикули (имената точно както са при нас):
+Доставчици: ${sup.length ? sup.map((n) => `„${n}"`).join('; ') : '—'}
+Артикули: ${art.length ? art.map((n) => `„${n}"`).join('; ') : '—'}
+Ако доставчикът или артикулът от документа ОЧЕВИДНО е някой от тези (друго число, съкращение, без „ООД", правописна разлика) — напиши името ТОЧНО както е в нашия списък. Ако има няколко възможни или не си сигурен — остави името както е в документа. Никога не сменяй количества и цени заради списъка.`;
+}
+
+export async function classifyInboxInput(input: ExtractInput, catalog?: InboxCatalog): Promise<InboxClassification> {
   const extra: string[] = [];
   let content;
   if ('text' in input) {
@@ -50,7 +72,7 @@ export async function classifyInboxInput(input: ExtractInput): Promise<InboxClas
   }
   const result = await generateText({
     model: openai.chat('gpt-5.4-mini'),
-    system: CLASSIFY_INSTRUCTIONS,
+    system: CLASSIFY_INSTRUCTIONS + catalogSegment(catalog),
     messages: [{ role: 'user', content }],
     output: Output.object({ schema: InboxClassificationSchema }),
     maxOutputTokens: 6000,

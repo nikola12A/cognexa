@@ -8,7 +8,7 @@ import {
   classifyInputKind, INBOX_KINDS, INBOX_STATUSES, TEXT_MAX, TEXTFILE_MAX,
 } from '@/lib/warehouse/inbox';
 import {
-  createInboxItem, downloadInboxFile, isOwnInboxPath, listInboxItems, type InboxInput, type InboxSource,
+  createInboxItem, downloadInboxFile, inboxCatalog, isOwnInboxPath, listInboxItems, type InboxInput, type InboxSource,
 } from '@/lib/warehouse/server/inbox';
 import { errorResponse, parseJson } from '@/lib/warehouse/server/http';
 
@@ -103,7 +103,9 @@ export async function POST(req: NextRequest) {
 
     let classification: InboxClassification | null = null;
     try {
-      classification = await classifyInboxInput(source);
+      // Best effort: without the catalog the AI still reads the document, it just cannot align names.
+      const catalog = await inboxCatalog().catch(() => undefined);
+      classification = await classifyInboxInput(source, catalog);
     } catch (err) {
       console.error('[INBOX] classify', err);
     }

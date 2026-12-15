@@ -58,6 +58,8 @@ test('supplier is matched by ЕИК, by the digits of a VAT number, or by name w
   assert.equal(matchSupplier({ name: null, eik: null, vatNumber: 'BG204000003' }, DEMO_COUNTERPARTIES)?.id, 'cp-2');
   assert.equal(matchSupplier({ name: '„Тракия Агро Трейд" ЕООД', eik: null, vatNumber: null }, DEMO_COUNTERPARTIES)?.id, 'cp-2');
   assert.equal(matchSupplier({ name: 'Непозната Фирма ООД', eik: '999999999', vatNumber: null }, DEMO_COUNTERPARTIES), null);
+  // Cyrillic legal form is stripped (a plain \b is ASCII-only): „Балкан Фреш" = „Балкан Фреш ООД".
+  assert.equal(matchSupplier({ name: 'Балкан Фреш', eik: null, vatNumber: null }, DEMO_COUNTERPARTIES)?.name, 'Балкан Фреш ООД');
 });
 
 test('articles are matched by barcode first, then by name similarity', () => {
