@@ -386,6 +386,7 @@ None yet.
 |---|-------------|------|--------|--------|-----------|
 | 260821-vcf | Preserve the query string in the login redirect and refuse an off-origin `next` | 2026-08-23 | 3d559dd | Verified by human in browser | [260821-vcf-preserve-the-query-string-in-the-login-r](./quick/260821-vcf-preserve-the-query-string-in-the-login-r/) |
 | 260822-rk7 | Replace the generation vendor with OpenAI `gpt-5.4-mini` for chat answers | 2026-08-22 | 36477cd | Verified after gap closure | [260822-rk7-replace-anthropic-with-openai-gpt-5-4-mi](./quick/260822-rk7-replace-anthropic-with-openai-gpt-5-4-mi/) |
+| 261215-wug | Входяща кутия (automation stage 1): one door for photo/PDF/text, AI classify + invoice handoff to the existing confirm screen, DB-locked single confirmation, recipe price-impact panel and badges; migration 0019 applied | 2026-12-15 | 185309e | Automated checks pass; browser test pending | [261215-wug-inbox](./quick/261215-wug-inbox/) |
 
 *On `260821-vcf`'s evidence: the human made TWO browser observations — the pre-filled field after an auth bounce, and `next=https://evil.com` landing back on `/chat`. The `//evil.com` and `/\evil.com` variants were NOT separately observed; they are covered by unit tests on `safeNextPath`, which is where the validation lives and is the same code path the observed case exercised. Step 9 (a no-parameter login) was likewise not separately reported — the `/chat` landing was seen through the refused-`next` path, which returns the same constant.*
 
