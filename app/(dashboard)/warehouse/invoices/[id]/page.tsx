@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import PriceImpactPanel from '@/components/warehouse/PriceImpactPanel';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
 import { Badge, Field, FieldGrid, PageHeader, Section } from '@/components/warehouse/ui';
 import { formatMoney, invoiceTotals } from '@/lib/warehouse/types';
@@ -11,6 +13,10 @@ export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { invoices, counterparties, warehouses, articleById } = useWarehouseStore();
   const inv = invoices.find((x) => x.id === id);
+  const [inbox, setInbox] = useState<{ id: string; createdAt: string } | null>(null);
+  // ?from=inbox — just confirmed from the „Входяща кутия“. Read once on the client (no Suspense needed).
+  const [fromInbox, setFromInbox] = useState(false);
+  useEffect(() => { setFromInbox(new URLSearchParams(window.location.search).get('from') === 'inbox'); }, []);
   if (!inv) {
     return (
       <div className="surface p-8 text-center text-sm text-neutral-500">
@@ -35,6 +41,14 @@ export default function InvoiceDetailPage() {
           </div>
         }
       />
+
+      {inbox ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+          <Badge tone="violet">Дошла от Входяща кутия</Badge>
+          <span>{new Date(inbox.createdAt).toLocaleString('bg-BG')}</span>
+          <Link href="/inbox" className="font-semibold text-accent hover:underline">Към Входяща кутия →</Link>
+        </p>
+      ) : null}
 
       {inv.previewUrl ? (
         <Section title="Оригинал">
@@ -100,6 +114,13 @@ export default function InvoiceDetailPage() {
           <div className="flex justify-between font-display text-base font-bold text-neutral-900"><dt>Общо</dt><dd>{formatMoney(t.gross)}</dd></div>
         </dl>
       </Section>
+
+      {fromInbox ? (
+        <p role="status" className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-semibold text-green-700 ring-1 ring-green-200">
+          Фактурата е записана. Ето как се промениха цените:
+        </p>
+      ) : null}
+      <PriceImpactPanel receiptId={inv.id} onInbox={setInbox} />
     </div>
   );
 }

@@ -26,6 +26,16 @@ export default function InvoicesPage() {
         action={readOnly ? null : <PrimaryLink href="/warehouse/invoices/new">Добави фактура</PrimaryLink>}
       />
 
+      {readOnly ? null : (
+        <Link
+          href="/inbox"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-neutral-800 ring-1 ring-indigo-200 hover:ring-indigo-300"
+        >
+          <span>Снимка, PDF или текст — пуснете го във Входящата кутия и AI ще разпознае фактурата.</span>
+          <span className="font-semibold text-accent">Входяща кутия →</span>
+        </Link>
+      )}
+
       <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.07]">
         {[
           ['Фактури', String(invoices.length), 'text-[#a78bfa]'],

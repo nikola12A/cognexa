@@ -28,7 +28,8 @@ type Store = State & {
   addArticle: (a: Omit<Article, 'id'>) => Promise<string>;
   addIssues: (rows: Omit<StockIssue, 'id'>[]) => Promise<void>;
   /** Saves a receiving document (and its original file). `fileWarning` if only the file failed. */
-  addInvoice: (i: Omit<Invoice, 'id' | 'previewUrl'>, file?: File | null) => Promise<{ id: string; fileWarning?: string }>;
+  /** `opts.inboxItemId`: the invoice comes from the „Входяща кутия“ — the server copies its original and refuses a second confirmation. */
+  addInvoice: (i: Omit<Invoice, 'id' | 'previewUrl'>, file?: File | null, opts?: { inboxItemId?: string }) => Promise<{ id: string; fileWarning?: string }>;
   /** A purchase request — the one write guests may make. */
   addRequest: (r: { articleId: string; warehouseId: string; quantity: number; note: string }) => Promise<string>;
   /** Admin: order (with supplier), reject (with reason) or mark received. */
@@ -132,11 +133,12 @@ export function WarehouseStoreProvider({ children, readOnly = false }: { childre
         await write(`/api/warehouse/requests/${id}`, { method: 'DELETE' });
         window.dispatchEvent(new Event('cognexa:requests-changed'));
       },
-      addInvoice: async (i, file) => {
+      addInvoice: async (i, file, opts) => {
         const form = new FormData();
         const { fileName: _ignored, ...data } = i;
         form.append('data', JSON.stringify({ ...data, docType: i.docType ?? 'Фактура' }));
-        if (file) form.append('file', file);
+        if (opts?.inboxItemId) form.append('inboxItemId', opts.inboxItemId);
+        else if (file) form.append('file', file);
         return write<{ id: string; fileWarning?: string }>('/api/warehouse/receipts', { method: 'POST', body: form });
       },
     };

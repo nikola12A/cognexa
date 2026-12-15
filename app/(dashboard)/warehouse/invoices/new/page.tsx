@@ -30,6 +30,14 @@ type LineDraft = {
   ai?: { name: string; unit: string; barcode: string; matchedBy?: 'barcode' | 'name' };
 };
 
+/** The inbox item this invoice is being confirmed from (?inbox=<id>). */
+type InboxRef = { id: string; hasFile: boolean; fileUrl?: string; isImage: boolean; fileName: string };
+type InboxItemDto = {
+  id: string; status: string; source: 'text' | 'file'; hasFile: boolean; fileUrl?: string; fileName: string;
+  mimeType: string | null; receiptId: string | null; extracted: ExtractedDocument | null; warnings: string[];
+};
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 type ReadState = { status: 'idle' } | { status: 'reading' } | { status: 'done'; warnings: string[]; gross: number | null } | { status: 'error'; message: string };
 const EMPTY_LINE: LineDraft = { articleId: '', quantity: '1', unitPrice: '', batch: '', expiryDate: '' };
 
@@ -58,6 +66,8 @@ export default function NewInvoicePage() {
   const [read, setRead] = useState<ReadState>({ status: 'idle' });
   /** A supplier the AI read that is not in our list yet. */
   const [newSupplier, setNewSupplier] = useState<ExtractedDocument['supplier'] | null>(null);
+  const [inbox, setInbox] = useState<InboxRef | null>(null);
+  const [inboxNotice, setInboxNotice] = useState<{ text: string; receiptId?: string | null } | null>(null);
 
   // The due date follows the supplier's payment term until the user edits it.
   const [dueTouched, setDueTouched] = useState(false);
@@ -134,6 +144,43 @@ export default function NewInvoicePage() {
     }
     setRead({ status: 'done', warnings: doc.warnings, gross: doc.totals.gross });
   }
+
+  // From the „Входяща кутия“ (?inbox=<id>): load the item and fill the form with the EXISTING apply().
+  // Read from window.location rather than useSearchParams, so the page needs no Suspense boundary.
+  const inboxLoaded = useRef(false);
+  useEffect(() => {
+    if (inboxLoaded.current) return;
+    inboxLoaded.current = true;
+    const id = new URLSearchParams(window.location.search).get('inbox');
+    if (!id) return;
+    if (!UUID_RE.test(id)) { setInboxNotice({ text: 'Невалидна връзка към Входящата кутия.' }); return; }
+    void (async () => {
+      try {
+        const res = await fetch(`/api/warehouse/inbox/${id}`, { cache: 'no-store' });
+        const data = (await res.json().catch(() => null)) as { item?: InboxItemDto; error?: string } | null;
+        if (!res.ok || !data?.item) { setInboxNotice({ text: data?.error ?? 'Записът от Входящата кутия не е намерен.' }); return; }
+        const item = data.item;
+        if (item.status !== 'awaiting_confirmation') {
+          setInboxNotice({
+            text: item.status === 'confirmed'
+              ? 'Този запис от Входящата кутия вече е потвърден като фактура.'
+              : 'Този запис от Входящата кутия не чака потвърждение (отхвърлен или с друг вид).',
+            receiptId: item.receiptId,
+          });
+          return;
+        }
+        const isImage = (item.mimeType ?? '').startsWith('image/');
+        setInbox({ id: item.id, hasFile: item.hasFile, fileUrl: item.fileUrl, isImage, fileName: item.fileName });
+        setMode(item.source === 'text' && !item.fileName ? 'Ръчно въвеждане' : isImage ? 'Снимка' : 'Качен файл');
+        if (item.extracted) apply(item.extracted);
+        else setRead({ status: 'done', warnings: item.warnings.length ? item.warnings : ['Няма разпознати данни — попълнете ръчно.'], gross: null });
+      } catch {
+        setInboxNotice({ text: 'Няма връзка със сървъра. Опитайте пак.' });
+      }
+    })();
+    // apply() reads the store's lists, which are loaded before this page renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Disables the inline „create" buttons while one is being written. */
   const [creating, setCreating] = useState(false);
@@ -223,7 +270,7 @@ export default function NewInvoicePage() {
     const errs: string[] = [];
     if (!number.trim()) errs.push('Въведете номер на фактурата.');
     if (!supplierId) errs.push('Изберете доставчик.');
-    if (mode !== 'Ръчно въвеждане' && !file) errs.push('Прикачете снимка или файл на фактурата.');
+    if (mode !== 'Ръчно въвеждане' && !file && !inbox) errs.push('Прикачете снимка или файл на фактурата.');
     parsedLines.forEach((l, n) => {
       if (!l.articleId) errs.push(`Ред ${n + 1}: изберете артикул.`);
       if (l.expiryDate && l.expiryDate < date) errs.push(`Ред ${n + 1}: срокът на годност е преди датата на доставката.`);
@@ -233,6 +280,26 @@ export default function NewInvoicePage() {
     setErrors(errs);
     if (errs.length) return;
     setSaving(true);
+    if (inbox) {
+      try {
+        // From the inbox: no file in the form — the server copies the inbox original and the
+        // database refuses a second confirmation of the same item (the 409 message is shown).
+        const { id, fileWarning } = await addInvoice(
+          {
+            number: number.trim(), date, dueDate, supplierId, warehouseId, vatRate: Number(vatRate) || 0,
+            lines: parsedLines, source: mode ?? 'Ръчно въвеждане', status: 'Чернова', notes: notes.trim(), docType: 'Фактура',
+          },
+          null,
+          { inboxItemId: inbox.id },
+        );
+        if (fileWarning) window.alert(fileWarning);
+        router.push(`/warehouse/invoices/${id}?from=inbox`);
+      } catch (err) {
+        setErrors([(err as Error).message]);
+        setSaving(false);
+      }
+      return;
+    }
     try {
       // The original is archived: photos as the shrunk JPEG (sharp enough to read,
       // under the 4.5 MB request limit), PDFs as they are if they fit.
@@ -260,13 +327,31 @@ export default function NewInvoicePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader back={{ href: '/warehouse/invoices', label: 'Фактури' }} eyebrow="Нова фактура" title="Добави фактура" description="Изберете как да въведете фактурата." />
+      <PageHeader
+        back={inbox || inboxNotice ? { href: '/inbox', label: 'Входяща кутия' } : { href: '/warehouse/invoices', label: 'Фактури' }}
+        eyebrow="Нова фактура"
+        title={inbox ? 'Потвърди фактура' : 'Добави фактура'}
+        description={inbox ? 'Данните са разпознати от Входящата кутия.' : 'Изберете как да въведете фактурата.'}
+      />
+
+      {inbox ? (
+        <p role="status" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 ring-1 ring-amber-800/30">
+          От Входяща кутия — проверете всяко поле преди „Запази“. Нищо не влиза в склада, докато не натиснете бутона.
+        </p>
+      ) : null}
+      {inboxNotice ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
+          <span>{inboxNotice.text}</span>
+          {inboxNotice.receiptId ? <Link href={`/warehouse/invoices/${inboxNotice.receiptId}`} className="font-semibold underline">Виж фактурата</Link> : null}
+          <Link href="/inbox" className="font-semibold underline">Към Входяща кутия</Link>
+        </div>
+      ) : null}
 
       {/* Hidden pickers. `capture` opens the rear camera on phones; on a desktop it falls back to a file dialog. */}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 sm:grid-cols-3 ${inbox || inboxNotice ? 'hidden' : ''}`}>
         {MODES.map((m, i) => {
           const on = mode === m.source;
           return (
@@ -296,7 +381,29 @@ export default function NewInvoicePage() {
 
       {mode ? (
         <form onSubmit={submit} className="space-y-5" noValidate>
-          {mode !== 'Ръчно въвеждане' ? (
+          {inbox && mode !== 'Ръчно въвеждане' ? (
+            <Section title="Прикачен документ (от Входящата кутия)">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                {inbox.hasFile && inbox.isImage && inbox.fileUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed URL behind an admin-only redirect
+                  <img src={inbox.fileUrl} alt="Преглед на фактурата" className="max-h-80 rounded-xl object-contain ring-1 ring-white/10" />
+                ) : (
+                  <span className="grid h-24 w-20 place-items-center rounded-xl bg-white/5 font-mono text-xs text-neutral-500 ring-1 ring-white/10">
+                    {inbox.hasFile ? 'PDF' : 'ТЕКСТ'}
+                  </span>
+                )}
+                <div className="space-y-2 text-sm">
+                  <p className="font-medium break-all text-neutral-900">{inbox.fileName || 'Текст от Входящата кутия'}</p>
+                  {inbox.hasFile && inbox.fileUrl ? (
+                    <a href={inbox.fileUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">Отвори оригинала</a>
+                  ) : null}
+                  <ReadStatus read={read} onRetry={() => undefined} hideRetry />
+                </div>
+              </div>
+            </Section>
+          ) : inbox ? (
+            <ReadStatus read={read} onRetry={() => undefined} hideRetry />
+          ) : mode !== 'Ръчно въвеждане' ? (
             <Section title="Прикачен документ">
               {file ? (
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -445,7 +552,7 @@ export default function NewInvoicePage() {
   );
 }
 
-function ReadStatus({ read, onRetry }: { read: ReadState; onRetry: () => void }) {
+function ReadStatus({ read, onRetry, hideRetry }: { read: ReadState; onRetry: () => void; hideRetry?: boolean }) {
   if (read.status === 'reading')
     return (
       <p className="flex items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs text-neutral-800 ring-1 ring-indigo-100" aria-live="polite">
@@ -468,7 +575,7 @@ function ReadStatus({ read, onRetry }: { read: ReadState; onRetry: () => void })
             {read.warnings.map((w) => <li key={w}>• {w}</li>)}
           </ul>
         ) : null}
-        <button type="button" onClick={onRetry} className="text-neutral-600 underline">Прочети отново</button>
+        {hideRetry ? null : <button type="button" onClick={onRetry} className="text-neutral-600 underline">Прочети отново</button>}
       </div>
     );
   return null;

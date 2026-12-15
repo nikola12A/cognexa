@@ -9,6 +9,9 @@ import {
   emptyHeader, headerToRecipe, RecipeHeaderFields, STATUS_TONE, type HeaderDraft,
 } from '@/components/warehouse/recipes/RecipeHeaderFields';
 import { childRecipeIds, formatQty6, RECIPE_STATUSES, type RecipeGraph } from '@/lib/warehouse/recipes';
+import { formatMoney as fmt2, formatPct, type RecipeImpact } from '@/lib/warehouse/recipes/price-impact';
+
+type PriceChanges = { byRecipe: Record<string, RecipeImpact>; changes: { articleId: string }[]; days: number };
 
 /** The recipe book: every composite structure of the firm. Admin only (the middleware closes it to staff). */
 export default function RecipesPage() {
@@ -35,6 +38,20 @@ export default function RecipesPage() {
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  // Cost moves from receipts entered in the last 14 days. A failure here only means no badges.
+  const [priceChanges, setPriceChanges] = useState<PriceChanges | null>(null);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/warehouse/recipes/price-changes', { cache: 'no-store' });
+        if (res.ok) setPriceChanges(await res.json());
+      } catch {
+        /* silently no badges */
+      }
+    })();
+  }, []);
+  const affected = priceChanges ? Object.keys(priceChanges.byRecipe).length : 0;
 
   /** How many structures use each one. */
   const usedBy = useMemo(() => {
@@ -110,6 +127,13 @@ export default function RecipesPage() {
         </select>
       </div>
 
+      {priceChanges && priceChanges.changes.length && affected ? (
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-800/30">
+          През последните {priceChanges.days} дни се смени цената на {priceChanges.changes.length}{' '}
+          {priceChanges.changes.length === 1 ? 'артикул' : 'артикула'} — засегнати {affected} {affected === 1 ? 'рецепта' : 'рецепти'}.
+        </p>
+      ) : null}
+
       {loadError ? <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{loadError}</p> : null}
 
       {!graph && !loadError ? <p className="text-sm text-neutral-500">Зареждане…</p> : null}
@@ -128,7 +152,10 @@ export default function RecipesPage() {
                       <p className="mt-0.5 font-semibold break-words text-neutral-900">{r.name}</p>
                       {r.category ? <p className="mt-1 text-xs text-neutral-500">{r.category}</p> : null}
                     </div>
-                    <Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <PriceBadge impact={priceChanges?.byRecipe[r.id]} />
+                      <Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge>
+                    </span>
                   </div>
                   <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-500">
                     <span>Добив: {formatQty6(r.outputQty)} {r.unit}</span>
@@ -147,5 +174,23 @@ export default function RecipesPage() {
         </ul>
       ) : null}
     </div>
+  );
+}
+
+/** „Поскъпна +3,5 %“ / „Поевтиня −2,1 %“ — red at ≥ 5 %, amber otherwise; the title shows before → after. */
+function PriceBadge({ impact }: { impact?: RecipeImpact }) {
+  if (!impact) return null;
+  const up = impact.delta > 0;
+  const label = `${up ? 'Поскъпна' : 'Поевтиня'}${impact.pct !== null ? ` ${formatPct(impact.pct)}` : ' (нова цена)'}`;
+  const tone = impact.significant
+    ? 'bg-red-50 text-red-700 ring-red-200'
+    : 'bg-amber-50 text-amber-800 ring-amber-800/30';
+  return (
+    <span
+      title={`Себестойност за 1 ${impact.unit}: ${fmt2(impact.before)} → ${fmt2(impact.after)} €`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${tone}`}
+    >
+      {label}
+    </span>
   );
 }
