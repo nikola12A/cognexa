@@ -600,6 +600,116 @@ export type Database = {
           },
         ]
       }
+      wh_inbox_items: {
+        Row: {
+          ai_confidence: string | null
+          ai_kind: string | null
+          ai_reason: string
+          byte_size: number | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          decided_at: string | null
+          decided_by: string | null
+          decided_by_name: string
+          extracted: Json | null
+          file_name: string
+          file_path: string | null
+          id: string
+          kind: string
+          mime_type: string | null
+          original_text: string | null
+          receipt_id: string | null
+          source: string
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          warnings: Json
+        }
+        Insert: {
+          ai_confidence?: string | null
+          ai_kind?: string | null
+          ai_reason?: string
+          byte_size?: number | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_by_name?: string
+          extracted?: Json | null
+          file_name?: string
+          file_path?: string | null
+          id?: string
+          kind?: string
+          mime_type?: string | null
+          original_text?: string | null
+          receipt_id?: string | null
+          source: string
+          status?: string
+          tenant_id: string
+          title?: string
+          updated_at?: string
+          warnings?: Json
+        }
+        Update: {
+          ai_confidence?: string | null
+          ai_kind?: string | null
+          ai_reason?: string
+          byte_size?: number | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_by_name?: string
+          extracted?: Json | null
+          file_name?: string
+          file_path?: string | null
+          id?: string
+          kind?: string
+          mime_type?: string | null
+          original_text?: string | null
+          receipt_id?: string | null
+          source?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          warnings?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_inbox_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_inbox_items_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_inbox_items_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "wh_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_inbox_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wh_purchase_requests: {
         Row: {
           article_id: string
@@ -1470,6 +1580,17 @@ export type Database = {
       shared_client_id: { Args: { p_tenant_id: string }; Returns: string }
       wh_create_receipt: {
         Args: { p_lines: Json; p_receipt: Json; p_tenant_id: string }
+        Returns: string
+      }
+      wh_create_receipt_from_inbox: {
+        Args: {
+          p_item_id: string
+          p_lines: Json
+          p_receipt: Json
+          p_tenant_id: string
+          p_user_id: string
+          p_user_name: string
+        }
         Returns: string
       }
       wh_recipe_snapshot: {
