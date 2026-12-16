@@ -109,7 +109,7 @@ npm run dev                              # локален сървър (нуже
 
 # ТЕСТОВЕ (задължително преди всеки commit)
 node --import ./tests/ts-resolve.mjs --experimental-strip-types --test tests/*.test.mjs
-#  → към 16.12.2026: 469 минават, 0 грешки. Не намалявай броя; добавяй тестове за новото.
+#  → към 16.12.2026: 480 минават, 0 грешки. Не намалявай броя. Добавяй тестове за новото.
 
 npx tsc --noEmit                         # типове (грешки от папката Cognexa/ се игнорират — тя не е част от проекта)
 npx next build                           # пълна сборка — САМО с временно преместена папка Cognexa/ (виж §3)
@@ -151,9 +151,9 @@ API-тата 401 без вход. Това е нормално.
 ## 6. База данни и миграции (най-рисковата част — внимавай)
 
 - Схемата е **само** във файлове `supabase/migrations/00NN_име.sql`. Към 16.12.2026 са
-  **0001–0020**, а следващата е **0021**. **Никога не променяй схемата през таблото на
+  **0001–0021**, а следващата е **0022**. **Никога не променяй схемата през таблото на
   Supabase.**
-- **Процедура за нова миграция** (както са приложени 0016–0020):
+- **Процедура за нова миграция** (както са приложени 0016–0021):
   1. Напиши SQL-а: само добавящ, с `tenant_id uuid not null` на всяка нова таблица с фирмени
      данни, `alter table … enable row level security` и без grants към `anon`/`authenticated`.
   2. **Проба:** изпълни целия SQL плюс тестови извиквания вътре в `BEGIN … ROLLBACK`.
@@ -203,6 +203,7 @@ API-тата 401 без вход. Това е нормално.
 app/(dashboard)/
   chat/                 Чат (RAG). За admin горе има превключвател „Въпроси към документите | Входяща кутия“
   inbox/                Входяща кутия (етап 1); inbox/[id]/sales — потвърждение на продажба (етап 2)
+                        inbox/[id]/event — преглед на събитие и заявки (етап 3)
   documents, clients, search, team, platform (owner), billing
   warehouse/            locations, products, stock, stock/issue, batches, suppliers, deliveries,
                         invoices (+new, +[id], +[id]/edit), requests, recipes (+[id], +[id]/actual),
@@ -214,7 +215,7 @@ app/api/warehouse/      articles, counterparties, warehouses, receipts, issues, 
 components/shell/       AppHeader (лента), WarehouseMenu („Склад ▾“), RecipeButtons („Рецептурник ▾“),
                         RequestsButton („Заявки“), NavLinks
 components/chat/ChatSections.tsx   превключвателят Чат / Входяща кутия
-components/inbox/       InboxComposer, InboxList, SalesConfirm, SalesResultPanel
+components/inbox/       InboxComposer, InboxList, SalesConfirm, SalesResultPanel, EventConfirm, EventMaterials
 components/warehouse/   PriceImpactPanel, recipes/* и др.
 lib/rag/                извличане, части, ембединги, търсене, цитати, промпт
 lib/warehouse/
@@ -229,7 +230,7 @@ lib/warehouse/
 lib/auth/               кодове за вход, сесия, роли (roles.ts)
 lib/billing/            планове и броене на AI (takeAi)
 middleware.ts           сесия и роли при всяка заявка
-supabase/migrations/    0001–0020
+supabase/migrations/    0001–0021
 tests/                  node:test: чисти функции, граници (boundary), роли
 .planning/quick/        план + отчет за всяка задача (виж §10)
 ```
@@ -261,7 +262,9 @@ tests/                  node:test: чисти функции, граници (bo
     действително“.
 
 **Следващи етапи** (обсъдени със собственика, **всеки** минава през процеса от §2):
-1. **Етап 3: събития и банкети.**
+1. **Етап 3: събития и банкети.** Реализиран в работния клон (261216-evt), чака човешка проверка и одобрение. Миграция 0021 е приложена.
+   - Решения 1А, 2А, 3Б. Резерв 0–100% (начално 0%) върху недостига, фирмен минимум веднъж на артикул, доставчик по-късно.
+   - `lib/warehouse/events.ts`, `server/events.ts`, `/api/warehouse/inbox/[id]/event` и `/preview`. ID на събитието = ID на входящия запис. Без резервация на стока.
    - Вход: „в събота банкет 200 порции таратор“ във Входящата кутия, вид `event_order`.
    - Сметка какво ще трябва (разгъване с фири).
    - Сравнение с наличното и с вече заявеното.
