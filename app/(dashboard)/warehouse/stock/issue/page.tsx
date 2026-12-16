@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useWarehouseStore } from '@/components/warehouse/WarehouseStore';
@@ -211,6 +212,11 @@ function RecentIssues({
               <span className="min-w-0">
                 <span className="text-neutral-900">{label}</span>
                 <span className="ml-2 text-xs text-neutral-500">{new Date(x.date).toLocaleDateString('bg-BG')} · {x.reason} · {w?.code ?? ''} · {batchLabel(x.batch)}{x.note ? ` · ${x.note}` : ''}</span>
+                {x.saleInboxItemId ? (
+                  <Link href={`/inbox/${x.saleInboxItemId}/sales`} className="ml-2 text-xs font-semibold text-accent hover:underline">Изписано по продажба от Входяща кутия →</Link>
+                ) : x.saleId ? (
+                  <span className="ml-2 text-xs text-neutral-500">Изписано по продажба</span>
+                ) : null}
               </span>
               <button type="button" disabled={busy === x.id} onClick={() => cancel(x, label)} className="rounded-full px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-50">{busy === x.id ? 'Отменяне…' : 'Отмени'}</button>
             </li>

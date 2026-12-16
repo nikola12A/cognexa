@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, INPUT } from '@/components/warehouse/ui';
 import {
-  canReject, canSetKind, INBOX_KINDS, KIND_LABELS, NEXT_STAGE_MESSAGES, STATUS_LABELS,
+  canReject, canSetKind, INBOX_KINDS, isConfirmableSales, KIND_LABELS, NEXT_STAGE_MESSAGES, STATUS_LABELS,
   type InboxKind, type InboxStatus,
 } from '@/lib/warehouse/inbox';
 
@@ -22,8 +22,12 @@ export type InboxItemView = {
   title: string;
   aiReason: string;
   extracted: { lines: unknown[]; warnings: string[] } | null;
+  /** Stage 2: what the AI read as sold (kind 'sales' only). */
+  sales?: { date: string | null; lines: { name: string; ourRecipe: string | null; quantity: number | null; unit: string | null }[] } | null;
   warnings: string[];
   receiptId: string | null;
+  /** Stage 2: the sale a confirmed sales item became. */
+  saleId?: string | null;
   createdByName: string;
   decidedByName: string;
   createdAt: string;
@@ -93,8 +97,19 @@ export function KindPicker({ item, onChange }: { item: InboxItemView; onChange: 
 export function ItemActions({ item, onChange }: { item: InboxItemView; onChange: (i: InboxItemView) => void }) {
   const [error, setError] = useState<string | null>(null);
   const next = NEXT_STAGE_MESSAGES[item.kind];
+  const salesOpen = isConfirmableSales(item.kind, item.status);
   return (
     <div className="space-y-2">
+      {salesOpen ? (
+        <Link href={`/inbox/${item.id}/sales`} className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-sm">
+          Прегледай и изпиши
+        </Link>
+      ) : null}
+      {item.kind === 'sales' && item.status === 'confirmed' && item.saleId ? (
+        <Link href={`/inbox/${item.id}/sales`} className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
+          Виж изписването →
+        </Link>
+      ) : null}
       {item.status === 'awaiting_confirmation' && item.kind === 'invoice' ? (
         <Link href={`/warehouse/invoices/new?inbox=${item.id}`} className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-sm">
           Прегледай и потвърди
@@ -105,13 +120,13 @@ export function ItemActions({ item, onChange }: { item: InboxItemView; onChange:
           Виж фактурата →
         </Link>
       ) : null}
-      {item.status === 'awaiting_stage' || item.status === 'new' ? (
+      {(item.status === 'awaiting_stage' || item.status === 'new') && !salesOpen ? (
         <p className="text-sm text-neutral-600">
           {next.text}{' '}
           {next.href ? <Link href={next.href} className="font-semibold text-accent hover:underline">{next.linkLabel ?? 'Отвори'} →</Link> : null}
         </p>
       ) : null}
-      {item.status === 'new' || item.status === 'awaiting_stage' ? <KindPicker item={item} onChange={onChange} /> : null}
+      {item.status === 'new' || item.status === 'awaiting_stage' || salesOpen ? <KindPicker item={item} onChange={onChange} /> : null}
       {canReject(item.status) ? (
         <button
           type="button"

@@ -20,7 +20,8 @@ async function postItem(body: object): Promise<InboxItemView> {
 /**
  * One door: a photo, a PDF, a .txt / .csv or typed text. Files go browser → Supabase Storage via a
  * signed upload URL (never through a route body); text files are read here and sent as text.
- * The AI only proposes — nothing reaches stock without „Запази“ on the confirmation screen.
+ * The AI only proposes — nothing reaches stock without „Запази“ on the confirmation screen, and (stage 2)
+ * nothing leaves it without „Потвърди и изпиши“ on /inbox/<id>/sales.
  */
 export default function InboxComposer({ onCreated }: { onCreated: () => void }) {
   const [text, setText] = useState('');
@@ -119,10 +120,10 @@ export default function InboxComposer({ onCreated }: { onCreated: () => void }) 
           maxLength={TEXT_MAX}
           disabled={busy}
           onChange={(e) => setText(e.target.value)}
-          placeholder="…или напишете, напр. „от Балкан Фреш 60 кисели млека по 0,95“"
+          placeholder="…или напишете, напр. „от Балкан Фреш 60 кисели млека по 0,95“ или „днес продадохме 40 таратора и 25 обяда“"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-neutral-500">AI само предлага — нищо не влиза в склада без „Потвърди“.</p>
+          <p className="text-xs text-neutral-500">AI само предлага — нищо не влиза в склада и не излиза от него без потвърждение.</p>
           <button type="button" disabled={busy || !text.trim()} onClick={() => void sendText()} className="btn-primary px-6 py-2 text-sm disabled:opacity-50">Изпрати</button>
         </div>
       </div>

@@ -9,8 +9,8 @@ import ChatSections from '@/components/chat/ChatSections';
 /**
  * „Входяща кутия“ — one entry door for photos, PDFs, files and free text. Admin only: the middleware
  * closes /inbox and every /api/warehouse/inbox* route to staff (not in any guest allow-list).
- * Stage 1: only invoices go all the way (to the existing confirmation screen); everything else is
- * stored honestly as „Очаква следващ етап“.
+ * Stage 1: invoices go all the way (to the existing confirmation screen). Stage 2: sales go to
+ * /inbox/<id>/sales (review → „Потвърди и изпиши“). Everything else is stored as „Очаква следващ етап“.
  */
 export default function InboxPage() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -21,7 +21,7 @@ export default function InboxPage() {
         <PageHeader
           eyebrow="Една врата за всичко: снимка, PDF, файл или текст"
           title="Входяща кутия"
-          description="Пуснете фактура, отчет, поръчка или рецепта — AI ще каже какво е. Засега докрай стигат само фактурите: те отиват на екрана за потвърждение."
+          description="Пуснете фактура, отчет за продажби, поръчка или рецепта — AI ще каже какво е. Докрай стигат фактурите (екран за потвърждение) и продажбите (преглед и изписване по рецептите)."
         />
         <InboxComposer onCreated={() => setRefreshKey((k) => k + 1)} />
         <InboxList refreshKey={refreshKey} />

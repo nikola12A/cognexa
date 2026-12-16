@@ -13,7 +13,11 @@ import {
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-type Answer = { result: PvaResult; versionLabel: string; recipe: { code: string; name: string; unit: string } };
+type Answer = {
+  result: PvaResult; versionLabel: string; recipe: { code: string; name: string; unit: string };
+  /** Stage 2: sold through the Входяща кутия in the period (null when it could not be read). */
+  soldFromInbox?: { quantity: number; sales: number } | null;
+};
 
 /**
  * „Нормативно срещу действително“ (stage 3): the structure's normative (gross) consumption
@@ -51,8 +55,8 @@ export default function PlannedVsActualPage() {
     })();
   }, [id]);
 
-  async function compare() {
-    const qty = parseDecimal(portions);
+  async function compare(override?: number) {
+    const qty = override ?? parseDecimal(portions);
     if (!Number.isFinite(qty) || qty <= 0) return setError('Количеството трябва да е положително число.');
     setBusy(true);
     setError(null);
@@ -84,6 +88,7 @@ export default function PlannedVsActualPage() {
     recipeCode: answer.data.recipe.code, recipeName: answer.data.recipe.name, from: answer.from, to: answer.to,
     portions: answer.portions, unit: answer.data.recipe.unit, versionLabel: answer.data.versionLabel,
   }) : null;
+  const sold = answer?.data.soldFromInbox ?? null;
   const withReasons = answer ? answer.data.result.rows.filter((r) => Object.keys(r.reasons).length > 0) : [];
 
   return (
@@ -108,6 +113,19 @@ export default function PlannedVsActualPage() {
           <div>
             <label htmlFor="pva-qty" className="mb-1.5 block text-xs font-medium text-neutral-600">Произведено / продадено количество ({recipe.unit})</label>
             <input id="pva-qty" value={portions} onChange={(e) => setPortions(e.target.value)} inputMode="decimal" className={INPUT} />
+            {sold && sold.quantity > 0 ? (
+              <p className="mt-1.5 text-xs text-neutral-600">
+                По продажби от Входяща кутия в периода: {formatQty6(sold.quantity)} {recipe.unit} ({sold.sales} {sold.sales === 1 ? 'продажба' : 'продажби'}){' '}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => { setPortions(String(sold.quantity).replace('.', ',')); void compare(sold.quantity); }}
+                  className="font-semibold text-accent hover:underline disabled:opacity-50"
+                >
+                  — Използвай
+                </button>
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="pva-version" className="mb-1.5 block text-xs font-medium text-neutral-600">Рецепта</label>
@@ -120,7 +138,7 @@ export default function PlannedVsActualPage() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={compare} disabled={busy} className="btn-primary min-h-10 px-6 py-2.5 text-sm disabled:opacity-50">
+          <button type="button" onClick={() => void compare()} disabled={busy} className="btn-primary min-h-10 px-6 py-2.5 text-sm disabled:opacity-50">
             {busy ? 'Сравняване…' : 'Сравни'}
           </button>
           {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
