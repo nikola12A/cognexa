@@ -64,7 +64,7 @@ export type WarehouseState = {
 export async function loadState(): Promise<WarehouseState> {
   const t = await getTenantId();
   const c = db();
-  const [co, wh, cp, ar, rc, ln, is, rq] = await Promise.all([
+  const [co, wh, cp, ar, rc, ln, is, rq, sl] = await Promise.all([
     c.from('wh_companies').select('*').eq('tenant_id', t).order('name'),
     c.from('wh_warehouses').select('*').eq('tenant_id', t).order('code'),
     c.from('wh_counterparties').select('*').eq('tenant_id', t).order('name'),
@@ -73,10 +73,13 @@ export async function loadState(): Promise<WarehouseState> {
     c.from('wh_receipt_lines').select('*').eq('tenant_id', t).order('line_no'),
     c.from('wh_stock_issues').select('*').eq('tenant_id', t).order('issue_date'),
     c.from('wh_purchase_requests').select('*').eq('tenant_id', t).order('created_at', { ascending: false }),
+    // Stage 2: which inbox item a sale came from, for the „Изписано по продажба“ link on its issues.
+    c.from('wh_sales').select('id, inbox_item_id').eq('tenant_id', t),
   ]);
-  for (const [name, r] of [['companies', co], ['warehouses', wh], ['counterparties', cp], ['articles', ar], ['receipts', rc], ['lines', ln], ['issues', is], ['requests', rq]] as const) {
+  for (const [name, r] of [['companies', co], ['warehouses', wh], ['counterparties', cp], ['articles', ar], ['receipts', rc], ['lines', ln], ['issues', is], ['requests', rq], ['sales', sl]] as const) {
     if (r.error) fail(`load ${name}`, r.error);
   }
+  const saleInbox = new Map((sl.data ?? []).map((r) => [r.id, r.inbox_item_id] as const));
 
   const linesByReceipt = new Map<string, Invoice['lines']>();
   for (const l of ln.data ?? []) {
@@ -119,6 +122,7 @@ export async function loadState(): Promise<WarehouseState> {
     issues: (is.data ?? []).map((r) => ({
       id: r.id, date: r.issue_date, warehouseId: r.warehouse_id, articleId: r.article_id, batch: r.batch,
       quantity: num(r.quantity), reason: r.reason as IssueReason, note: r.note,
+      saleId: r.sale_id ?? null, saleInboxItemId: r.sale_id ? saleInbox.get(r.sale_id) ?? null : null,
     })),
     requests: (rq.data ?? []).map((r) => ({
       id: r.id, articleId: r.article_id, warehouseId: r.warehouse_id, quantity: num(r.quantity), note: r.note,

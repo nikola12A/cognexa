@@ -127,3 +127,15 @@ export const WasteNormBody = z.strictObject({
 
 /** The firm's industry profile „Обществено хранене“. */
 export const ProfileBody = z.strictObject({ foodService: z.boolean() });
+
+/**
+ * Stage 2 — a sale to preview / confirm. Only what the human chose: recipe, quantity, the written name,
+ * date and warehouse. The issue rows are recomputed by the server every time (D-D), never sent.
+ */
+export const SaleDraftBody = z.strictObject({
+  date: isoDate,
+  warehouseId: uuid,
+  lines: z.array(z.strictObject({
+    recipeId: uuid, quantity: z.number().positive().max(1e6), writtenName: text(200),
+  })).min(1).max(200),
+});

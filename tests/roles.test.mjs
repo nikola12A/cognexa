@@ -114,3 +114,12 @@ test('Входяща кутия (automation stage 1): staff may not open the pag
     ['/api/warehouse/recipes/price-changes', 'GET'],
   ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
 });
+
+test('Продажби (automation stage 2): staff may not open the sales review page or its APIs', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  for (const [p, m] of [
+    [`/inbox/${id}/sales`, 'GET'], [`/inbox/${id}/sales/`, 'GET'],
+    [`/api/warehouse/inbox/${id}/sales`, 'GET'], [`/api/warehouse/inbox/${id}/sales`, 'POST'],
+    [`/api/warehouse/inbox/${id}/sales/preview`, 'POST'],
+  ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
+});

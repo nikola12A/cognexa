@@ -38,7 +38,8 @@ export type ExtractInput = { data: Uint8Array; mediaType: string; filename: stri
 export class ExtractionError extends Error {}
 
 /** The firm's own names, so the model can write a supplier / article EXACTLY as we have it. */
-export type InboxCatalog = { suppliers: string[]; articles: string[] };
+/** Stage 2: `recipes` (ACTIVE only, „КОД — Име (единица)“) is used by the inbox classify call only. */
+export type InboxCatalog = { suppliers: string[]; articles: string[]; recipes?: string[] };
 const CATALOG_MAX = 400;
 
 /**

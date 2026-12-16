@@ -4,7 +4,7 @@ import type { Identity } from '@/lib/auth/session';
 import type { Database, Json } from '@/lib/database.types';
 import { getTenantId } from '@/lib/rag/tenant';
 import type { ExtractedDocument } from '../extract/schema';
-import type { InboxClassification } from '../extract/inbox-schema';
+import type { InboxClassification, SalesExtraction } from '../extract/inbox-schema';
 import {
   canReject, canSetKind, inboxStoragePath, isInboxKind, isInboxStatus, isTenantInboxPath, statusForKind,
   type InboxConfidence, type InboxKind, type InboxStatus,
@@ -31,9 +31,14 @@ export type InboxItem = {
   byteSize: number | null;
   title: string;
   aiReason: string;
+  /** Invoice data — only for kind 'invoice' (D-C). */
   extracted: ExtractedDocument | null;
+  /** Stage 2: what the AI read as sold — only for kind 'sales' (D-C). */
+  sales: SalesExtraction | null;
   warnings: string[];
   receiptId: string | null;
+  /** Stage 2: the sale a confirmed sales item became. */
+  saleId: string | null;
   createdByName: string;
   decidedByName: string;
   decidedAt: string | null;
@@ -46,17 +51,39 @@ type Row = {
   id: string; kind: string; ai_kind: string | null; ai_confidence: string | null; status: string; source: string;
   original_text: string | null; file_path: string | null; file_name: string; mime_type: string | null;
   byte_size: number | null; title: string; ai_reason: string; extracted: Json | null; warnings: Json;
-  receipt_id: string | null; created_by_name: string; decided_by_name: string; decided_at: string | null; created_at: string;
+  receipt_id: string | null; sale_id: string | null; created_by_name: string; decided_by_name: string; decided_at: string | null; created_at: string;
 };
 
-const COLUMNS = 'id, kind, ai_kind, ai_confidence, status, source, original_text, file_path, file_name, mime_type, byte_size, title, ai_reason, extracted, warnings, receipt_id, created_by_name, decided_by_name, decided_at, created_at';
+const COLUMNS = 'id, kind, ai_kind, ai_confidence, status, source, original_text, file_path, file_name, mime_type, byte_size, title, ai_reason, extracted, warnings, receipt_id, sale_id, created_by_name, decided_by_name, decided_at, created_at';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const userId = (i: Identity | null) => (i && UUID.test(i.userId) ? i.userId : null);
 
+/** `extracted` holds either an invoice document or `{ type: 'sales', ... }` (D-C). */
+function isSalesShaped(x: Json | null): boolean {
+  return !!x && typeof x === 'object' && !Array.isArray(x) && (x as Record<string, Json>).type === 'sales';
+}
+
+function toSales(x: Json | null): SalesExtraction | null {
+  if (!isSalesShaped(x)) return null;
+  const o = x as Record<string, unknown>;
+  const lines = Array.isArray(o.lines) ? o.lines : [];
+  return {
+    date: typeof o.date === 'string' ? o.date : null,
+    lines: lines.filter((l): l is Record<string, unknown> => !!l && typeof l === 'object').map((l) => ({
+      name: typeof l.name === 'string' ? l.name : '',
+      ourRecipe: typeof l.ourRecipe === 'string' ? l.ourRecipe : null,
+      quantity: typeof l.quantity === 'number' && Number.isFinite(l.quantity) ? l.quantity : null,
+      unit: typeof l.unit === 'string' ? l.unit : null,
+    })),
+    warnings: Array.isArray(o.warnings) ? o.warnings.filter((w): w is string => typeof w === 'string') : [],
+  };
+}
+
 function toItem(r: Row): InboxItem {
+  const kind: InboxKind = isInboxKind(r.kind) ? r.kind : 'unclear';
   return {
     id: r.id,
-    kind: isInboxKind(r.kind) ? r.kind : 'unclear',
+    kind,
     aiKind: isInboxKind(r.ai_kind) ? r.ai_kind : null,
     aiConfidence: r.ai_confidence === 'high' || r.ai_confidence === 'medium' || r.ai_confidence === 'low' ? r.ai_confidence : null,
     status: isInboxStatus(r.status) ? r.status : 'new',
@@ -68,9 +95,11 @@ function toItem(r: Row): InboxItem {
     byteSize: r.byte_size,
     title: r.title,
     aiReason: r.ai_reason,
-    extracted: (r.extracted as ExtractedDocument | null) ?? null,
+    extracted: kind === 'invoice' && r.extracted && !isSalesShaped(r.extracted) ? (r.extracted as unknown as ExtractedDocument) : null,
+    sales: kind === 'sales' ? toSales(r.extracted) : null,
     warnings: Array.isArray(r.warnings) ? (r.warnings as unknown[]).filter((w): w is string => typeof w === 'string') : [],
     receiptId: r.receipt_id,
+    saleId: r.sale_id,
     createdByName: r.created_by_name,
     decidedByName: r.decided_by_name,
     decidedAt: r.decided_at,
@@ -128,7 +157,7 @@ export async function createInboxItem(
     byte_size: input.source === 'file' ? input.byteSize : null,
     title: c?.title ?? (input.source === 'file' ? input.fileName : input.text.slice(0, 80)),
     ai_reason: c?.reason ?? '',
-    extracted: (c?.invoice ?? null) as unknown as Json,
+    extracted: (kind === 'sales' && c?.sales ? { type: 'sales', ...c.sales } : c?.invoice ?? null) as unknown as Json,
     warnings: warnings as unknown as Json,
     created_by: userId(identity),
     created_by_name: identity?.name ?? '',
@@ -240,18 +269,24 @@ export async function inboxFileSignedUrl(id: string): Promise<string> {
   return signed.data.signedUrl;
 }
 
-/** The firm's supplier and active-article names, for the AI to align what it reads with ours. */
-export async function inboxCatalog(): Promise<{ suppliers: string[]; articles: string[] }> {
+/**
+ * The firm's supplier and active-article names, for the AI to align what it reads with ours — and
+ * (stage 2) its ACTIVE recipes as „КОД — Име (единица)“, so sold dishes can be named as ours.
+ */
+export async function inboxCatalog(): Promise<{ suppliers: string[]; articles: string[]; recipes: string[] }> {
   const t = await getTenantId();
   const c = db();
-  const [cp, ar] = await Promise.all([
+  const [cp, ar, rc] = await Promise.all([
     c.from('wh_counterparties').select('name').eq('tenant_id', t).order('name'),
     c.from('wh_articles').select('name, active').eq('tenant_id', t).order('name'),
+    c.from('wh_recipes').select('code, name, unit, status').eq('tenant_id', t).order('code'),
   ]);
   if (cp.error) fail('inbox catalog counterparties', cp.error);
   if (ar.error) fail('inbox catalog articles', ar.error);
+  if (rc.error) fail('inbox catalog recipes', rc.error);
   return {
     suppliers: (cp.data ?? []).map((r) => r.name),
     articles: (ar.data ?? []).filter((r) => r.active).map((r) => r.name),
+    recipes: (rc.data ?? []).filter((r) => r.status === 'Активна').map((r) => `${r.code} — ${r.name} (${r.unit})`),
   };
 }

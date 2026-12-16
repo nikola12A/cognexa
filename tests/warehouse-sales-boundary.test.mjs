@@ -43,7 +43,7 @@ test('0020 is additive: no drop / rename / alter column; existing tables only ga
   assert.doesNotMatch(sql, /grant [^;]* to (anon|authenticated)/i);
 });
 
-test('every table access in the sales server code filters tenant_id', { skip: !fs.existsSync(path.join(ROOT, SERVER)) }, () => {
+test('every table access in the sales server code filters tenant_id', () => {
   const src = read(SERVER);
   const hits = [...src.matchAll(/\.from\('wh_/g)];
   assert.ok(hits.length >= 4, `only ${hits.length} table accesses found`);
@@ -65,4 +65,18 @@ test('lib/warehouse/sales.ts is pure: imports only stock / match / requests / ty
   assert.doesNotMatch(src, /server-only|@ai-sdk|supabase/);
   assert.match(src, /explode\(/);
   assert.match(src, /allocateFefo\(/);
+});
+
+test('the sales routes: admin check first, confirm calls the low-stock sync, preview writes nothing', () => {
+  const confirm = read('app/api/warehouse/inbox/[id]/sales/route.ts');
+  const preview = read('app/api/warehouse/inbox/[id]/sales/preview/route.ts');
+  for (const src of [confirm, preview]) {
+    assert.ok([...src.matchAll(/export async function (GET|POST)/g)].length >= 1);
+    for (const fn of src.matchAll(/export async function (GET|POST)\([^\n]*\) \{\n\s*([^\n]*)/g)) {
+      assert.match(fn[2], /currentRole\(\)\) !== 'admin'\) return forbidden\(\)/, fn[1]);
+    }
+  }
+  assert.match(confirm, /syncLowStockRequests\(\)/);
+  assert.match(confirm, /confirmSale\(/);
+  assert.doesNotMatch(preview, /confirmSale|syncLowStockRequests|\.rpc\(|\.insert\(|\.update\(/);
 });

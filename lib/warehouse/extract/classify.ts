@@ -6,8 +6,8 @@ export type { InboxCatalog } from './index';
 import { InboxClassificationSchema, normaliseClassification, type InboxClassification } from './inbox-schema';
 
 /**
- * „Входяща кутия“ — ONE model call that says what an input is AND, if it is a supplier invoice,
- * reads it (D-A: for a photo / PDF the image tokens are most of the cost; two calls would pay twice).
+ * „Входяща кутия“ — ONE model call that says what an input is AND, if it is a supplier invoice
+ * (or, stage 2, a sales report), reads it (D-A: for a photo / PDF the image tokens are most of the cost; two calls would pay twice).
  * The AI only proposes: nothing is stored in stock from here, and every number is re-checked by
  * normaliseExtraction and then by a human on the existing confirmation screen.
  */
@@ -15,7 +15,7 @@ const CLASSIFY_INSTRUCTIONS = `Ти си входящата кутия на ма
 Получаваш снимка, PDF или свободен текст и трябва да кажеш какво е това. Видове (kind):
 - invoice — фактура или стокова разписка ОТ доставчик (стоки, които влизат в склада). Пример: „от Балкан Фреш 60 кисели млека по 0,95“.
   Свободен текст, който казва ОТ КОГО е дошла стока, КАКВО и КОЛКО (и/или по каква цена), е invoice, ДОРИ без номер, дата, ЕИК или други реквизити — те се допълват от човека на екрана за потвърждение. Не го маркирай unclear заради липсващи реквизити.
-- sales — отчет за продажби, касова лента, Z-отчет, списък с продадени ястия.
+- sales — отчет за продажби, касова лента, Z-отчет, списък с продадени ястия. Пример: „днес продадохме 40 таратора и 25 обяда“.
 - event_order — поръчка за събитие или кетъринг, напр. „кетъринг за 40 души в събота“, меню за сватба.
 - recipe — рецепта или технологична карта (съставки и количества за ястие).
 - other_document — друг документ за справки: договор, правилник, инструкция, ценова листа, писмо.
@@ -26,10 +26,24 @@ title: кратко описание на български, до 80 знака
 reason: едно изречение на български защо смяташ така.
 
 Ако kind е invoice — попълни invoice по правилата за фактури по-долу. Иначе invoice = null.
+Ако kind е sales — попълни sales: за всеки продаден артикул/ястие name (както е написано), quantity (само ако е написано; „40 таратора“ → 40), unit (порция/бр./кг или null), ourRecipe = ТОЧНИЯТ код или име от нашия списък с рецепти, ако очевидно е същото (множествено число, умалително, съкращение), иначе null. date (YYYY-MM-DD) само ако е написана, иначе null. Никога не измисляй количества; суми в пари не са количества. warnings — какво не се чете. Иначе sales = null.
 Никога не измисляй числа, номера, дати или ЕИК: каквото не се вижда, е null.
 
 Правила за фактури:
 ${INSTRUCTIONS}`;
+
+const RECIPES_MAX = 400;
+
+/** Stage 2: the firm's ACTIVE recipes, so a sold „таратора“ can be named as our „R-001 — Таратор“. */
+export function recipesSegment(recipes: string[] | undefined): string {
+  const list = (recipes ?? []).slice(0, RECIPES_MAX);
+  if (!list.length) return '';
+  return `
+
+Нашите рецепти (КОД — Име (единица)):
+${list.map((r) => `- ${r}`).join('\n')}
+За продажби: ourRecipe е кодът или името ТОЧНО както е в този списък; ако не си сигурен — null.`;
+}
 
 /** The model sees at most this much typed text (a long .txt / .csv is cut, with a warning). */
 export const CLASSIFY_TEXT_MAX = 60_000;
@@ -46,13 +60,13 @@ export async function classifyInboxInput(input: ExtractInput, catalog?: InboxCat
     content = [{ type: 'text' as const, text: userTextMessage(text) }];
   } else {
     content = [
-      { type: 'text' as const, text: 'Какво е този документ? Ако е фактура от доставчик — прочети я.' },
+      { type: 'text' as const, text: 'Какво е този документ? Ако е фактура от доставчик или отчет за продажби — прочети го.' },
       { type: 'file' as const, data: input.data, mediaType: input.mediaType, filename: input.filename },
     ];
   }
   const result = await generateText({
     model: openai.chat('gpt-5.4-mini'),
-    system: CLASSIFY_INSTRUCTIONS + catalogSegment(catalog),
+    system: CLASSIFY_INSTRUCTIONS + catalogSegment(catalog) + recipesSegment(catalog?.recipes),
     messages: [{ role: 'user', content }],
     output: Output.object({ schema: InboxClassificationSchema }),
     maxOutputTokens: 6000,

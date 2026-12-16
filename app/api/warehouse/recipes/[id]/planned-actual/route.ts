@@ -4,6 +4,7 @@ import { currentRole } from '@/lib/auth/session';
 import { loadDeliveryPrices, loadRecipeGraph } from '@/lib/warehouse/server/recipes';
 import { listVersions } from '@/lib/warehouse/server/recipe-versions';
 import { loadIssuesFor } from '@/lib/warehouse/server/recipe-actuals';
+import { soldQuantity } from '@/lib/warehouse/server/sales';
 import { PlannedActualQuery } from '@/lib/warehouse/server/schemas';
 import { errorResponse } from '@/lib/warehouse/server/http';
 import { bgDate, explode, graphWithVersion, plannedVsActual, validatePeriod } from '@/lib/warehouse/recipes';
@@ -58,8 +59,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       loadIssuesFor(materials.map((m) => m.articleId), q.from, q.to), loadDeliveryPrices(),
     ]);
     const result = plannedVsActual({ materials, issues, from: q.from, to: q.to, prices });
+    // Stage 2: what was sold of this recipe through the inbox in the period — offered as the quantity.
+    // A failure here must never break the report.
+    const soldFromInbox = await soldQuantity(id, q.from, q.to).catch((e) => {
+      console.error('[SKLAD] sold quantity', e);
+      return null;
+    });
     return NextResponse.json(
-      { result, versionLabel, recipe: { code: graph.recipes[id].code, name: graph.recipes[id].name, unit: graph.recipes[id].unit } },
+      { result, versionLabel, soldFromInbox, recipe: { code: graph.recipes[id].code, name: graph.recipes[id].name, unit: graph.recipes[id].unit } },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {
