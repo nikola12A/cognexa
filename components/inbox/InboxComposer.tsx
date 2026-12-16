@@ -120,7 +120,7 @@ export default function InboxComposer({ onCreated }: { onCreated: () => void }) 
           maxLength={TEXT_MAX}
           disabled={busy}
           onChange={(e) => setText(e.target.value)}
-          placeholder="…или напишете, напр. „от Балкан Фреш 60 кисели млека по 0,95“ или „днес продадохме 40 таратора и 25 обяда“"
+          placeholder="Например „в събота банкет за 200 порции таратор“ или „днес продадохме 40 таратора и 25 обяда“"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-neutral-500">AI само предлага — нищо не влиза в склада и не излиза от него без потвърждение.</p>

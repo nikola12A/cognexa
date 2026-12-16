@@ -220,6 +220,9 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 /** A storekeeper's request to re-order an article; an admin orders it or rejects it. */
 export type PurchaseRequest = {
   id: string;
+  /** Event and inbox item share an ID. The link is only returned to administrators. */
+  eventId?: string;
+  forEvent?: boolean;
   articleId: string;
   warehouseId: string;
   quantity: number;

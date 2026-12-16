@@ -149,6 +149,9 @@ function RequestCard({
         <div className="min-w-0">
           <p className="font-mono text-xs font-semibold text-accent">{orderNumber(r)} · {article.code}</p>
           <h2 className="font-semibold text-neutral-900">{article.name}</h2>
+          {!readOnly && r.eventId ? (
+            <Link href={`/inbox/${r.eventId}/event`} className="text-sm font-semibold text-accent hover:underline">Виж събитието →</Link>
+          ) : null}
           <p className="mt-1 text-xs text-neutral-500">
             Заявил: <strong className="text-neutral-700">{r.requestedBy}</strong>
             {r.requestedRole === 'guest' ? ' (склад)' : r.requestedRole === 'admin' ? ' (админ)' : ''} · {bgDateTime(r.createdAt)} · {warehouse ? `${warehouse.code} ${warehouse.name}` : '—'}
@@ -184,7 +187,7 @@ function RequestCard({
       </div>
 
       {/* Correcting a request still waiting — the person who sent it (staff) or the admin. */}
-      {r.status === 'Чакаща' && mode !== 'order' && mode !== 'reject' ? (
+      {r.status === 'Чакаща' && !r.forEvent && mode !== 'order' && mode !== 'reject' ? (
         <div className="border-t border-white/[0.06] px-5 py-3 sm:px-6">
           {mode === 'edit' ? (
             <RequestEditForm r={r} unit={article.unit} onDone={() => setMode('')} />

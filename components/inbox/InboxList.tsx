@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, INPUT } from '@/components/warehouse/ui';
 import {
-  canReject, canSetKind, INBOX_KINDS, isConfirmableSales, KIND_LABELS, NEXT_STAGE_MESSAGES, STATUS_LABELS,
+  canReject, canSetKind, INBOX_KINDS, isConfirmableSales, isConfirmableEvent, KIND_LABELS, NEXT_STAGE_MESSAGES, STATUS_LABELS,
   type InboxKind, type InboxStatus,
 } from '@/lib/warehouse/inbox';
 
@@ -98,8 +98,14 @@ export function ItemActions({ item, onChange }: { item: InboxItemView; onChange:
   const [error, setError] = useState<string | null>(null);
   const next = NEXT_STAGE_MESSAGES[item.kind];
   const salesOpen = isConfirmableSales(item.kind, item.status);
+  const eventOpen = isConfirmableEvent(item.kind, item.status);
   return (
     <div className="space-y-2">
+      {eventOpen || (item.kind === 'event_order' && item.status === 'confirmed') ? (
+        <Link href={`/inbox/${item.id}/event`} className={eventOpen ? 'btn-primary inline-flex px-5 py-2 text-sm' : 'text-sm font-semibold text-accent hover:underline'}>
+          {eventOpen ? 'Прегледай събитието' : 'Виж събитието и заявките →'}
+        </Link>
+      ) : null}
       {salesOpen ? (
         <Link href={`/inbox/${item.id}/sales`} className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-sm">
           Прегледай и изпиши
@@ -120,13 +126,13 @@ export function ItemActions({ item, onChange }: { item: InboxItemView; onChange:
           Виж фактурата →
         </Link>
       ) : null}
-      {(item.status === 'awaiting_stage' || item.status === 'new') && !salesOpen ? (
+      {(item.status === 'awaiting_stage' || item.status === 'new') && !salesOpen && !eventOpen ? (
         <p className="text-sm text-neutral-600">
           {next.text}{' '}
           {next.href ? <Link href={next.href} className="font-semibold text-accent hover:underline">{next.linkLabel ?? 'Отвори'} →</Link> : null}
         </p>
       ) : null}
-      {item.status === 'new' || item.status === 'awaiting_stage' || salesOpen ? <KindPicker item={item} onChange={onChange} /> : null}
+      {item.status === 'new' || item.status === 'awaiting_stage' || salesOpen || eventOpen ? <KindPicker item={item} onChange={onChange} /> : null}
       {canReject(item.status) ? (
         <button
           type="button"

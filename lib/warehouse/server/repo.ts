@@ -125,6 +125,7 @@ export async function loadState(): Promise<WarehouseState> {
       saleId: r.sale_id ?? null, saleInboxItemId: r.sale_id ? saleInbox.get(r.sale_id) ?? null : null,
     })),
     requests: (rq.data ?? []).map((r) => ({
+      ...(r.event_id ? { eventId: r.event_id, forEvent: true } : {}),
       id: r.id, articleId: r.article_id, warehouseId: r.warehouse_id, quantity: num(r.quantity), note: r.note,
       requestedBy: r.requested_by, requestedRole: r.requested_role as PurchaseRequest['requestedRole'], status: r.status as RequestStatus,
       triggerStock: r.trigger_stock === null ? null : num(r.trigger_stock),
@@ -476,7 +477,7 @@ export async function editPendingRequest(id: string, r: { quantity: number; ware
   if (w.error) fail('check warehouse', w.error);
   if (!w.data) throw new WarehouseError('INVALID', 'Складът не е намерен.');
   const { data, error } = await c.from('wh_purchase_requests').update({ quantity: r.quantity, warehouse_id: r.warehouseId, note: r.note })
-    .eq('tenant_id', t).eq('id', id).eq('status', 'Чакаща').select('id');
+    .eq('tenant_id', t).eq('id', id).is('event_id', null).eq('status', 'Чакаща').select('id');
   if (error) fail('edit request', error);
   if (!data?.length) throw new WarehouseError('CONFLICT', 'Заявката вече е обработена и не може да се променя.');
 }
@@ -484,7 +485,7 @@ export async function editPendingRequest(id: string, r: { quantity: number; ware
 export async function withdrawPendingRequest(id: string): Promise<void> {
   const t = await getTenantId();
   // Automatic requests are rejected, not withdrawn: rejecting records the stock level, so it is not re-filed at once.
-  const { data, error } = await db().from('wh_purchase_requests').delete().eq('tenant_id', t).eq('id', id).eq('status', 'Чакаща').neq('requested_role', 'system').select('id');
+  const { data, error } = await db().from('wh_purchase_requests').delete().eq('tenant_id', t).eq('id', id).is('event_id', null).eq('status', 'Чакаща').neq('requested_role', 'system').select('id');
   if (error) fail('withdraw request', error);
   if (!data?.length) throw new WarehouseError('CONFLICT', 'Заявката вече е обработена и не може да се оттегли.');
 }

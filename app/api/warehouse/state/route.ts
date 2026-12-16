@@ -16,7 +16,14 @@ export async function GET() {
     // files those requests; a guest's read stays a pure read.
     if (role === 'admin' && (await syncLowStockRequests(state)) > 0) state = await loadState();
     // Staff never receive prices, invoice details or suppliers' firm data.
-    return NextResponse.json(role === 'admin' ? state : redactForStaff(state), { headers: { 'cache-control': 'no-store' } });
+    if (role !== 'admin') {
+      state = redactForStaff(state);
+      for (const r of state.requests) if (r.forEvent) {
+        delete r.eventId;
+        r.note = '';
+      }
+    }
+    return NextResponse.json(state, { headers: { 'cache-control': 'no-store' } });
   } catch (err) {
     return errorResponse(err);
   }
