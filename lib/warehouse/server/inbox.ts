@@ -271,7 +271,7 @@ export async function inboxFileSignedUrl(id: string): Promise<string> {
 
 /**
  * The firm's supplier and active-article names, for the AI to align what it reads with ours — and
- * (stage 2) its ACTIVE recipes as „КОД — Име (единица)“, so sold dishes can be named as ours.
+ * (stage 2) its active AND draft recipes (not inactive — a draft still gets a warning on the review screen) as „КОД — Име (единица)“, so sold dishes can be named as ours.
  */
 export async function inboxCatalog(): Promise<{ suppliers: string[]; articles: string[]; recipes: string[] }> {
   const t = await getTenantId();
@@ -287,6 +287,6 @@ export async function inboxCatalog(): Promise<{ suppliers: string[]; articles: s
   return {
     suppliers: (cp.data ?? []).map((r) => r.name),
     articles: (ar.data ?? []).filter((r) => r.active).map((r) => r.name),
-    recipes: (rc.data ?? []).filter((r) => r.status === 'Активна').map((r) => `${r.code} — ${r.name} (${r.unit})`),
+    recipes: (rc.data ?? []).filter((r) => r.status !== 'Неактивна').map((r) => `${r.code} — ${r.name} (${r.unit})`),
   };
 }
