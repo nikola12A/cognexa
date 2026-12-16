@@ -32,7 +32,7 @@ export const STATUS_LABELS: Record<InboxStatus, string> = {
 /** What happens to each kind today — honest: only invoices go all the way in this stage. */
 export const NEXT_STAGE_MESSAGES: Record<InboxKind, { text: string; href?: string; linkLabel?: string }> = {
   invoice: { text: 'Прегледайте разпознатите данни и потвърдете — нищо не влиза в склада преди „Запази“.' },
-  sales: { text: 'Продажбите ще се изписват от склада по рецептите в следващ етап. Засега записът е запазен тук — нищо в склада не е променено.' },
+  sales: { text: 'Отворете „Прегледай и изпиши“, за да изпишете продажбите по рецептите.' },
   event_order: { text: 'Поръчките за събития ще пресмятат нужните продукти и заявки в следващ етап. Засега записът е запазен.' },
   recipe: {
     text: 'Въвеждане на рецепта от снимка или текст идва в следващ етап. Засега я въведете ръчно в Рецептурник.',
@@ -45,9 +45,9 @@ export const NEXT_STAGE_MESSAGES: Record<InboxKind, { text: string; href?: strin
   unclear: { text: 'Не е ясно какво е това — изберете вид.' },
 };
 
-/** Where a freshly classified (or re-labelled) item lands. */
+/** Where a freshly classified (or re-labelled) item lands. Stage 2: sales are confirmed here too. */
 export function statusForKind(kind: InboxKind): InboxStatus {
-  if (kind === 'invoice') return 'awaiting_confirmation';
+  if (kind === 'invoice' || kind === 'sales') return 'awaiting_confirmation';
   if (kind === 'unclear') return 'new';
   return 'awaiting_stage';
 }
@@ -56,6 +56,12 @@ const OPEN: readonly InboxStatus[] = ['new', 'awaiting_stage', 'awaiting_confirm
 export const isOpenStatus = (s: InboxStatus): boolean => OPEN.includes(s);
 export const canSetKind = (s: InboxStatus): boolean => OPEN.includes(s);
 export const canReject = (s: InboxStatus): boolean => OPEN.includes(s);
+
+/** A sales item a human can still review and issue (stage-1 items were left in awaiting_stage). */
+export const isConfirmableSales = (kind: InboxKind, status: InboxStatus): boolean =>
+  kind === 'sales' && (status === 'awaiting_confirmation' || status === 'awaiting_stage');
+
+export const SALES_NO_LINES_WARNING = 'Не успях да прочета продадените позиции — попълнете ръчно.';
 
 export const isInboxKind = (v: unknown): v is InboxKind => typeof v === 'string' && (INBOX_KINDS as readonly string[]).includes(v);
 export const isInboxStatus = (v: unknown): v is InboxStatus => typeof v === 'string' && (INBOX_STATUSES as readonly string[]).includes(v);

@@ -176,6 +176,10 @@ export type StockIssue = {
   quantity: number;
   reason: IssueReason;
   note: string;
+  /** Stage 2: the sale this issue was made by (wh_sales), when it came from „Продажби“. */
+  saleId?: string | null;
+  /** …and the inbox item that sale came from, for the „Изписано по продажба“ link. */
+  saleInboxItemId?: string | null;
 };
 
 export type Invoice = {

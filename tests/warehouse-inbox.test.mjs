@@ -5,13 +5,16 @@ import {
   UNSUPPORTED_OFFICE_MESSAGE, INBOX_KINDS, KIND_LABELS, STATUS_LABELS, NEXT_STAGE_MESSAGES, INBOX_STATUSES,
 } from '../lib/warehouse/inbox.ts';
 import { normaliseClassification, NO_LINES_WARNING, InboxClassificationSchema } from '../lib/warehouse/extract/inbox-schema.ts';
+import { SALES_NO_LINES_WARNING, isConfirmableSales } from '../lib/warehouse/inbox.ts';
 
 const T = '00000000-0000-0000-0000-000000000001';
 const U = '3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 
 test('statusForKind', () => {
   assert.equal(statusForKind('invoice'), 'awaiting_confirmation');
-  for (const k of ['sales', 'event_order', 'recipe', 'other_document']) assert.equal(statusForKind(k), 'awaiting_stage');
+  // Stage 2 (quick 261216-ptx, D-B): sales are now reviewed and issued here → awaiting_confirmation.
+  assert.equal(statusForKind('sales'), 'awaiting_confirmation');
+  for (const k of ['event_order', 'recipe', 'other_document']) assert.equal(statusForKind(k), 'awaiting_stage');
   assert.equal(statusForKind('unclear'), 'new');
 });
 
@@ -85,8 +88,9 @@ test('normaliseClassification', () => {
 });
 
 test('the classification schema accepts a valid model output', () => {
-  assert.ok(InboxClassificationSchema.safeParse({ kind: 'recipe', confidence: 'medium', title: 't', reason: 'r', invoice: null }).success);
-  assert.ok(!InboxClassificationSchema.safeParse({ kind: 'bogus', confidence: 'medium', title: 't', reason: 'r', invoice: null }).success);
+  // Stage 2: `sales` is a required-but-nullable field (OpenAI strict), so a valid output carries it.
+  assert.ok(InboxClassificationSchema.safeParse({ kind: 'recipe', confidence: 'medium', title: 't', reason: 'r', invoice: null, sales: null }).success);
+  assert.ok(!InboxClassificationSchema.safeParse({ kind: 'bogus', confidence: 'medium', title: 't', reason: 'r', invoice: null, sales: null }).success);
 });
 
 test('classifyInputKind', () => {
@@ -104,4 +108,58 @@ test('classifyInputKind', () => {
   assert.equal(classifyInputKind('application/pdf', 'a.pdf', 21 * 1024 * 1024).status, 413);
   assert.equal(classifyInputKind('text/plain', 'a.txt', 201 * 1024).status, 413);
   assert.equal(classifyInputKind('text/plain', 'a.txt', 200 * 1024).ok, true);
+});
+
+test('stage 2: normaliseClassification keeps a normalised sales part', () => {
+  const sold = {
+    date: '2026-12-16',
+    lines: [
+      { name: ' Таратор ', ourRecipe: ' R-001 ', quantity: 40, unit: 'порция' },
+      { name: 'Обяд', ourRecipe: null, quantity: 0, unit: null },
+      { name: 'Кафе', ourRecipe: '', quantity: Number.NaN, unit: ' ' },
+      { name: '   ', ourRecipe: null, quantity: 3, unit: null },
+    ],
+    warnings: [],
+  };
+  const c = normaliseClassification({ kind: 'sales', confidence: 'high', title: 't', reason: 'r', invoice: doc, sales: sold });
+  assert.equal(c.kind, 'sales');
+  assert.equal(c.invoice, null);
+  assert.equal(c.sales.date, '2026-12-16');
+  assert.equal(c.sales.lines.length, 3);
+  assert.deepEqual(c.sales.lines[0], { name: 'Таратор', ourRecipe: 'R-001', quantity: 40, unit: 'порция' });
+  assert.equal(c.sales.lines[1].quantity, null);
+  assert.equal(c.sales.lines[2].quantity, null);
+  assert.equal(c.sales.lines[2].ourRecipe, null);
+  assert.equal(c.sales.lines[2].unit, null);
+  assert.ok(c.warnings.includes('Ред „Обяд“: количеството не се чете — попълнете.'));
+  assert.ok(c.warnings.includes('Ред „Кафе“: количеството не се чете — попълнете.'));
+
+  const badDate = normaliseClassification({ kind: 'sales', confidence: 'high', title: 't', reason: 'r', invoice: null, sales: { ...sold, date: '16.12.2026' } });
+  assert.equal(badDate.sales.date, null);
+  const impossible = normaliseClassification({ kind: 'sales', confidence: 'high', title: 't', reason: 'r', invoice: null, sales: { ...sold, date: '2026-02-30' } });
+  assert.equal(impossible.sales.date, null);
+});
+
+test('stage 2: sales with nothing read → empty lines + warning; other kinds never carry sales', () => {
+  for (const sales of [null, { date: null, lines: [], warnings: [] }]) {
+    const c = normaliseClassification({ kind: 'sales', confidence: 'medium', title: 't', reason: 'r', invoice: null, sales });
+    assert.deepEqual(c.sales.lines, []);
+    assert.ok(c.warnings.includes(SALES_NO_LINES_WARNING));
+  }
+  assert.equal(SALES_NO_LINES_WARNING, 'Не успях да прочета продадените позиции — попълнете ръчно.');
+  const sold = { date: null, lines: [{ name: 'Таратор', ourRecipe: null, quantity: 1, unit: null }], warnings: [] };
+  const inv = normaliseClassification({ kind: 'invoice', confidence: 'high', title: 't', reason: 'r', invoice: doc, sales: sold });
+  assert.equal(inv.sales, null);
+  assert.equal(inv.invoice.lines[0].lineTotalNet, 57); // invoice behaviour unchanged
+  const low = normaliseClassification({ kind: 'sales', confidence: 'low', title: 't', reason: 'r', invoice: null, sales: sold });
+  assert.equal(low.kind, 'unclear');
+  assert.equal(low.sales, null);
+});
+
+test('stage 2: legacy awaiting_stage sales items are still confirmable', () => {
+  assert.equal(isConfirmableSales('sales', 'awaiting_confirmation'), true);
+  assert.equal(isConfirmableSales('sales', 'awaiting_stage'), true);
+  for (const s of ['new', 'confirmed', 'rejected']) assert.equal(isConfirmableSales('sales', s), false);
+  assert.equal(isConfirmableSales('invoice', 'awaiting_confirmation'), false);
+  assert.match(NEXT_STAGE_MESSAGES.sales.text, /Прегледай и изпиши/);
 });

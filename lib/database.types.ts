@@ -620,6 +620,7 @@ export type Database = {
           mime_type: string | null
           original_text: string | null
           receipt_id: string | null
+          sale_id: string | null
           source: string
           status: string
           tenant_id: string
@@ -646,6 +647,7 @@ export type Database = {
           mime_type?: string | null
           original_text?: string | null
           receipt_id?: string | null
+          sale_id?: string | null
           source: string
           status?: string
           tenant_id: string
@@ -672,6 +674,7 @@ export type Database = {
           mime_type?: string | null
           original_text?: string | null
           receipt_id?: string | null
+          sale_id?: string | null
           source?: string
           status?: string
           tenant_id?: string
@@ -699,6 +702,13 @@ export type Database = {
             columns: ["receipt_id"]
             isOneToOne: false
             referencedRelation: "wh_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_inbox_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "wh_sales"
             referencedColumns: ["id"]
           },
           {
@@ -1210,6 +1220,132 @@ export type Database = {
           },
         ]
       }
+      wh_sale_lines: {
+        Row: {
+          id: string
+          line_no: number
+          quantity: number
+          recipe_code: string
+          recipe_id: string | null
+          recipe_name: string
+          sale_id: string
+          tenant_id: string
+          unit: string
+          written_name: string
+        }
+        Insert: {
+          id?: string
+          line_no: number
+          quantity: number
+          recipe_code?: string
+          recipe_id?: string | null
+          recipe_name?: string
+          sale_id: string
+          tenant_id: string
+          unit?: string
+          written_name?: string
+        }
+        Update: {
+          id?: string
+          line_no?: number
+          quantity?: number
+          recipe_code?: string
+          recipe_id?: string | null
+          recipe_name?: string
+          sale_id?: string
+          tenant_id?: string
+          unit?: string
+          written_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_sale_lines_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_sale_lines_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "wh_sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_sale_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_sales: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          id: string
+          inbox_item_id: string | null
+          note: string
+          sale_date: string
+          tenant_id: string
+          warehouse_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          inbox_item_id?: string | null
+          note?: string
+          sale_date: string
+          tenant_id: string
+          warehouse_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          inbox_item_id?: string | null
+          note?: string
+          sale_date?: string
+          tenant_id?: string
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_sales_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_sales_inbox_item_id_fkey"
+            columns: ["inbox_item_id"]
+            isOneToOne: false
+            referencedRelation: "wh_inbox_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_sales_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_sales_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "wh_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wh_stock_issues: {
         Row: {
           article_id: string
@@ -1220,6 +1356,7 @@ export type Database = {
           note: string
           quantity: number
           reason: string
+          sale_id: string | null
           tenant_id: string
           warehouse_id: string
         }
@@ -1232,6 +1369,7 @@ export type Database = {
           note?: string
           quantity: number
           reason: string
+          sale_id?: string | null
           tenant_id: string
           warehouse_id: string
         }
@@ -1244,6 +1382,7 @@ export type Database = {
           note?: string
           quantity?: number
           reason?: string
+          sale_id?: string | null
           tenant_id?: string
           warehouse_id?: string
         }
@@ -1253,6 +1392,13 @@ export type Database = {
             columns: ["article_id"]
             isOneToOne: false
             referencedRelation: "wh_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_stock_issues_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "wh_sales"
             referencedColumns: ["id"]
           },
           {
@@ -1587,6 +1733,18 @@ export type Database = {
           p_item_id: string
           p_lines: Json
           p_receipt: Json
+          p_tenant_id: string
+          p_user_id: string
+          p_user_name: string
+        }
+        Returns: string
+      }
+      wh_create_sale_from_inbox: {
+        Args: {
+          p_issues: Json
+          p_item_id: string
+          p_lines: Json
+          p_sale: Json
           p_tenant_id: string
           p_user_id: string
           p_user_name: string
