@@ -4,7 +4,7 @@ import type { Identity } from '@/lib/auth/session';
 import type { Database, Json } from '@/lib/database.types';
 import { getTenantId } from '@/lib/rag/tenant';
 import type { ExtractedDocument } from '../extract/schema';
-import type { InboxClassification, SalesExtraction } from '../extract/inbox-schema';
+import type { EventExtraction, InboxClassification, SalesExtraction } from '../extract/inbox-schema';
 import {
   canReject, canSetKind, inboxStoragePath, isInboxKind, isInboxStatus, isTenantInboxPath, statusForKind,
   type InboxConfidence, type InboxKind, type InboxStatus,
@@ -35,6 +35,7 @@ export type InboxItem = {
   extracted: ExtractedDocument | null;
   /** Stage 2: what the AI read as sold — only for kind 'sales' (D-C). */
   sales: SalesExtraction | null;
+  event: EventExtraction | null;
   warnings: string[];
   receiptId: string | null;
   /** Stage 2: the sale a confirmed sales item became. */
@@ -81,6 +82,7 @@ function toSales(x: Json | null): SalesExtraction | null {
 
 function toItem(r: Row): InboxItem {
   const kind: InboxKind = isInboxKind(r.kind) ? r.kind : 'unclear';
+  const isEvent = r.extracted && typeof r.extracted === 'object' && !Array.isArray(r.extracted) && r.extracted.type === 'event_order';
   return {
     id: r.id,
     kind,
@@ -95,7 +97,8 @@ function toItem(r: Row): InboxItem {
     byteSize: r.byte_size,
     title: r.title,
     aiReason: r.ai_reason,
-    extracted: kind === 'invoice' && r.extracted && !isSalesShaped(r.extracted) ? (r.extracted as unknown as ExtractedDocument) : null,
+    extracted: kind === 'invoice' && r.extracted && !isEvent && !isSalesShaped(r.extracted) ? (r.extracted as unknown as ExtractedDocument) : null,
+    event: kind === 'event_order' && isEvent ? r.extracted as unknown as EventExtraction : null,
     sales: kind === 'sales' ? toSales(r.extracted) : null,
     warnings: Array.isArray(r.warnings) ? (r.warnings as unknown[]).filter((w): w is string => typeof w === 'string') : [],
     receiptId: r.receipt_id,
@@ -157,7 +160,8 @@ export async function createInboxItem(
     byte_size: input.source === 'file' ? input.byteSize : null,
     title: c?.title ?? (input.source === 'file' ? input.fileName : input.text.slice(0, 80)),
     ai_reason: c?.reason ?? '',
-    extracted: (kind === 'sales' && c?.sales ? { type: 'sales', ...c.sales } : c?.invoice ?? null) as unknown as Json,
+    extracted: (kind === 'event_order' && c?.event ? { type: 'event_order', ...c.event }
+      : kind === 'sales' && c?.sales ? { type: 'sales', ...c.sales } : c?.invoice ?? null) as unknown as Json,
     warnings: warnings as unknown as Json,
     created_by: userId(identity),
     created_by_name: identity?.name ?? '',

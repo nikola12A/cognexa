@@ -27,6 +27,7 @@ reason: едно изречение на български защо смята�
 
 Ако kind е invoice — попълни invoice по правилата за фактури по-долу. Иначе invoice = null.
 Ако kind е sales — попълни sales: за всеки продаден артикул/ястие name (както е написано), quantity (само ако е написано; „40 таратора“ → 40), unit (порция/бр./кг или null), ourRecipe = ТОЧНИЯТ код или име от нашия списък с рецепти, ако очевидно е същото (множествено число, умалително, съкращение), иначе null. date (YYYY-MM-DD) само ако е написана, иначе null. Никога не измисляй количества; суми в пари не са количества. warnings — какво не се чете. Иначе sales = null.
+Ако kind е event_order — попълни event. Пример „в събота банкет 200 порции таратор“: relativeDay „в събота“, date null, гости null, един ред „таратор“ с quantity 200. Не смятай сам относителни дати. За всеки ред ourRecipe е точният код или име от списъка при ясно съвпадение, иначе null. Гостите не са порции! Не превръщай брой гости в количества. Не променяй мерни единици. Ако са различни от рецептата, остави quantity null и обясни в warnings. Отбележи неяснотите на български. Иначе event = null.
 Никога не измисляй числа, номера, дати или ЕИК: каквото не се вижда, е null.
 
 Правила за фактури:
@@ -42,7 +43,7 @@ export function recipesSegment(recipes: string[] | undefined): string {
 
 Нашите рецепти (КОД — Име (единица)):
 ${list.map((r) => `- ${r}`).join('\n')}
-За продажби: ourRecipe е кодът или името ТОЧНО както е в този списък; ако не си сигурен — null.`;
+За продажби и събития: ourRecipe е кодът или името ТОЧНО както е в този списък; ако не си сигурен — null.`;
 }
 
 /** The model sees at most this much typed text (a long .txt / .csv is cut, with a warning). */
@@ -60,7 +61,7 @@ export async function classifyInboxInput(input: ExtractInput, catalog?: InboxCat
     content = [{ type: 'text' as const, text: userTextMessage(text) }];
   } else {
     content = [
-      { type: 'text' as const, text: 'Какво е този документ? Ако е фактура от доставчик или отчет за продажби — прочети го.' },
+      { type: 'text' as const, text: 'Какво е този документ? Ако е фактура, отчет за продажби или поръчка за събитие, прочети го.' },
       { type: 'file' as const, data: input.data, mediaType: input.mediaType, filename: input.filename },
     ];
   }

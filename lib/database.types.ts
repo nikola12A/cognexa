@@ -600,6 +600,129 @@ export type Database = {
           },
         ]
       }
+      wh_event_lines: {
+        Row: {
+          event_id: string
+          line_no: number
+          quantity: number
+          recipe_code: string
+          recipe_id: string | null
+          recipe_name: string
+          tenant_id: string
+          unit: string
+        }
+        Insert: {
+          event_id: string
+          line_no: number
+          quantity: number
+          recipe_code: string
+          recipe_id?: string | null
+          recipe_name: string
+          tenant_id: string
+          unit: string
+        }
+        Update: {
+          event_id?: string
+          line_no?: number
+          quantity?: number
+          recipe_code?: string
+          recipe_id?: string | null
+          recipe_name?: string
+          tenant_id?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_event_lines_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "wh_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_event_lines_tenant_id_event_id_fkey"
+            columns: ["tenant_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "wh_events"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "wh_event_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wh_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_date: string
+          guests: number | null
+          id: string
+          materials: Json
+          note: string
+          reserve_pct: number
+          tenant_id: string
+          warehouse_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_date: string
+          guests?: number | null
+          id: string
+          materials: Json
+          note?: string
+          reserve_pct?: number
+          tenant_id: string
+          warehouse_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_date?: string
+          guests?: number | null
+          id?: string
+          materials?: Json
+          note?: string
+          reserve_pct?: number
+          tenant_id?: string
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wh_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_events_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "wh_inbox_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_events_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "wh_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wh_inbox_items: {
         Row: {
           ai_confidence: string | null
@@ -726,6 +849,7 @@ export type Database = {
           created_at: string
           decided_at: string | null
           decision_note: string
+          event_id: string | null
           expected_date: string | null
           id: string
           note: string
@@ -746,6 +870,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decision_note?: string
+          event_id?: string | null
           expected_date?: string | null
           id?: string
           note?: string
@@ -766,6 +891,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decision_note?: string
+          event_id?: string | null
           expected_date?: string | null
           id?: string
           note?: string
@@ -809,6 +935,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "wh_warehouses"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wh_request_event"
+            columns: ["tenant_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "wh_events"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -1724,6 +1857,17 @@ export type Database = {
         }[]
       }
       shared_client_id: { Args: { p_tenant_id: string }; Returns: string }
+      wh_create_event_from_inbox: {
+        Args: {
+          p_event: Json
+          p_item_id: string
+          p_lines: Json
+          p_materials: Json
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       wh_create_receipt: {
         Args: { p_lines: Json; p_receipt: Json; p_tenant_id: string }
         Returns: string
@@ -1750,6 +1894,21 @@ export type Database = {
           p_user_name: string
         }
         Returns: string
+      }
+      wh_event_supply: {
+        Args: { p_date: string; p_ids: string[]; p_tenant_id: string }
+        Returns: {
+          article_id: string
+          available: number
+          code: string
+          expired: number
+          late: number
+          minimum: number
+          name: string
+          ordered: number
+          pending: number
+          unit: string
+        }[]
       }
       wh_recipe_snapshot: {
         Args: { p_recipe_id: string; p_tenant_id: string }

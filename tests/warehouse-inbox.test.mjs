@@ -14,7 +14,8 @@ test('statusForKind', () => {
   assert.equal(statusForKind('invoice'), 'awaiting_confirmation');
   // Stage 2 (quick 261216-ptx, D-B): sales are now reviewed and issued here → awaiting_confirmation.
   assert.equal(statusForKind('sales'), 'awaiting_confirmation');
-  for (const k of ['event_order', 'recipe', 'other_document']) assert.equal(statusForKind(k), 'awaiting_stage');
+  assert.equal(statusForKind('event_order'), 'awaiting_confirmation');
+  for (const k of ['recipe', 'other_document']) assert.equal(statusForKind(k), 'awaiting_stage');
   assert.equal(statusForKind('unclear'), 'new');
 });
 
@@ -88,9 +89,9 @@ test('normaliseClassification', () => {
 });
 
 test('the classification schema accepts a valid model output', () => {
-  // Stage 2: `sales` is a required-but-nullable field (OpenAI strict), so a valid output carries it.
-  assert.ok(InboxClassificationSchema.safeParse({ kind: 'recipe', confidence: 'medium', title: 't', reason: 'r', invoice: null, sales: null }).success);
-  assert.ok(!InboxClassificationSchema.safeParse({ kind: 'bogus', confidence: 'medium', title: 't', reason: 'r', invoice: null, sales: null }).success);
+  const base = { confidence: 'medium', title: 't', reason: 'r', invoice: null, sales: null, event: null };
+  assert.ok(InboxClassificationSchema.safeParse({ ...base, kind: 'recipe' }).success);
+  assert.ok(!InboxClassificationSchema.safeParse({ ...base, kind: 'bogus' }).success);
 });
 
 test('classifyInputKind', () => {

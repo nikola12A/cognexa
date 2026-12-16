@@ -115,6 +115,12 @@ test('Входяща кутия (automation stage 1): staff may not open the pag
   ]) assert.equal(guestMayAccess(p, m), false, `${m} ${p}`);
 });
 
+test('Събития: staff cannot review, preview or confirm an event', () => {
+  const path = '/inbox/0f8fad5b-d9cb-469f-a165-70867728950e/event';
+  for (const p of [path, path + '/', '/api/warehouse' + path, '/api/warehouse' + path + '/preview'])
+    for (const m of ['GET', 'POST']) assert.equal(guestMayAccess(p, m), false, m + ' ' + p);
+});
+
 test('Продажби (automation stage 2): staff may not open the sales review page or its APIs', () => {
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
   for (const [p, m] of [

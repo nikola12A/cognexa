@@ -139,3 +139,14 @@ export const SaleDraftBody = z.strictObject({
     recipeId: uuid, quantity: z.number().positive().max(1e6), writtenName: text(200),
   })).min(1).max(200),
 });
+
+export const EventDraftBody = SaleDraftBody.extend({
+  date: z.iso.date(),
+  guests: z.int().positive().max(1e6).nullable(),
+  reserve: z.number().min(0).max(100).multipleOf(0.01),
+  note: text(500),
+  lines: z.array(z.strictObject({
+    recipeId: uuid, quantity: z.number().min(0.001).max(1e6).multipleOf(0.001),
+  })).min(1).max(200),
+});
+export const EventConfirmBody = EventDraftBody.extend({ fingerprint: z.string().regex(/^[0-9a-f]{64}$/) });
