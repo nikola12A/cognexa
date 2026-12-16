@@ -26,6 +26,45 @@ test('events: exact cover, surplus, negative balances and thousandths', () => {
   assert.equal(eventMaterial(supply, 30.5, 0.25).proposed, 0.502);
 });
 
+test('events: banquet example keeps the milk shortage and rounds the final request after reserve', () => {
+  const milk = { ...supply, unit: 'бр.', available: 83.333, minimum: 100, pending: 140, ordered: 0 };
+  const plain = eventMaterial(milk, 266.666667, 0);
+  const extra = eventMaterial(milk, 266.666667, 10);
+  for (const row of [plain, extra]) {
+    assert.deepEqual([row.required, row.available, row.requested, row.missing], [266.667, 83.333, 140, 143.334]);
+  }
+  assert.deepEqual([plain.beforeRounding, plain.proposed], [143.334, 144]);
+  assert.deepEqual([extra.beforeRounding, extra.proposed], [157.668, 158]);
+});
+
+test('events: every countable warehouse unit rounds up, including a one-thousandth shortage', () => {
+  for (const unit of ['бр.', 'чувал', 'туба', 'кашон', 'палет']) {
+    const pack = { ...supply, unit };
+    const row = eventMaterial(pack, 32.3, 0);
+    assert.deepEqual([row.missing, row.beforeRounding, row.proposed], [2.3, 2.3, 3], unit);
+    assert.equal(eventMaterial(pack, 30.001, 0).proposed, 1, unit);
+  }
+});
+
+test('events: no extra pack or rounding label for exact totals and sufficient stock', () => {
+  const pack = { ...supply, unit: 'туба' };
+  for (const [gross, reserve, expected] of [[32.5, 20, 3], [32, 0, 2], [30, 100, 0], [20, 10, 0]]) {
+    const row = eventMaterial(pack, gross, reserve);
+    assert.equal(row.proposed, expected);
+    assert.equal(row.beforeRounding, undefined);
+  }
+});
+
+test('events: weight, volume and unrecognised units retain fractional quantities with and without reserve', () => {
+  for (const unit of ['кг', 'г', 'л', 'мл', 'custom']) {
+    const bulk = { ...supply, unit };
+    assert.equal(eventMaterial(bulk, 45.45, 0).proposed, 15.45, unit);
+    const row = eventMaterial(bulk, 45.45, 10);
+    assert.equal(row.proposed, 16.995, unit);
+    assert.equal(row.beforeRounding, undefined, unit);
+  }
+});
+
 test('events: nested recipe with waste and shared product uses one company minimum', () => {
   const graph = {
     recipes: { menu: { outputQty: 1 }, soup: { outputQty: 1 } },

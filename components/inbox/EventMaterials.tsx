@@ -38,6 +38,11 @@ export default function EventMaterials({ rows, reserve, confirmed = false }: {
                   <span className={key === 'proposed' ? 'font-bold text-accent' : key === 'missing' && m.missing > 0 ? 'font-bold text-red-700' : ''}>
                     {formatQty(m[key])}
                   </span>
+                  {key === 'proposed' && m.beforeRounding != null && (
+                    <span className="mt-1 block text-xs text-neutral-500">
+                      Закръглено от {formatQty(m.beforeRounding)}
+                    </span>
+                  )}
                   {key === 'requested' && m.requested > 0 && (
                     <span className="mt-1 block text-xs text-neutral-500">
                       Чакащи {formatQty(m.pending)}<br />Поръчани {formatQty(m.ordered)}

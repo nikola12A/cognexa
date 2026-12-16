@@ -6,7 +6,11 @@ export type EventMaterial = EventSupply & {
   requested: number;
   missing: number;
   proposed: number;
+  /** Amount with reserve, present only when the request was rounded to a whole unit. */
+  beforeRounding?: number;
 };
+
+const wholeUnits = new Set(['бр.', 'чувал', 'туба', 'кашон', 'палет']);
 
 export function sofiaDate(now = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Sofia' }).format(now);
@@ -35,6 +39,11 @@ export function eventMaterial(s: EventSupply, gross: number, reserve: number): E
   // Reserve in basis points. Split the whole and fractional parts to stay within safe integer range.
   const bp = Math.round(reserve * 100);
   const extra = Math.floor(missing / 10000) * bp + Math.ceil((missing % 10000) * bp / 10000);
-  return { ...s, required: required / 1000, requested: requested / 1000, missing: missing / 1000,
-    proposed: (missing + extra) / 1000 };
+  // Only the purchase is in whole packs. Applying reserve to a rounded shortage can add a spare pack.
+  const withReserve = (missing + extra) / 1000;
+  const proposed = wholeUnits.has(s.unit) ? Math.ceil(withReserve) : withReserve;
+  return {
+    ...s, required: required / 1000, requested: requested / 1000, missing: missing / 1000, proposed,
+    ...(proposed > withReserve ? { beforeRounding: withReserve } : {}),
+  };
 }
